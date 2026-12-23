@@ -7,7 +7,6 @@ const PREFIX = 'TT:';
 // nicht mehr mit, weil es dort viel weniger Punkte gab.
 const SINCE = '2026-12-23T08:20:58Z';
 const NAME = 'tt_name';
-export const NAME_LENGTH = 20;
 
 async function request(query, options = {}) {
   const r = await fetch(API + query, {
