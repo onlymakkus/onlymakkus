@@ -170,6 +170,7 @@
     .btn:disabled { opacity: .55; cursor: default; transform: none; }
     .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
     .btn.primary:hover { background: #fff; }
+    a.btn { display: grid; place-items: center; text-decoration: none; }
     .row { display: flex; gap: 10px; }
     .row .btn { flex: 1; }
     .save { display: flex; gap: 10px; }
@@ -233,6 +234,7 @@
         <button class="btn primary" id="resume" type="button">Weiterspielen</button>
         <button class="btn" id="again" type="button"></button>
       </div>
+      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
       <div class="modes" id="sheetModes" role="group" aria-label="Spielmodus">
         <button type="button" data-mode="solid">Wände tödlich</button>
         <button type="button" data-mode="wrap">Durch Wände</button>
@@ -1312,6 +1314,7 @@ function openSheet(ended) {
   $('again').hidden = !ended && !started;
   $('again').textContent = ended ? 'Nochmal spielen' : 'Neu starten';
   $('again').classList.toggle('primary', ended);
+  $('hub').hidden = !ended;
   $('sheetModes').hidden = !ended;
   cameFrom = document.activeElement;
   $('veil').hidden = false;

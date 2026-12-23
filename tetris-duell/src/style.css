@@ -96,6 +96,7 @@ body[data-mode='duel'] #stage { grid-template: 'hold board next foe' auto 'stats
 .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
 .btn.primary:hover:not(:disabled) { background: #fff; }
 .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+a.btn { display: grid; place-items: center; text-decoration: none; }
 .row { display: flex; gap: 10px; }
 .row .btn { flex: 1; }
 
@@ -143,6 +144,8 @@ kbd { font: 500 12px var(--mono); color: var(--ink); border: 1px solid var(--edg
 .sheet h2 { font: 800 clamp(3.2rem, 12vw, 4.4rem)/.88 var(--display); text-transform: uppercase; }
 .sheet[data-result='win'] h2 { text-shadow: 0 0 44px rgba(102, 247, 160, .75); color: #d9ffe8; }
 .sheet[data-result='lose'] h2 { text-shadow: 0 0 44px rgba(255, 68, 84, .8); color: #ffdfe2; }
+.sheet { grid-template-columns: minmax(0, 1fr); }
+.sheet .row .btn { padding: 0 12px; }
 .sheet p { color: var(--muted); }
 .sheet table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sheet td, .sheet th { padding: 9px 0; border-top: 1px solid var(--edge); text-align: right; font-weight: 400; }

@@ -57,9 +57,9 @@
     .key.absent{background:var(--gray);color:#fff}
     .toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-family:'IBM Plex Mono',monospace;font-size:.68rem;font-weight:500;letter-spacing:.1em;padding:10px 22px;opacity:0;transition:opacity .2s var(--ease);pointer-events:none;z-index:500;white-space:nowrap}
     .toast.show{opacity:1}
-    .result-modal{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb,var(--bg) 88%,transparent);align-items:center;justify-content:center}
+    .result-modal{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb,var(--bg) 88%,transparent);align-items:center;justify-content:center;overflow-y:auto;padding:16px 0}
     .result-modal.show{display:flex}
-    .modal{background:var(--card);border:1px solid var(--line);padding:40px 32px;max-width:380px;width:90%;text-align:center;display:flex;flex-direction:column;gap:16px}
+    .modal{margin:auto;background:var(--card);border:1px solid var(--line);padding:40px 32px;max-width:380px;width:90%;text-align:center;display:flex;flex-direction:column;gap:16px}
     .modal-title{font-family:'Big Shoulders Display';font-weight:800;font-size:2.6rem;line-height:1;text-transform:uppercase}
     .modal-title.win{color:var(--green)}
     .modal-title.lose{color:var(--accent-text)}
@@ -134,6 +134,7 @@
       <button class="modal-btn primary" id="mShare-btn">📋 Teilen</button>
       <button class="modal-btn secondary" id="mClose">Schließen</button>
     </div>
+    <a class="modal-btn secondary" href="gaming.html" style="text-decoration:none">Zurück zum Gaming-Hub</a>
   </div>
 </div>
 <div class="topbar">
