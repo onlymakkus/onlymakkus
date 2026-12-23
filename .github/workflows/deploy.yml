@@ -1,5 +1,5 @@
-# Baut das 3D-Schiffeversenken und veröffentlicht es zusammen mit allen
-# bestehenden Seiten. Nötige Einstellung im Repo (einmalig):
+# Baut die Vite-Spiele (Schiffeversenken, Tetris Duell) und veröffentlicht sie
+# zusammen mit allen bestehenden Seiten. Nötige Einstellung im Repo (einmalig):
 # Settings → Pages → Build and deployment → Source: "GitHub Actions"
 name: Website veröffentlichen
 
@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['schiffeversenken/**', '.github/workflows/deploy.yml']
+    paths: ['schiffeversenken/**', 'tetris-duell/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -20,31 +20,35 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SPIELE: schiffeversenken tetris-duell
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: schiffeversenken/package-lock.json
+          cache-dependency-path: '*/package-lock.json'
 
-      - name: Spiel testen und bauen
-        working-directory: schiffeversenken
+      - name: Spiele testen und bauen
         run: |
-          npm ci
-          npm test
-          npm run build
+          for spiel in $SPIELE; do
+            (cd "$spiel" && npm ci && npm test && npm run build)
+          done
 
       - name: Website zusammenstellen
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
-          rm -rf _site/.github _site/schiffeversenken
-          cp -r schiffeversenken/dist _site/schiffeversenken
+          rm -rf _site/.github
+          for spiel in $SPIELE; do
+            rm -rf "_site/$spiel"
+            cp -r "$spiel/dist" "_site/$spiel"
+            test -s "_site/$spiel/index.html"
+          done
           # Lieber abbrechen als eine unvollständige Seite veröffentlichen
           test -s _site/index.html
           test -s _site/gaming.html
-          test -s _site/schiffeversenken/index.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
