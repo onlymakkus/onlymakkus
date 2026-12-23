@@ -329,6 +329,7 @@ function sheet(kind, title, text, rows, { head, again, home = 'Zum Menü' }) {
   $('again').hidden = !again;
   $('again').disabled = false;
   $('home').textContent = home;
+  $('hub').hidden = kind === 'pause';
   $('veil').hidden = false;
   // Fokus auf das Fenster, nicht auf den Knopf: Eine noch gedrückte Leertaste
   // soll nichts wegklicken.

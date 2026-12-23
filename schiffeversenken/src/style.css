@@ -62,6 +62,7 @@ body[data-aim='1'] #sea { cursor: crosshair; }
 .btn.primary { background: var(--accent); border-color: transparent; color: #1b0503; }
 .btn.primary:hover:not(:disabled) { background: #ff6257; }
 .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+a.btn { display: grid; place-items: center; text-decoration: none; }
 .row { display: flex; gap: 10px; }
 .row .btn { flex: 1; }
 
@@ -120,6 +121,7 @@ h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
 #stats dt { font-size: 13px; color: var(--muted); }
 #stats dd { font: 700 1.7rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .result .row { align-self: end; }
+.result #hub { width: 100%; margin-top: 6px; }
 
 /* ---------- Gefecht ---------- */
 #battle { position: fixed; inset: 0; pointer-events: none; }

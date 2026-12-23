@@ -143,6 +143,7 @@
     .btn:disabled { opacity: .55; cursor: default; transform: none; }
     .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
     .btn.primary:hover { background: #fff; }
+    a.btn { display: grid; place-items: center; text-decoration: none; }
     .row { display: flex; gap: 10px; }
     .row .btn { flex: 1; }
     .save { display: flex; gap: 10px; }
@@ -209,6 +210,7 @@
         <button class="btn primary" id="resume" type="button">Weiterspielen</button>
         <button class="btn" id="again" type="button"></button>
       </div>
+      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
       <h2>Bestenliste</h2>
       <ol class="list" id="list"></ol>
       <p id="listInfo">Lädt …</p>
@@ -1416,6 +1418,7 @@ function openSheet(ended) {
   $('resume').hidden = ended;
   $('again').textContent = ended ? 'Nochmal spielen' : 'Neu starten';
   $('again').classList.toggle('primary', ended);
+  $('hub').hidden = !ended;
   cameFrom = document.activeElement;
   $('veil').hidden = false;
   stage.inert = $('top').inert = true;
