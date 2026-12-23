@@ -13,7 +13,7 @@ const ui = {
 };
 const radar = createRadar($('radar'), $('beam'));
 const matrix = createMatrix($('matrix'));
-const ARROWS = { 1: '↑ Größer', '-1': '↓ Kleiner', 0: '◎ Exakt' };
+const ARROWS = { 1: '↑ Größer', '-1': '↓ Kleiner' };
 
 let day, daily, training, puzzle, round;
 let entry = '';
@@ -129,11 +129,13 @@ function render(animate) {
       return li;
     }
     const res = judge(puzzle.target, guess);
-    li.className = res.temp;
+    li.className = res.level;
     const value = document.createElement('b');
     value.textContent = `${guess}°`;
     const off = document.createElement('small');
-    off.textContent = `${res.dir > 0 ? '↑' : res.dir < 0 ? '↓' : '◎'} ${res.diff}°`;
+    // Die Gradzahl würde die Lösung verraten, sie erscheint erst nach der Runde
+    const arrow = res.dir > 0 ? '↑' : res.dir < 0 ? '↓' : '◎';
+    off.textContent = done ? `${arrow} ±${res.diff}°` : `${arrow} ${res.label}`;
     li.append(value, off);
     return li;
   }));
@@ -144,8 +146,8 @@ function render(animate) {
     ui.feedback.textContent = 'Wie groß ist der Winkel?';
   } else {
     const res = judge(puzzle.target, last);
-    ui.feedback.className = res.temp;
-    ui.feedback.textContent = res.hit ? `Treffer! ${res.diff}° daneben` : `${res.diff}° daneben · ${ARROWS[res.dir]}`;
+    ui.feedback.className = res.level;
+    ui.feedback.textContent = res.hit ? res.label : `${ARROWS[res.dir]} · ${res.label}`;
   }
 
   ui.entry.hidden = done;
@@ -154,8 +156,9 @@ function render(animate) {
 
   const solved = round.status === 'gelöst';
   ui.result.classList.toggle('lost', !solved);
+  const off = Math.abs(puzzle.target - bestGuess(puzzle.target, round.guesses));
   ui.title.textContent = solved ? 'ZIEL ERFASST' : 'SIGNAL VERLOREN';
-  ui.text.textContent = `Der Winkel war ${puzzle.target}°. ${solved ? `Versuch ${round.guesses.length} von ${MAX_TRIES}.` : 'Gestrichelt: deine beste Schätzung.'}`;
+  ui.text.textContent = `Der Winkel war ${puzzle.target}°. ${solved ? `Versuch ${round.guesses.length} von ${MAX_TRIES}, ±${off}°.` : `Gestrichelt: deine beste Schätzung, ±${off}°.`}`;
   ui.share.hidden = training;
   ui.share.textContent = 'Ergebnis teilen';
   ui.stats.hidden = training;

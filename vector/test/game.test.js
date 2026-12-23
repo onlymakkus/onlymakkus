@@ -24,7 +24,8 @@ test('Bewertung: Toleranz, Richtung, Temperatur', () => {
   assert.equal(judge(137, 140).hit, true);
   assert.equal(judge(137, 141).hit, false);
   assert.deepEqual([judge(100, 90).dir, judge(100, 110).dir, judge(100, 100).dir], [1, -1, 0]);
-  assert.deepEqual([judge(100, 110).temp, judge(100, 130).temp, judge(100, 131).temp], ['near', 'mid', 'far']);
+  const levels = [3, 4, 10, 11, 25, 26, 60, 61].map((off) => judge(100, 100 + off).level);
+  assert.deepEqual(levels, ['hit', 'near', 'near', 'hot', 'hot', 'warm', 'warm', 'far']);
   assert.equal(judge(359, 1).diff, 358); // der gemessene Winkel läuft nicht über 360° herum
 });
 
