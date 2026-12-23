@@ -155,6 +155,16 @@
   <p>Diese Daten werden ausschließlich zur Bereitstellung der Profil-, Ranglisten- und Erfolgsfunktionen verwendet und nicht an Dritte weitergegeben. Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bereitstellung der Funktionen). Eine Löschung Ihres Profils und aller zugehörigen Daten kann jederzeit per E-Mail an <a href="mailto:info@onlymakkus.de">info@onlymakkus.de</a> beantragt werden.</p>
   <p>Weitere Informationen zum Datenschutz bei Supabase finden Sie unter: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>.</p>
 
+  <h3>Mehrspieler-Spiele: PeerJS, WebRTC und Supabase Realtime</h3>
+  <p>Wenn Sie in einem unserer Mehrspieler-Spiele (z. B. „Schiffe versenken") einen Raum erstellen oder einem Raum beitreten, verbindet Ihr Browser Sie mit Ihrem Mitspieler. Im Solo-Modus werden diese Dienste nicht genutzt.</p>
+  <ul>
+    <li><strong>PeerJS:</strong> Der öffentliche Vermittlungsserver des Open-Source-Projekts PeerJS (0.peerjs.com) bringt beide Browser über den Raumcode zusammen. Dabei werden Ihre IP-Adresse, der Raumcode und technische Verbindungsdaten übertragen.</li>
+    <li><strong>STUN-Server von Google:</strong> Zum Aufbau der Direktverbindung fragt Ihr Browser bei stun.l.google.com (Google) seine öffentliche IP-Adresse ab.</li>
+    <li><strong>Direktverbindung (WebRTC):</strong> Kommt sie zustande, laufen die Spielzüge direkt zwischen beiden Browsern. Dafür wird Ihre IP-Adresse technisch bedingt auch dem Gerät Ihres Mitspielers bekannt.</li>
+    <li><strong>Supabase Realtime:</strong> Ist keine Direktverbindung möglich, werden die Spielzüge über einen Server von Supabase weitergeleitet. Ihr Browser baut die Verbindung dorthin bereits beim Öffnen eines Raums auf, dabei wird Ihre IP-Adresse übertragen. Spielzüge werden von uns nicht gespeichert.</li>
+  </ul>
+  <p>Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bereitstellung der von Ihnen aufgerufenen Mehrspieler-Funktion). Eine Übermittlung in Länder außerhalb der EU, insbesondere in die USA, ist dabei möglich. Weitere Informationen: <a href="https://peerjs.com" target="_blank" rel="noopener">peerjs.com</a>, <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener">policies.google.com/privacy</a> und <a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>.</p>
+
   <p class="source">Quelle: <a href="https://www.e-recht24.de" target="_blank" rel="noopener">e-recht24.de</a></p>
 </main>
 <footer>
