@@ -458,6 +458,13 @@
       <p class="compact-desc">Drei Kurse, drei Runden, gegen deinen eigenen Ghost.</p>
       <div class="compact-arrow">→</div>
     </a>
+    <a href="signal-jump/" class="compact-card glass" data-tags="action">
+      <div class="art" data-art="signal"><div class="badges"><span>SOLO</span><span>SPEEDRUN</span></div></div>
+      <div class="compact-title">SIGNAL JUMP</div>
+      <div class="compact-sub">3D-Parkour auf Zeit</div>
+      <p class="compact-desc">Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.</p>
+      <div class="compact-arrow">→</div>
+    </a>
     <a href="tetris-duell/" class="compact-card glass" data-tags="multiplayer action puzzle">
       <div class="art" data-art="tetris"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
       <div class="compact-title">TETRIS</div>
@@ -801,6 +808,22 @@
     function line(d,color,w,o){return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w*3.4+'" opacity="'+(o||1)*.16+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" opacity="'+(o||1)+'" stroke-linecap="round" stroke-linejoin="round"/>';}
 
     var scenes={
+      signal:function(){
+        var o='',i;
+        // Signalkurve am Horizont
+        o+=line('M-6 34L22 34L34 28L46 38L60 12L76 50L90 22L104 40L118 31L150 33L166 24L182 42L198 14L214 44L240 33',C.eis,1.6,.8);
+        for(i=0;i<9;i++)o+='<path d="M'+(110+(i-4)*9)+' 62L'+(110+(i-4)*62)+' 150" stroke="#c8d4f5" stroke-opacity=".06"/>';
+        // Plattformen: Oberseite, Front und der Splitter darunter
+        function platte(x,y,w,t,h,color){var s=w*.17;return '<path d="M'+(x+w*.2)+' '+(y+h)+'L'+(x+w*.52)+' '+(y+h+w*.42)+'L'+(x+w*.8)+' '+(y+h)+'Z" fill="#10131c" stroke="#c8d4f5" stroke-opacity=".12"/>'+
+          glas('M'+x+' '+y+'L'+(x+s)+' '+(y-t)+'H'+(x+w-s)+'L'+(x+w)+' '+y+'V'+(y+h)+'H'+x+'Z',color,1.4)+'<path d="M'+x+' '+y+'H'+(x+w)+'" stroke="'+color+'" stroke-width="1.8"/>';}
+        o+=platte(150,62,40,7,5,C.eis)+platte(96,82,46,9,6,'#ffb347')+platte(14,116,82,18,10,C.eis);
+        // Zielportal
+        o+='<circle cx="170" cy="42" r="12" fill="'+C.eis+'" opacity=".16"/><circle cx="170" cy="42" r="12" fill="none" stroke="'+C.eis+'" stroke-width="2"/>';
+        // Schweif und Runner im Sprung
+        o+=line('M44 106Q60 62 100 50',C.eis,2.6,.7);
+        o+='<g stroke="#e9f2ff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M110 46L103 58"/><path d="M103 58L113 62L110 72M103 58L95 66L86 64" stroke-width="3.8"/><path d="M109 48L119 44L125 37M109 48L101 47L96 53" stroke-width="3"/></g><circle cx="113" cy="38" r="4.8" fill="#e9f2ff"/><path d="M114 37h4" stroke="'+C.eis+'" stroke-width="2.4"/>';
+        return o;
+      },
       shard:function(){
         var o='',i;
         // Arena mit Warnzone
@@ -1002,7 +1025,7 @@
         return o;
       }
     };
-    var tint={shard:'orange',drift:'orange',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
+    var tint={shard:'orange',drift:'orange',signal:'eis',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
     document.querySelectorAll('[data-art]').forEach(function(el){
       var n=el.dataset.art;
       var big=n==='schwarmkern'||n==='rover';
