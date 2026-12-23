@@ -703,7 +703,7 @@ function frame(now) {
   // In der Pause bleibt das Feld verdeckt, sonst könnte man in Ruhe planen.
   if (match?.paused) { renderer.slots = []; mine.piece = null; mine.cells = EMPTY; }
   renderer.draw(match?.paused ? 0.0001 : dt, views, screen);
-  const [x, y] = renderer.offset, move = x || y ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)` : '';
+  const [x, y] = renderer.offset, move = x || y ? `translate(${x}px, ${y}px)` : '';
   if ($('view').style.transform !== move) $('view').style.transform = $('stage').style.transform = move;
 }
 const EMPTY = new Uint8Array(COLS * ROWS);
