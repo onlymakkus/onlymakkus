@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0f">
+  <meta name="description" content="VECTOR: Jeden Tag ein neuer Winkel auf dem Radar. Vier Versuche, ihn zu schätzen.">
+  <title>VECTOR · onlymakkus</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0b0f'/%3E%3Cpath d='M26 22H7L20 6' fill='none' stroke='%233ee6ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body data-state="open">
+  <main class="app">
+    <header>
+      <a class="btn icon back" href="../gaming.html" data-hub aria-label="Zurück zum Hub">← <span>Zurück zum Hub</span></a>
+      <h1>VECTOR <small id="number"></small></h1>
+      <div class="status">
+        <span class="chip" id="streak" title="Serie">🔥 0</span>
+        <button class="btn icon" id="mute" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" d="M16 9q2 3 0 6M19 6.5q4 5.5 0 11"/><path class="cross" d="M16 9l6 6M22 9l-6 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <p id="mode"></p>
+      <div class="scope"><canvas id="radar" role="img"></canvas><i id="beam" aria-hidden="true"></i></div>
+    </section>
+
+    <section class="panel">
+      <ol id="slots" aria-label="Deine Versuche"></ol>
+      <p id="feedback" role="status"></p>
+
+      <div id="entry">
+        <div class="readout">
+          <button class="btn step" id="minus" type="button" aria-label="Ein Grad weniger">−</button>
+          <svg id="matrix" role="img"></svg>
+          <button class="btn step" id="plus" type="button" aria-label="Ein Grad mehr">+</button>
+        </div>
+        <input id="slider" type="range" min="1" max="359" value="180" aria-label="Winkel in Grad">
+        <div id="keys">
+          <button class="btn" type="button" data-key="1">1</button>
+          <button class="btn" type="button" data-key="2">2</button>
+          <button class="btn" type="button" data-key="3">3</button>
+          <button class="btn" type="button" data-key="4">4</button>
+          <button class="btn" type="button" data-key="5">5</button>
+          <button class="btn" type="button" data-key="back" aria-label="Letzte Ziffer löschen">⌫</button>
+          <button class="btn" type="button" data-key="6">6</button>
+          <button class="btn" type="button" data-key="7">7</button>
+          <button class="btn" type="button" data-key="8">8</button>
+          <button class="btn" type="button" data-key="9">9</button>
+          <button class="btn" type="button" data-key="0">0</button>
+          <button class="btn" type="button" data-key="clear" aria-label="Eingabe leeren">C</button>
+        </div>
+        <button class="btn primary" id="submit" type="button" disabled>Peilung senden</button>
+      </div>
+
+      <div id="result" hidden>
+        <h2 id="resultTitle"></h2>
+        <p id="resultText"></p>
+        <p id="stats"></p>
+        <button class="btn primary" id="share" type="button">Ergebnis teilen</button>
+        <button class="btn" id="train" type="button">Weiter trainieren</button>
+        <button class="btn" id="today" type="button">Zum Tagesrätsel</button>
+        <a class="btn" href="../gaming.html" data-hub>Zurück zum Gaming-Hub</a>
+        <p id="countdown"></p>
+      </div>
+    </section>
+  </main>
+  <noscript><p class="noscript">VECTOR braucht JavaScript.</p></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
