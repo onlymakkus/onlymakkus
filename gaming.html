@@ -973,8 +973,8 @@
     function dayKey(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
     function daily(name,now){
       var today=dayKey(now),d=read('daily_'+name)||{},out={status:'open',attempts:'',score:'',streak:0};
-      // Die Serie von gestern steht noch, bis der heutige Tag vorbei ist
-      if(d.date===today||d.date===dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)))out.streak=Math.floor(Number(d.streak))||0;
+      // Wer gestern gelöst hat, behält die Serie, bis der heutige Tag vorbei ist
+      if(d.date===today||(d.status==='solved'&&d.date===dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1))))out.streak=Math.floor(Number(d.streak))||0;
       if(d.date===today){
         if(d.status==='solved'||d.status==='failed')out.status=d.status;
         out.attempts=String(d.attempts||'');out.score=String(d.score||'');
