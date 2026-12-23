@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Obsidian Imposter — onlymakkus</title>
+  <meta name="description" content="Wort-Imposter für 3 bis 12 Spieler: QR-Code scannen, geheimes Wort ansehen, Imposter entlarven.">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta property="og:title" content="Obsidian Imposter">
+  <meta property="og:description" content="Du bist eingeladen. Link öffnen, Namen eintragen und mitspielen.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <!-- Maske aus Obsidian: links Glut, rechts Eis. --l und --r färben Kanten und Augen. -->
+  <svg class="defs" aria-hidden="true">
+    <symbol id="mask" viewBox="0 0 200 240">
+      <g stroke-width="1.300" stroke-linejoin="round">
+        <g stroke="var(--l)" stroke-opacity=".75">
+          <path d="M100 6 42 30 72 48Z" fill="#33302f"/><path d="M100 6 72 48 100 84Z" fill="#201f21"/>
+          <path d="M42 30 16 92 50 78Z" fill="#1a191b"/><path d="M42 30 72 48 50 78Z" fill="#454040"/>
+          <path d="M72 48 100 84 50 78Z" fill="#2a282a"/><path d="M50 78 100 84 88 112 44 102Z" fill="#141315"/>
+          <path d="M16 92 50 78 44 102 32 158Z" fill="#2f2b2b"/><path d="M44 102 52 119 80 125 60 152 32 158Z" fill="#1b1a1c"/>
+          <path d="M100 84 100 152 80 125 88 112Z" fill="#383435"/><path d="M80 125 100 152 60 152Z" fill="#262426"/>
+          <path d="M60 152 100 152 100 190 70 176Z" fill="#171618"/><path d="M32 158 60 152 70 176 100 234Z" fill="#2c292a"/>
+          <path d="M70 176 100 190 100 234Z" fill="#100f11"/>
+        </g>
+        <g stroke="var(--r)" stroke-opacity=".7">
+          <path d="M100 6 158 30 128 48Z" fill="#1d2124"/><path d="M100 6 128 48 100 84Z" fill="#2c3236"/>
+          <path d="M158 30 184 92 150 78Z" fill="#30373b"/><path d="M158 30 128 48 150 78Z" fill="#16191c"/>
+          <path d="M128 48 100 84 150 78Z" fill="#1e2326"/><path d="M150 78 100 84 112 112 156 102Z" fill="#101214"/>
+          <path d="M184 92 150 78 156 102 168 158Z" fill="#1a1e21"/><path d="M156 102 148 119 120 125 140 152 168 158Z" fill="#272d31"/>
+          <path d="M100 84 100 152 120 125 112 112Z" fill="#16191c"/><path d="M120 125 100 152 140 152Z" fill="#32393d"/>
+          <path d="M140 152 100 152 100 190 130 176Z" fill="#212629"/><path d="M168 158 140 152 130 176 100 234Z" fill="#15181a"/>
+          <path d="M130 176 100 190 100 234Z" fill="#2a3034"/>
+        </g>
+      </g>
+      <path d="M44 102 88 112 80 125 52 119Z" fill="var(--l)"/><path d="M50 105 84 113 78 119 54 114Z" fill="#fff" opacity=".55"/>
+      <path d="M156 102 112 112 120 125 148 119Z" fill="var(--r)"/><path d="M150 105 116 113 122 119 146 114Z" fill="#fff" opacity=".55"/>
+    </symbol>
+  </svg>
+
+  <div class="light" aria-hidden="true"><i></i><i></i></div>
+  <div id="fx" aria-hidden="true"></div>
+
+  <header>
+    <a class="tool" id="back" href="../gaming.html" aria-label="Zum Gaming-Hub"><span aria-hidden="true">←</span> <b>OM</b></a>
+    <span class="tag" id="tag"></span>
+    <button class="tool" id="mute" type="button"></button>
+    <button class="tool" id="leave" type="button">Verlassen</button>
+  </header>
+  <p class="banner" id="banner" role="alert" hidden></p>
+
+  <main>
+    <!-- Start -->
+    <section id="menu">
+      <div class="hero">
+        <svg class="mask"><use href="#mask"/></svg>
+        <h1>Obsidian <span>Imposter</span></h1>
+        <p id="pitch">Alle kennen das Wort. Nur einer blufft.</p>
+      </div>
+      <form class="glass stack" id="entry">
+        <p class="notice" id="notice" role="alert" hidden></p>
+        <label class="field">Dein Name
+          <input id="name" maxlength="14" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        </label>
+        <button class="btn hot" id="go" type="submit">Raum erstellen</button>
+        <div class="join" id="join">
+          <input id="code" inputmode="numeric" maxlength="4" placeholder="Code" aria-label="Raumcode, vier Ziffern" autocomplete="off" enterkeyhint="go">
+          <button class="btn" id="joinGo" type="button">Beitreten</button>
+        </div>
+        <button class="quiet" id="own" type="button" hidden>Lieber einen eigenen Raum erstellen</button>
+      </form>
+    </section>
+
+    <!-- Lobby -->
+    <section id="lobby">
+      <div class="room">
+        <div class="qr" id="qr" role="img"></div>
+        <div class="roominfo">
+          <p>Scannen oder Code eingeben</p>
+          <output id="roomCode"></output>
+          <div class="row">
+            <button class="btn small" id="copy" type="button">Link kopieren</button>
+            <button class="btn small" id="share" type="button" hidden>Teilen</button>
+          </div>
+        </div>
+      </div>
+      <div class="crew">
+        <h2 id="crewHead"></h2>
+        <ul id="crew"></ul>
+      </div>
+      <div class="foot">
+        <button class="rules glass" id="rules" type="button"><span id="rulesText"></span><b id="rulesEdit">Ändern</b></button>
+        <button class="btn hot" id="start" type="button"></button>
+        <p class="wait" id="lobbyWait"></p>
+      </div>
+    </section>
+
+    <!-- Karte und Diskussion -->
+    <section id="play">
+      <div class="playhead">
+        <div class="clock" id="clock" role="timer" hidden>
+          <output id="time"></output>
+          <div class="bar"><i id="timeBar"></i></div>
+        </div>
+        <p class="starter"><span>Startspieler</span><b id="starter"></b></p>
+      </div>
+      <button class="card" id="card" type="button" aria-describedby="cardHint">
+        <span class="face down">
+          <svg class="mask"><use href="#mask"/></svg>
+          <span class="press"><i></i><b id="cardHint">Gedrückt halten</b></span>
+        </span>
+        <span class="face up" id="cardUp" aria-live="polite"></span>
+      </button>
+      <div class="foot">
+        <p class="wait" id="playInfo"></p>
+        <div class="row" id="clockRow">
+          <button class="btn small" id="pause" type="button">Pause</button>
+          <button class="btn small" id="stop" type="button">Ohne Timer weiter</button>
+        </div>
+        <button class="btn hot" id="next" type="button"></button>
+        <button class="quiet" id="abort" type="button">Runde abbrechen</button>
+      </div>
+    </section>
+
+    <!-- Abstimmung -->
+    <section id="vote">
+      <div class="title">
+        <h2 id="voteTitle">Wer ist der Imposter?</h2>
+        <p id="voteCount" role="status"></p>
+        <div class="pips" id="pips" aria-hidden="true"></div>
+      </div>
+      <div class="suspects" id="suspects" role="radiogroup" aria-labelledby="voteTitle"></div>
+      <div class="foot">
+        <button class="btn hot" id="cast" type="button"></button>
+        <button class="quiet" id="close" type="button">Jetzt auszählen</button>
+      </div>
+    </section>
+
+    <!-- Enthüllung -->
+    <section id="reveal">
+      <div class="tally" id="tally"></div>
+      <div class="verdict" id="verdict" aria-live="assertive"></div>
+      <div class="foot">
+        <p class="wait" id="revealWait"></p>
+        <button class="btn hot" id="onward" type="button">Weiter diskutieren</button>
+      </div>
+    </section>
+
+    <!-- Letzte Chance -->
+    <section id="guess">
+      <svg class="mask red"><use href="#mask"/></svg>
+      <div class="title">
+        <h2>Letzte Chance</h2>
+        <p id="guessText"></p>
+      </div>
+      <form class="stack" id="guessForm">
+        <input id="guessWord" maxlength="40" placeholder="Das Wort der Gruppe" aria-label="Das Wort der Gruppe" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+        <button class="btn hot" type="submit">Wort festlegen</button>
+      </form>
+      <div class="foot"><button class="quiet" id="skipGuess" type="button">Raten beenden</button></div>
+    </section>
+
+    <!-- Ergebnis -->
+    <section id="over">
+      <div class="title">
+        <h2 class="winner" id="winner"></h2>
+        <p id="why"></p>
+      </div>
+      <div class="facts" id="facts"></div>
+      <ul class="scores" id="scores"></ul>
+      <div class="foot">
+        <p class="wait" id="overWait">Der Host startet die nächste Runde.</p>
+        <button class="btn hot" id="again" type="button">Neue Runde</button>
+        <div class="row">
+          <button class="btn small" id="toLobby" type="button">Zur Lobby</button>
+          <a class="btn small" href="../gaming.html">Zurück zum Gaming-Hub</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Warten: verbinden oder zu spät gekommen -->
+    <section id="wait">
+      <svg class="mask pulse"><use href="#mask"/></svg>
+      <div class="title"><h2 id="waitTitle"></h2><p id="waitText"></p></div>
+    </section>
+  </main>
+
+  <dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+    <div class="sheethead"><h2 id="settingsTitle">Regeln</h2><button class="btn small" id="settingsDone" type="button">Fertig</button></div>
+    <div class="settings" id="settingsBody"></div>
+  </dialog>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
