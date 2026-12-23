@@ -1,4 +1,4 @@
-# Baut die Vite-Spiele (Schiffeversenken, Tetris Duell, Schwarmkern, ROVER-9, Obsidian Cadet, Obsidian Wizard, Obsidian Drift, Obsidian Uno, Signal Jump) und veröffentlicht sie
+# Baut die Vite-Spiele (Schiffeversenken, Tetris Duell, Schwarmkern, ROVER-9, Obsidian Cadet, Obsidian Wizard, Obsidian Drift, Obsidian Uno, Obsidian Imposter, Signal Jump) und veröffentlicht sie
 # zusammen mit allen bestehenden Seiten. Nötige Einstellung im Repo (einmalig):
 # Settings → Pages → Build and deployment → Source: "GitHub Actions"
 name: Website veröffentlichen
@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'signal-jump/**', '.github/workflows/deploy.yml']
+    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'obsidian-imposter/**', 'signal-jump/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SPIELE: schiffeversenken tetris-duell schwarmkern rover-9 obsidian-cadet obsidian-wizard obsidian-drift obsidian-uno signal-jump
+      SPIELE: schiffeversenken tetris-duell schwarmkern rover-9 obsidian-cadet obsidian-wizard obsidian-drift obsidian-uno obsidian-imposter signal-jump
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
