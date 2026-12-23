@@ -6,6 +6,17 @@
 const alsApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 const hinweis = document.getElementById('appHinweis'); // gibt es nur im Hub
 
+// ---------- Zurück zum Hub ----------
+// Ersetzt das Spiel im Verlauf, statt den Hub dahinter zu hängen. Die Zurück-Geste führt vom
+// Hub also nicht wieder ins beendete Spiel. In den Spielen reicht ein normaler Link.
+const HUB = new URL('./gaming.html', import.meta.url).href;
+addEventListener('click', (e) => {
+  const link = e.target.closest?.('a[href]');
+  if (hinweis || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link?.href !== HUB || link.target) return;
+  e.preventDefault();
+  location.replace(HUB);
+});
+
 // ---------- Offline ----------
 export async function allesOfflineLaden() {
   if (!('serviceWorker' in navigator)) return;

@@ -381,6 +381,31 @@
   </div>
 </nav>
 
+<script>
+  // In der installierten App ist der Hub die unterste Ebene: Die Zurück-Geste führt nicht auf die
+  // Hauptseite, und das Logo ist dort kein Link. Im normalen Browser bleibt alles wie gehabt.
+  (function(){
+    if(!matchMedia('(display-mode: standalone)').matches && navigator.standalone!==true) return;
+    try{ sessionStorage.setItem('om_app','1'); }catch(e){} // Profil, Impressum und Datenschutz verlinken dann hierher
+    const logo=document.querySelector('.nav-logo');
+    logo.removeAttribute('href');
+    logo.firstChild.remove(); // Pfeil
+
+    const ebene=()=>history.state&&history.state.omHub;
+    function oben(){
+      history.scrollRestoration='manual'; // sonst springt die Seite bei der Geste nach oben
+      history.pushState({omHub:'oben'},'');
+      history.scrollRestoration='auto';
+    }
+    if(ebene()!=='oben'){ history.replaceState({omHub:'boden'},''); oben(); }
+    // Android überspringt bei der Geste Einträge, die ohne Berührung entstanden sind.
+    // Darum nach der ersten Eingabe noch einen anlegen.
+    const einmal=()=>{ ['pointerup','keydown'].forEach(t=>removeEventListener(t,einmal,true)); oben(); };
+    ['pointerup','keydown'].forEach(t=>addEventListener(t,einmal,true));
+    addEventListener('popstate',()=>{ if(ebene()==='boden') history.forward(); });
+  })();
+</script>
+
 <!-- HERO -->
 <div class="sheet">
   <div class="sheet-top">
