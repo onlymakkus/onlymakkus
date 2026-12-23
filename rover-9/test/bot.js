@@ -1,7 +1,7 @@
 // Spielt ROVER-9 ohne Grafik durch: sucht Wege, kämpft, redet, kauft ein und fliegt weiter.
 import { Game, worldOf } from '../src/game.js';
 import { fresh } from '../src/storage.js';
-import { dist, gapTo } from '../src/world.js';
+import { dist, gapTo, seeded } from '../src/world.js';
 import { UPGRADES, offer, plateAt } from '../src/combat.js';
 import { sector } from '../src/sectors/index.js';
 
@@ -37,11 +37,17 @@ export function field(id, to, gates = [], reach = 0) {
 export const reachable = (id, from, to, gates, reach) => field(id, to, gates, reach)[net(id).cell(from)] >= 0;
 
 /** thorough: erledigt auch Nebenaufgaben, Truhen und Logs. Sonst nur den Hauptweg. */
-export function play({ save = fresh(), thorough = true, skill = 1, limit = 5400, stopAt = 4 } = {}) {
+export function play({ seed = 1, ...options } = {}) {
+  // Fester Zufall: Derselbe Startwert ergibt immer denselben Durchlauf.
+  const random = Math.random;
+  Math.random = seeded(seed);
+  try { return run(options); } finally { Math.random = random; }
+}
+function run({ save = fresh(), thorough = true, skill = 1, limit = 5400, stopAt = 4 } = {}) {
   const log = [], marks = {}, fights = {}, hits = {};
   let game;
   game = new Game(save, (type, data) => { if (type === 'note') log.push([Math.round(save.time), data]); if (type === 'sound' && data === 'hurt') hits[game?.def.id] = (hits[game.def.id] || 0) + 1; if (type === 'sector') marks[data] ??= Math.round(save.time); });
-  let key = '', map = null, time = 0, still = 0, spot = { x: 0, y: 0 }, skip = new Map(), plan = null, planned = -1;
+  let key = '', map = null, time = 0, still = 0, spot = { x: 0, y: 0 }, skip = new Map(), plan = null, planned = -1, shopping = false;
   const ways = new Map();
   const go = (to, reach) => {
     const id = game.def.id, { nx, at, cell } = net(id), k = `${id},${Math.round(to.x / 8)},${Math.round(to.y / 8)},${reach},${game.gates.map((g) => g.id)}`;
@@ -71,7 +77,9 @@ export function play({ save = fresh(), thorough = true, skill = 1, limit = 5400,
       return ways.get(k);
     };
     if (game.room) return { to: game.room, reach: 60 };
-    if (UPGRADES.some((u) => offer(save, u).ok) && game.boss.calm && (dist(p, def.bench) < 700 || save.scrap > 160)) return act(def.bench, 60);
+    // Einmal losgefahren, bleibt es beim Einkauf. Sonst pendelt der Bot am Rand des Umkreises.
+    shopping = UPGRADES.some((u) => offer(save, u).ok) && game.boss.calm && (shopping || dist(p, def.bench) < 700 || save.scrap > 160);
+    if (shopping) return act(def.bench, 60);
     if (thorough) {
       const talk = game.marks().filter((m) => game.def.mark(game, m.id) === '?' || !game.flag(`bot:${m.id}`) || (m.id === 'piep' && !game.left('piep')));
       if (talk.length) { const n = nearest(talk); return { ...act(n), seen: `bot:${n.id}` }; }
@@ -95,6 +103,7 @@ export function play({ save = fresh(), thorough = true, skill = 1, limit = 5400,
       for (const u of ['pulse', 'cell', 'emp', 'dash', 'gun', 'hammer', 'frost', 'magnet', 'pulse', 'cell', 'emp', 'dash']) game.buy(u);
       for (const u of UPGRADES) game.buy(u.id);
       game.closeBench();
+      shopping = false;
     } else if (game.mode === 'play') {
       const p = game.player, w = time - planned > 0.2 || plan.act || plan.item ? ((planned = time), (plan = wish())) : plan;
       const foe = game.enemies.filter((e) => !e.dead && !e.calm && dist(e, p) < (e.boss || e.tag === 'wave' ? 700 : 230)).sort((a, b) => (a.boss ? 60 : 0) + dist(a, p) - dist(b, p) - (b.boss ? 60 : 0))[0];
