@@ -18,8 +18,8 @@ const toBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 /** Eine WebSocket-Leitung zu Supabase, darauf beliebig viele Kanäle. */
 class Socket {
-  constructor(onOpen) {
-    this.onOpen = onOpen;
+  constructor({ onOpen, onClose }) {
+    Object.assign(this, { onOpen, onClose });
     this.channels = new Map();
     this.ref = 0;
     this.#open();
@@ -37,6 +37,7 @@ class Socket {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.onClose();
       const old = [...this.channels.values()];
       this.channels.clear();
       for (const c of old) c.onLost?.();
@@ -117,13 +118,16 @@ export class RelayConn {
       this.channel.send({ iv: toText(iv), body: toText(body) });
     }).catch(() => {});
   }
-  receive({ iv, body }) {
+  receive({ k, iv, body }) {
+    if (k === 'end') return this.close();
     if (!this.key || !iv) return;
     this.#in = this.#in.then(async () => {
       const text = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toBytes(iv) }, await this.key, toBytes(body));
       if (!this.closed) this.#handlers.data?.(JSON.parse(new TextDecoder().decode(text)));
     }).catch(() => { /* Fremdes im Kanal */ });
   }
+  /** Sofort auflegen, ohne auf die Kette zu warten: Die Seite wird gerade geschlossen. */
+  hangUp() { this.channel?.send({ k: 'end' }); }
   close() {
     if (this.closed) return;
     this.closed = true;
@@ -149,7 +153,10 @@ export class Relay {
     if (!globalThis.crypto?.subtle) return; // nur über https verfügbar
     this.keys = crypto.subtle.generateKey(CURVE, false, ['deriveKey']);
     this.pub = this.keys.then(async (k) => toText(await crypto.subtle.exportKey('raw', k.publicKey)));
-    this.socket = new Socket(() => (self ? this.#openRoom() : this.#setReady()));
+    this.socket = new Socket({
+      onOpen: () => (self ? this.#openRoom() : this.#setReady()),
+      onClose: () => { this.ready = false; },
+    });
   }
 
   #setReady() {
@@ -165,10 +172,10 @@ export class Relay {
   // ---------- Host ----------
   #openRoom() {
     const lobby = this.socket.join(this.room, {
-      onLost: () => { this.ready = false; if (this.socket.ws) this.socket.ws.close(); },
+      onLost: () => { lobby.ready = this.ready = false; if (this.socket.ws) this.socket.ws.close(); },
       onReady: () => {
         lobby.send({ k: 'who', from: this.self });
-        setTimeout(() => { if (this.socket.channels.size && !this.ready) this.#setReady(); }, 800);
+        setTimeout(() => { if (lobby.ready && !this.ready) this.#setReady(); }, 800);
       },
       onMessage: (m) => {
         if (m.k === 'who' && m.from !== this.self && this.ready) lobby.send({ k: 'taken', to: m.from });
