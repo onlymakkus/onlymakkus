@@ -2,6 +2,9 @@
 // Modell aus Körpern, Gliedern und Platten. Es wird beim Start aus 16 Richtungen
 // und in mehreren Laufphasen auf ein Sprite-Blatt gemalt. Im Spiel werden nur
 // noch fertige Bilder kopiert, ohne Drehen, Weichzeichnen oder Verläufe.
+import { COLORS, HOT } from './colors.js';
+import { TYPES, ELITE, AI } from './balance.js';
+
 const TAU = Math.PI * 2;
 const FLAT = 0.74; // Stauchung des Bodens durch den schrägen Blick
 const RISE = 0.8; // so stark hebt Höhe die Figur im Bild an
@@ -167,6 +170,38 @@ const MODELS = {
         rig.plate([[3, s * 2, z + 4], [6, s * 15, z + 8 + beat * 6], [0, s * 20, z + 9 + beat * 8], [-6, s * 13, z + 6 + beat * 5]], '#7fd6e8', { a: 0.5, edge: '#d8fbff', bias: 6 });
         rig.plate([[0, s * 2, z + 4], [-5, s * 12, z + 6 - beat * 6], [-12, s * 14, z + 6 - beat * 7], [-9, s * 6, z + 4]], '#4fa3bd', { a: 0.4, edge: '#a8ecf7', bias: 5 });
       }
+    },
+  },
+
+  // Artillerie: Dreibein mit langem Rohr
+  spitter: {
+    half: 48, lift: 12, dirs: 16, frames: 4,
+    draw(rig, phase) {
+      const red = '#ff3b5c', z = 17 + Math.sin(phase * TAU * 2) * 0.7;
+      legs(rig, { n: 2, x0: -9, x1: 6, side: 6, reach: 13, knee: 0.5, up: 17, w: 3.6, color: '#343a4e', phase, foot: '#7b87a6', z });
+      rig.body(-4, 0, z, 10, 8, 6.5, '#2b3042');
+      rig.plate([[4, -7, z + 6], [-12, -8, z + 7], [-15, 0, z + 9], [-12, 8, z + 7], [4, 7, z + 6]], '#5c2230', { bias: 4, edge: red });
+      rig.limb([[-6, 0, z + 8], [12, 0, z + 8], [33, 0, z + 7]], 6.4, 4.2, '#3d465e', { bias: 8 });
+      rig.limb([[26, 0, z + 7.4], [34, 0, z + 7]], 6.6, 6.2, '#8b97b8', { bias: 10 });
+      rig.glow(35, 0, z + 7, 2.3, red, { bias: 12, spread: 3.4 });
+      rig.glow(-9, 0, z + 11, 2.6, red, { bias: 12, spread: 3.2 });
+      for (const s of [-1, 1]) rig.glow(5, s * 4.6, z + 4, 1.4, red, { bias: 7 });
+    },
+  },
+  // Kamikaze-Drohne: ein Sprengkopf mit Flügeln
+  sprinter: {
+    half: 32, lift: 12, dirs: 16, frames: 4,
+    draw(rig, phase) {
+      const red = '#ff3b5c', z = 15, beat = Math.sin(phase * TAU);
+      for (const s of [-1, 1]) {
+        rig.plate([[2, s * 4, z + 1], [-5, s * 17, z + 3], [-15, s * 19, z + 5], [-10, s * 5, z + 2]], '#3a4054', { bias: 1, edge: red });
+        rig.glow(-14, s * 7, z, 2.2 + beat * 0.4, '#ffb066', { bias: 1, spread: 3.2 });
+        rig.body(-9, s * 7, z, 5, 2.8, 2.8, '#2a2f40');
+      }
+      rig.body(0, 0, z, 11, 6.4, 6, '#7a1d30');
+      rig.body(8, 0, z, 6, 4.6, 4.4, '#d8dcea', { gloss: 0.8 });
+      rig.limb([[13, 0, z], [19, 0, z]], 2, 0.8, '#aeb8d2');
+      rig.glow(-1, 0, z + 6, 3.2 + beat * 0.5, red, { bias: 10, spread: 3.4 });
     },
   },
 
@@ -370,8 +405,6 @@ async function bakeModel(name, scale, breathe) {
 }
 
 // ---------- Leuchtpunkte, Ringe und andere kleine Bilder ----------
-export const COLORS = ['#ff6a2b', '#ffd9b0', '#b4ff39', '#a86bff', '#7fe9ff', '#ff3b5c', '#ffb84a', '#ffffff'];
-export const HOT = 0, PALE = 1, TOXIN = 2, VIOLET = 3, ICE = 4, RED = 5, AMBER = 6, WHITE = 7;
 
 function dot(size, stops) {
   const c = canvas(size, size), g = c.getContext('2d'), r = size / 2;
@@ -428,6 +461,60 @@ function bolt(s, a, b, len, wid) { // Geschoss, zeigt nach rechts
   g.beginPath(); g.ellipse(len * 0.72, wid / 2, len * 0.2, wid * 0.2, 0, 0, TAU); g.fillStyle = b; g.fill();
   return c;
 }
+/** Supernova: eine kleine Sonne mit Schweif */
+function nova(s) {
+  const c = canvas(74 * s, 44 * s), g = c.getContext('2d');
+  g.scale(s, s);
+  g.drawImage(bolt(1, '#ff6a2b', '#ffb84a', 70, 30), 0, 7, 70, 30);
+  g.drawImage(dot(88, [[0, '#ffffff'], [0.24, '#fff0d0'], [0.4, '#ffb84a'], [0.62, 'rgba(255,90,30,.5)'], [1, 'rgba(255,78,26,0)']]), 30, 0, 44, 44);
+  return c;
+}
+/** Kern-Splitter: goldene Scherbe mit rotem Kern */
+function splinter(s) {
+  const n = Math.ceil(38 * s), c = canvas(n, n), g = c.getContext('2d');
+  g.scale(n / 38, n / 38);
+  g.drawImage(dot(76, [[0, 'rgba(255,184,74,.95)'], [0.4, 'rgba(255,106,43,.35)'], [1, 'rgba(255,78,26,0)']]), 0, 0, 38, 38);
+  g.translate(19, 19);
+  const face = (pts, col) => { g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fillStyle = col; g.fill(); };
+  face([[1, -13], [7, -3], [3, 12], [-5, 7], [-6, -4]], '#ff8a2b');
+  face([[1, -13], [-6, -4], [0, 1]], '#fff3d0');
+  face([[1, -13], [7, -3], [0, 1]], '#ffcf5a');
+  face([[7, -3], [3, 12], [0, 1]], '#c2410f');
+  return c;
+}
+/** Ziffern für Schadenszahlen, damit im Spiel kein Text gesetzt werden muss */
+function digits(s, size, color) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const px = Math.max(8, Math.round(size * s)), c = canvas(px * 0.62, px * 1.15), g = c.getContext('2d');
+    g.font = `800 ${px}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = Math.max(2, px * 0.2); g.strokeStyle = 'rgba(4,5,10,.9)'; g.strokeText(i, c.width / 2, c.height / 2);
+    g.fillStyle = color; g.fillText(i, c.width / 2, c.height / 2);
+    return c;
+  });
+}
+/** Rot-goldener Ring unter Elite-Gegnern, mit und ohne Schild */
+function halo(s, r, shield) {
+  const w = r * 1.18 * 2 + 10, h = w * FLAT, c = canvas(w * s, h * s), g = c.getContext('2d');
+  g.scale(s, s);
+  const ring = (k, stroke, width, fill) => { g.beginPath(); g.ellipse(w / 2, h / 2, r * k, r * k * FLAT, 0, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); };
+  ring(1, 'rgba(255,59,60,.9)', 2.8, 'rgba(255,90,30,.15)');
+  if (shield) ring(1.18, 'rgba(255,196,84,.95)', 2);
+  return c;
+}
+/** Energieschild des Schildträgers: ein flach liegender Bogen je Blickrichtung */
+function guards(s, r, arc, bright) {
+  return Array.from({ length: 24 }, (_, d) => {
+    const w = (r + 8) * 2, h = w * FLAT + 6, c = canvas(w * s, h * s), g = c.getContext('2d');
+    g.scale(s, s); g.lineCap = 'round';
+    for (const [width, a] of [[9, bright ? 0.42 : 0.22], [2.8, bright ? 1 : 0.85]]) {
+      g.beginPath();
+      for (let i = -9; i <= 9; i++) { const b = (d / 24) * TAU + (i / 9) * arc; g.lineTo(w / 2 + Math.cos(b) * r, h / 2 + Math.sin(b) * r * FLAT); }
+      g.strokeStyle = `rgba(140,232,255,${a})`; g.lineWidth = width; g.stroke();
+    }
+    return c;
+  });
+}
 /** Fleck auf dem Boden. seed macht ihn wiederholbar. */
 function stain(size, seed, tones, blobs) {
   const c = canvas(size, size), g = c.getContext('2d');
@@ -451,10 +538,11 @@ function resized(img, w, h = w) {
   return c;
 }
 // Schattenbreite je Figur, in Spieleinheiten
-const SHADOWS = { crawler: 17, drohne: 15, stalker: 27, panzer: 25, brueter: 42, koloss: 46, mech: 78, queen: 120 };
+const SHADOWS = { crawler: 17, drohne: 15, sprinter: 18, spitter: 27, stalker: 27, panzer: 25, brueter: 42, koloss: 46, mech: 78, queen: 120 };
 
 /** Lädt alle Bilder. progress(0..1), liefert das fertige Set. */
 export async function bake(scale, progress = () => {}) {
+  await document.fonts.load("800 20px 'Big Shoulders Display'").catch(() => {});
   const art = { scale };
   let last = performance.now();
   const breathe = async () => {
@@ -471,22 +559,21 @@ export async function bake(scale, progress = () => {}) {
   art.lights = COLORS.map((c) => dot(128, [[0, alpha(c, 0.75)], [0.3, alpha(c, 0.32)], [1, alpha(c, 0)]]));
   art.aura = resized(art.lights[HOT], Math.round(420 * scale), Math.round(310 * scale));
   art.rings = COLORS.map((c) => ring(256, c));
-  art.orbs = [orb('#4fe0d0', scale, 0.72), orb('#5aa8ff', scale, 0.95), orb('#ffcf5a', scale, 1.25)];
+  art.orbs = [orb('#4fe0d0', scale, 0.72), orb('#5aa8ff', scale, 0.95), orb('#8f7bff', scale, 1.25), splinter(scale)];
   art.shadow = dot(64, [[0, 'rgba(0,0,0,.8)'], [0.45, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]);
-  // Schatten mit Glutring: Dieser Gegner ist schwach genug, um eingesogen zu werden
-  art.prey = canvas(64, 64);
-  const pg = art.prey.getContext('2d');
-  pg.drawImage(art.shadow, 0, 0);
-  pg.lineWidth = 6; pg.strokeStyle = 'rgba(255,106,43,.28)'; pg.beginPath(); pg.arc(32, 32, 27, 0, TAU); pg.stroke();
-  pg.lineWidth = 2.4; pg.strokeStyle = 'rgba(255,150,90,.95)'; pg.stroke();
   art.shadows = {};
   for (const [name, width] of Object.entries(SHADOWS)) {
     const w = Math.round(width * 2.1 * scale), h = Math.round(w * 0.62);
-    art.shadows[name] = { plain: resized(art.shadow, w, h), prey: resized(art.prey, w, h) };
+    art.shadows[name] = resized(art.shadow, w, h);
   }
+  art.halos = {};
+  for (const k in TYPES) if (!TYPES[k].boss) art.halos[k] = [false, true].map((on) => halo(scale, TYPES[k].r * ELITE.size * 1.5, on));
+  art.guards = [1, ELITE.size].map((k) => [false, true].map((on) => guards(scale, TYPES.koloss.r * 1.35 * k, AI.shield.arc, on)));
   art.smoke = dot(64, [[0, 'rgba(120,130,155,.34)'], [0.5, 'rgba(90,100,125,.16)'], [1, 'rgba(70,80,105,0)']]);
   art.saw = saw(scale);
-  art.shot = bolt(scale, '#ff6a2b', '#fff3e6', 46, 14);
+  // Schuss, Supernova, Splitter der Drohnen: Nummer = look eines Geschosses
+  art.shots = [bolt(scale, '#ff6a2b', '#fff3e6', 46, 14), nova(scale), bolt(scale, '#7fe9ff', '#ffffff', 34, 9)];
+  art.digits = [digits(scale, 13, '#eef2ff'), digits(scale, 21, '#ffcf5a'), digits(scale, 13, '#8fb4d8')];
   art.foeShot = dot(40, [[0, '#ffffff'], [0.22, '#ffd2da'], [0.36, '#ff3b5c'], [0.52, 'rgba(255,59,92,.42)'], [1, 'rgba(255,59,92,0)']]);
   const sizes = (img, list) => list.map((w) => resized(img, Math.round(w * scale)));
   art.scorch = [11, 57, 93].map((n) => sizes(stain(160, n, [['rgba(2,2,4,.3)', 0.24, 0.17], ['rgba(0,0,0,.42)', 0.12, 0.13]], 26), [46, 80, 145, 220, 345, 480]));

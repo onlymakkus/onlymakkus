@@ -5,23 +5,25 @@ import '@fontsource/work-sans/latin-500';
 import '@fontsource/work-sans/latin-600';
 import '@fontsource/ibm-plex-mono/latin-500';
 import './style.css';
-import { World, WAVE, MAX_ENEMIES, isBossWave, fragments } from './entities.js';
-import { Loop, Renderer } from './engine.js';
+import { LAB } from './balance.js';
+import { World } from './world.js';
+import { arm, pick } from './waves.js';
+import { cast, SKILL_KEYS } from './skills.js';
+import { draw, take, loadout, refresh } from './upgrades.js';
+import { TRACKS, MILESTONES, buy, nextCost, settle, startWeapons, unlockName, emptyLab } from './meta.js';
+import { Loop, Renderer } from './renderer.js';
 import { bake } from './sprites.js';
 import { Arena } from './arena.js';
 import { createEffects } from './particles.js';
 import { createSound } from './audio.js';
 import { createInput } from './input.js';
 import { createSave } from './save.js';
+import { createHud } from './hud.js';
 import { icon } from './icons.js';
-import { draw, META, TALENTS, buyTier, buyTalent, talentOpen, emptyMeta } from './upgrades.js';
+import { $, NUMBER, clock, el, replay, openSheet, closeSheet, sheetOpen, pressEscape, upgradeCard, trackCard, kitList } from './ui.js';
 
-const $ = (id) => document.getElementById(id);
 const { body } = document;
 const AIM = 'schwarmkern:aimMode'; // wie im alten Spiel
-const NUMBER = new Intl.NumberFormat('de-DE');
-const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
-const TINTS = { gun: '#ff8a4f', rate: '#ff8a4f', multi: '#ff8a4f', pierce: '#ff8a4f', saw: '#ffb46b', laser: '#ff7a5c', chain: '#8fe6ff', nova: '#bd92ff', shield: '#7fe9ff', emp: '#7fe9ff', gravity: '#ffa45e', crush: '#ffa45e', hp: '#ff8b9d', speed: '#9fb8ff', pickup: '#5fe6d6', repair: '#9be3a6' };
 
 const sound = createSound();
 const save = createSave();
@@ -31,33 +33,36 @@ const setCalm = () => { renderer.fx.calm = calm.matches; };
 calm.addEventListener('change', setCalm);
 setCalm();
 
-/** 'demo' hinter dem Menü, 'run' im Spiel, 'halt' bei offenem Fenster, 'end' nach dem Aus */
+/** 'demo' hinter dem Menü, 'run' im Spiel, 'halt' bei offenem Fenster, 'dying' und 'end' nach dem Aus */
 let mode = 'demo';
 let endIn = 0;
 let choices = [];
 
 // ---------- Meldungen aus der Spielwelt ----------
-function replay(el, name) {
-  el.classList.remove(name);
-  void el.offsetWidth;
-  el.classList.add(name);
-}
-const toast = (text) => { if (mode === 'demo') return; $('toast').textContent = text; replay($('toast'), 'on'); };
+const toast = (text, sub = '') => { $('toast').innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`; replay($('toast'), 'on'); };
 const ui = {
-  toast,
-  flash(kind) { if (mode === 'demo') return; const el = $('flash'); el.className = 'flash'; replay(el, kind); },
+  flash(kind) { const e = $('flash'); e.className = 'flash'; replay(e, kind); },
   alarm() { replay($('alarm'), 'on'); },
   boss(e) { $('bossName').textContent = e.name; $('bossbar').classList.add('on'); },
-  bossDown(e, gain, queen) {
-    $('bossbar').classList.remove('on');
-    toast(`${e.name} besiegt: +${gain} ${queen ? 'Kernkristall' + (gain > 1 ? 'e' : '') : 'Bruchstücke'}`);
-  },
-  wave(n) { toast(`Welle ${n}`); },
+  phase(e) { toast(`Phase ${e.phase + 1}`, `${e.name} ruft den Schwarm`); },
+  bossDown(e, gain) { $('bossbar').classList.remove('on'); toast(`${e.name} besiegt`, `+${gain} Kern-Splitter`); },
+  wave(n, overload) { if (n % 5) toast(`Welle ${n}`, overload ? 'Überladen: Gegner +30\u00a0%, Splitter +60\u00a0%' : ''); },
+  cleared(n) { if (n % 5) toast('Welle überstanden', 'Sammle ein, was liegt'); },
+  pay(n) { $('gain').textContent = `Welle ${n} erreicht: +${n} Kern-Splitter`; replay($('gain'), 'on'); },
+  arm() {},
 };
 const quiet = new Proxy({}, { get: () => () => {} });
 const effects = createEffects(renderer.fx, sound, ui);
 const demoEffects = createEffects(renderer.fx, quiet, quiet);
 const world = new World(effects);
+
+function useSkill(key) {
+  if (mode !== 'run') return;
+  if (!cast(world, key)) hud.deny(key);
+}
+const armNext = () => { if (mode === 'run') arm(world); };
+const hud = createHud({ onSkill: useSkill, onArm: armNext });
+const KEYS = { Digit1: 'emp', Numpad1: 'emp', KeyQ: 'emp', Digit2: 'over', Numpad2: 'over', KeyE: 'over', Digit3: 'stasis', Numpad3: 'stasis', Space: 'stasis' };
 
 const input = createInput({
   surface: $('game'),
@@ -65,86 +70,53 @@ const input = createInput({
   active: () => mode === 'run',
   onKey(e) {
     if (e.code === 'KeyM') return toggleMute();
-    if (choices.length && /^(Digit|Numpad)[1-4]$/.test(e.code)) return choices[+e.code.slice(-1) - 1]?.();
     if (e.code === 'KeyP' || e.code === 'Escape') {
-      if (mode === 'run') pause();
-      else if (escape) escape();
+      if (mode === 'run') pause(); else pressEscape();
       return;
     }
-    if (e.code === 'Space' && mode === 'run') { input.state.emp = true; e.preventDefault(); }
+    if (choices.length) { if (/^(Digit|Numpad)[1-3]$/.test(e.code)) choices[+e.code.slice(-1) - 1]?.(); return; }
+    if (mode !== 'run') return;
+    if (KEYS[e.code]) { useSkill(KEYS[e.code]); e.preventDefault(); } else if (e.code === 'KeyR') armNext();
   },
 });
 
-// ---------- Fenster ----------
-/** Was Esc im offenen Fenster tut */
-let escape = null;
-function openSheet(kind, title, text, { stats = [], cards = [], actions = [], esc = null } = {}) {
-  const sheet = $('sheet');
-  sheet.dataset.kind = kind;
-  $('sheetTitle').textContent = title;
-  $('sheetText').innerHTML = text;
-  $('sheetStats').innerHTML = stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-  $('cards').replaceChildren(...cards);
-  $('actions').replaceChildren(...actions.map(({ label, go, href, primary, wide }) => {
-    const el = document.createElement(href ? 'a' : 'button');
-    el.className = `btn${primary ? ' primary' : ''}${wide ? ' wide' : ''}`;
-    el.textContent = label;
-    if (href) el.href = href; else { el.type = 'button'; el.onclick = go; }
-    return el;
-  }));
-  escape = esc;
-  choices = [];
-  $('veil').hidden = false;
-  sheet.scrollTop = 0;
-  sheet.focus({ preventScroll: true });
-}
-function closeSheet() {
-  $('veil').hidden = true;
-  escape = null;
-  choices = [];
-  document.activeElement?.blur();
-}
-function card({ icon: name, name: title, group, text }, index) {
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = 'card';
-  el.style.setProperty('--tint', TINTS[name]);
-  el.innerHTML = `${icon(name)}${group ? `<em>${group}</em>` : ''}<strong>${title}</strong><p>${text}</p>${index ? `<kbd>${index}</kbd>` : ''}`;
-  return el;
-}
-
+// ---------- Ablauf eines Laufs ----------
 function levelUp() {
   mode = 'halt';
-  drawHud(1);
+  hud.draw(world, 1);
   input.release();
   sound.levelUp();
   sound.music(true, true);
   world.levelUps--;
-  const { p } = world, level = p.level - world.levelUps;
+  const { p } = world, first = p.level === 1;
   // Der Finger liegt oft noch auf dem Bildschirm: kurz nichts annehmen.
-  const openAt = performance.now();
-  const list = draw(p, world.taken, level % 5 === 0 ? 4 : 3);
-  const pick = (c) => () => {
+  const openAt = performance.now(), list = draw(p, 3);
+  const pickCard = (c) => () => {
     if (performance.now() - openAt < 350) return;
-    c.apply(p);
-    world.taken[c.key] = (world.taken[c.key] || 0) + 1;
+    take(world, c);
+    p.safe = 0.6;
     sound.choose();
+    choices = [];
     closeSheet();
     if (world.levelUps > 0) levelUp(); else resume();
   };
-  const cards = list.map((c, i) => { const el = card(c, i + 1); el.onclick = pick(c); return el; });
-  openSheet('level', `Stufe ${level}`, 'Wähle eine Verstärkung.', { cards });
-  choices = list.map(pick);
+  const cards = list.map((c, i) => { const b = upgradeCard(c, i + 1); b.onclick = pickCard(c); return b; });
+  openSheet('level', first ? 'Startkapital' : `Stufe ${p.level - world.levelUps}`, list[0].kind === 'evo' ? 'Eine Waffe ist bereit für ihre Evolution.' : 'Wähle eine Verstärkung.', { cards });
+  choices = list.map(pickCard);
 }
 function pause() {
   if (mode !== 'run') return;
   mode = 'halt';
   input.release();
   sound.music(true, true);
+  const on = () => { closeSheet(); resume(); };
+  const kit = el('ul', 'gear');
+  kit.append(...kitList(loadout(world.p)));
   openSheet('pause', 'Pause', '', {
-    stats: [['Zeit', clock(world.time)], ['Stufe', world.p.level], ['Abgewehrt', NUMBER.format(world.kills)]],
-    actions: [{ label: 'Weiter', primary: true, go: () => { closeSheet(); resume(); } }, { label: 'Lauf beenden', go: () => { closeSheet(); finish(); } }],
-    esc: () => { closeSheet(); resume(); },
+    stats: [['Zeit', clock(world.time)], ['Welle', world.wave], ['Splitter', NUMBER.format(world.splinters)]],
+    more: [kit],
+    actions: [{ label: 'Weiter', primary: true, go: on }, { label: 'Lauf beenden', go: () => { closeSheet(); finish(); } }],
+    esc: on,
   });
 }
 function resume() {
@@ -155,26 +127,29 @@ let lastRun = null;
 function finish() {
   mode = 'end';
   $('bossbar').classList.remove('on');
+  $('edge').classList.remove('on');
+  $('arm').hidden = true;
   sound.music(false);
-  const { time, kills, p } = world;
-  const loot = { fragments: fragments(time, kills, p.level), bruchstuecke: world.shards, kernkristalle: world.crystals };
-  const top = save.record({ time, level: p.level, kills });
-  save.gain(loot).then(refreshMenu);
-  const extra = [[loot.bruchstuecke, 'Bruchstücke'], [loot.kernkristalle, loot.kernkristalle === 1 ? 'Kernkristall' : 'Kernkristalle']].filter(([n]) => n).map(([n, t]) => `, <b>${n}</b> ${t}`).join('');
+  const { time, kills, p, tally, splinters } = world, { record, fresh } = settle(save.lab, world);
+  save.store();
+  const best = save.lab.best;
   lastRun = {
-    text: `${top ? '<b>Neuer Rekord!</b> ' : `Dein Rekord: ${clock(save.best.time)}. `}Beute: <b>${loot.fragments}</b> Kernfragmente${extra}.`,
-    stats: [['Überlebt', clock(time)], ['Welle', world.wave], ['Stufe', p.level], ['Abgewehrt', NUMBER.format(kills)], ['Eingesogen', NUMBER.format(p.absorbed)]],
+    text: `${record ? '<b>Neuer Rekord!</b> ' : `Dein Rekord: Welle ${best.wave} in ${clock(best.time)}. `}Du bringst <b>${NUMBER.format(splinters)}</b> Kern-Splitter ins Labor, dort liegen jetzt <b>${NUMBER.format(save.lab.splinters)}</b>.`,
+    stats: [['Welle', tally.wave], ['Überlebt', clock(time)], ['Stufe', p.level], ['Kills', NUMBER.format(kills)], ['Elite', tally.elites], ['Splitter', `+${NUMBER.format(splinters)}`]],
+    more: fresh.map((m) => el('p', 'unlock', `${icon('check')}<span><b>Meilenstein: ${m.name}</b>${m.reward}</span>`)),
   };
+  if (fresh.length) sound.fanfare();
+  refreshMenu();
   showResult();
 }
 function showResult() {
   openSheet('over', 'Kern erloschen', lastRun.text, {
     stats: lastRun.stats,
+    more: lastRun.more,
     actions: [
       { label: 'Nochmal spielen', primary: true, wide: true, go: start },
       { label: 'Zurück zum Gaming-Hub', wide: true, href: '../gaming.html' },
-      { label: 'Ausbau', go: () => openForge(showResult) },
-      { label: 'Talente', go: () => openTalents(showResult) },
+      { label: 'Kern-Labor', go: () => openLab(showResult) },
       { label: 'Menü', go: toMenu },
     ],
     esc: toMenu,
@@ -185,15 +160,15 @@ function start() {
   if (!renderer.art) return;
   body.dataset.screen = 'play';
   world.fx = effects;
-  world.reset(save.ready ? save.meta : emptyMeta());
+  world.reset(save.lab);
   world.aimMode = aim;
   renderer.fx.clear();
   renderer.follow(world.p, 0, true);
   input.release();
-  $('bossbar').classList.remove('on');
-  $('alarm').classList.remove('on');
+  for (const id of ['bossbar', 'alarm', 'toast', 'gain']) $(id).classList.remove('on');
   hud.clear();
   resume();
+  hud.draw(world, 1);
   sound.choose();
 }
 function toMenu() {
@@ -204,52 +179,41 @@ function toMenu() {
   refreshMenu();
 }
 
-// ---------- Ausbau und Talente ----------
-const offline = 'Dein gespeicherter Stand ist gerade nicht erreichbar. Kaufen geht wieder, sobald die Verbindung steht. Deine Beute geht nicht verloren.';
-function shopCard(item, { owned, open, price, pips, buy }) {
-  const el = card(item);
-  el.classList.toggle('owned', owned);
-  el.disabled = !open;
-  el.insertAdjacentHTML('beforeend', `${pips ? `<div class="pips" role="img" aria-label="${pips[0]} von ${pips[1]}">${Array.from({ length: pips[1] }, (_, i) => `<i${i < pips[0] ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}<span class="price">${price}</span>`);
-  el.onclick = buy;
-  return el;
-}
-function openForge(back) {
-  const { meta } = save;
-  openSheet('forge', 'Ausbau', save.ready ? `Gilt für jeden neuen Lauf. Du hast <b>${NUMBER.format(meta.fragments)}</b> Kernfragmente.` : offline, {
-    cards: META.map((u) => {
-      const tier = meta.tiers[u.key] || 0, full = tier >= u.max, cost = full ? 0 : u.cost(tier);
-      return shopCard(u, {
-        owned: full, open: save.ready && !full && meta.fragments >= cost, price: full ? 'Voll ausgebaut' : `${cost} Fragmente`, pips: u.max > 1 ? [tier, u.max] : null,
-        buy() { if (buyTier(meta, u.key)) bought(() => openForge(back)); },
-      });
-    }),
+// ---------- Kern-Labor ----------
+function openLab(back) {
+  const { lab } = save, again = () => { const { scrollTop } = $('sheet'); openLab(back); $('sheet').scrollTop = scrollTop; };
+  const cards = TRACKS.map((t) => trackCard(t, lab.tracks[t.key] || 0, LAB[t.key].costs.length, nextCost(lab, t.key), lab.splinters, () => {
+    if (!buy(lab, t.key)) return;
+    save.store();
+    sound.coin();
+    sound.choose();
+    refreshMenu();
+    again();
+  }));
+  const open = startWeapons(lab), arms = el('div', 'starts');
+  arms.setAttribute('role', 'radiogroup');
+  arms.setAttribute('aria-label', 'Startwaffe');
+  for (const key of ['plasma', ...MILESTONES.filter((m) => m.weapon).map((m) => m.weapon)]) {
+    const { weapon, by } = unlockName(key), free = open.includes(key);
+    const b = el('button', '', `<b>${weapon}</b>${free ? '' : `<small>${by}</small>`}`);
+    b.type = 'button';
+    b.disabled = !free;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', lab.start === key);
+    b.onclick = () => { lab.start = key; save.store(); sound.choose(); again(); };
+    arms.append(b);
+  }
+  const goals = el('ul', 'goals');
+  goals.append(...MILESTONES.map((m) => {
+    const got = lab.milestones[m.key], share = m.goal ? Math.min(1, m.now(lab) / m.goal) : 0;
+    return el('li', got ? 'got' : '', `${icon(got ? 'check' : 'aim')}<span><b>${m.name}</b>${m.reward}</span>${!got && m.goal ? `<i class="bar"><b style="transform:scaleX(${share})"></b></i><small>${NUMBER.format(m.now(lab))} von ${NUMBER.format(m.goal)}</small>` : ''}`);
+  }));
+  openSheet('lab', 'Kern-Labor', `Du hast <b class="funds">${icon('splinter')}${NUMBER.format(lab.splinters)}</b> Kern-Splitter. Alles hier gilt für jeden neuen Lauf.`, {
+    cards,
+    more: [el('h3', '', 'Startwaffe'), arms, el('h3', '', `Meilensteine <span>${Object.keys(lab.milestones).length} von ${MILESTONES.length}</span>`), goals],
     actions: [{ label: 'Zurück', go: back, primary: true }],
     esc: back,
   });
-}
-function openTalents(back) {
-  const { meta } = save, cards = [];
-  for (const [branch, unit, from] of [['bruchstuecke', 'Bruchstücke', 'von Minibossen, alle 5 Wellen'], ['kernkristalle', 'Kernkristalle', 'von Königinnen, alle 10 Wellen']]) {
-    const h = document.createElement('h3');
-    h.innerHTML = `${unit}: ${NUMBER.format(meta[branch])} <span>${from}</span>`;
-    cards.push(h, ...TALENTS[branch].map((t, i) => {
-      const owned = meta.talentTiers[t.key] > 0, open = talentOpen(meta, branch, i);
-      return shopCard(t, {
-        owned, open: save.ready && !owned && open && meta[branch] >= t.cost,
-        price: owned ? 'Freigeschaltet' : open ? `${t.cost} ${unit}` : `Erst „${TALENTS[branch][i - 1].name}“ freischalten`,
-        buy() { if (buyTalent(meta, branch, i)) bought(() => openTalents(back)); },
-      });
-    }));
-  }
-  openSheet('talents', 'Talente', save.ready ? 'Bosse lassen eigene Währungen fallen. Talente bleiben für immer.' : offline, { cards, actions: [{ label: 'Zurück', go: back, primary: true }], esc: back });
-}
-function bought(again) {
-  sound.choose();
-  save.store();
-  const { scrollTop } = $('sheet');
-  again();
-  $('sheet').scrollTop = scrollTop;
 }
 
 // ---------- Menü ----------
@@ -265,19 +229,17 @@ setAim(aim);
 for (const b of document.querySelectorAll('[data-aim]')) b.onclick = () => setAim(b.dataset.aim);
 
 function refreshMenu() {
-  const { best } = save;
-  $('best').hidden = !best.time;
-  $('best').innerHTML = `Rekord: <b>${clock(best.time)}</b>, Stufe ${best.level}, ${NUMBER.format(best.kills)} abgewehrt`;
-  $('saved').textContent = !save.name ? 'Ausbau und Talente werden nur in diesem Browser gespeichert.'
-    : save.ready ? `Angemeldet als ${save.name}. Ausbau und Talente liegen in deinem Profil.` : 'Dein Profil ist gerade nicht erreichbar.';
+  const { lab } = save, { best } = lab;
+  $('best').hidden = !best.wave;
+  $('best').innerHTML = `Rekord: <b>Welle ${best.wave}</b> in ${clock(best.time)}, höchstens ${NUMBER.format(best.kills)} Kills`;
+  $('purse').innerHTML = `${icon('splinter')}${NUMBER.format(lab.splinters)}`;
+  // Leuchtet, sobald sich etwas kaufen lässt
+  $('openLab').classList.toggle('glow', TRACKS.some((t) => { const c = nextCost(lab, t.key); return c !== null && c <= lab.splinters; }));
+  $('saved').textContent = save.blocked ? 'Dieser Browser erlaubt kein Speichern. Dein Fortschritt geht beim Schließen verloren.' : 'Dein Fortschritt liegt in diesem Browser.';
 }
-const closeToMenu = () => closeSheet();
-document.querySelector('[data-open=forge]').onclick = () => openForge(closeToMenu);
-document.querySelector('[data-open=talents]').onclick = () => openTalents(closeToMenu);
+$('openLab').onclick = () => openLab(closeSheet);
 $('start').onclick = start;
 $('pause').onclick = pause;
-$('empIcon').innerHTML = icon('emp');
-$('emp').addEventListener('pointerdown', (e) => { e.preventDefault(); if (mode === 'run') input.state.emp = true; });
 
 function showMute() {
   $('mute').innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6v4.8h3l4 3.3V4.3l-4 3.3z" fill="currentColor"/>${sound.muted ? '<path d="m13.5 8 4 4m0-4-4 4"/>' : '<path d="M13 7.3a4 4 0 0 1 0 5.4M15.4 5a7.2 7.2 0 0 1 0 10"/>'}</svg>`;
@@ -287,79 +249,53 @@ function toggleMute() { sound.toggle(); showMute(); }
 $('mute').onclick = (e) => { toggleMute(); e.currentTarget.blur(); };
 showMute();
 
-// ---------- HUD: Es wird nur angefasst, was sich geändert hat ----------
-const hud = new Map();
-function text(id, value) { if (hud.get(id) !== value) { hud.set(id, value); $(id).textContent = value; } }
-function fill(id, value, axis = 'X') {
-  const v = Math.round(Math.max(0, Math.min(1, value)) * 400) / 400;
-  if (hud.get(id) !== v) { hud.set(id, v); $(id).style.transform = `scale${axis}(${v})`; }
-}
-function toggle(id, name, on) { const k = `${id}.${name}`; if (hud.get(k) !== on) { hud.set(k, on); $(id).classList.toggle(name, on); } }
-let hudIn = 0;
-function drawHud(dt) {
-  const { p, boss } = world, pain = Math.round(Math.max(p.hurt * 0.9, p.hp < p.maxHp * 0.3 && !world.over ? 0.45 + Math.sin(world.time * 5) * 0.2 : 0) * 20) / 20;
-  if (hud.get('pain') !== pain) { hud.set('pain', pain); $('pain').style.opacity = pain; $('pain').style.visibility = pain ? 'visible' : 'hidden'; }
-  if ((hudIn -= dt) > 0) return;
-  hudIn = 0.08;
-  const bossWave = isBossWave(world.wave);
-  text('time', clock(world.time));
-  text('wave', bossWave ? `Welle ${world.wave}: Boss` : `Welle ${world.wave}`);
-  toggle('clock', 'boss', bossWave);
-  fill('waveBar', bossWave ? 1 : world.waveLeft / WAVE);
-  fill('xpBar', p.xp / world.need);
-  text('level', p.level);
-  text('hp', Math.ceil(p.hp));
-  fill('hpBar', p.hp / p.maxHp);
-  fill('shieldBar', p.shield.max ? p.shield.hp / p.shield.max : 0);
-  text('kills', NUMBER.format(world.kills));
-  if (boss) fill('bossHp', boss.hp / boss.maxHp);
-  if ($('emp').hidden === p.emp.owned) $('emp').hidden = !p.emp.owned;
-  if (p.emp.owned) { fill('empFill', p.emp.charge / p.emp.need, 'Y'); toggle('emp', 'full', p.emp.charge >= p.emp.need); }
-  sound.heat(boss ? 1 : Math.min(0.9, world.wave * 0.075 + (world.enemies.n / 1000) * 0.4));
-}
-
 // ---------- Vorführung hinter dem Menü ----------
-const pilot = { x: 0, y: 0, aimX: 0, aimY: 0, emp: false };
+const pilot = { x: 0, y: 0, aimX: 0, aimY: 0 };
 function startDemo() {
   world.fx = demoEffects;
-  world.reset(emptyMeta());
+  world.reset(emptyLab());
   world.aimMode = 'auto';
   renderer.fx.clear();
   const { p } = world;
   world.wave = 6;
-  p.hp = p.maxHp = 1e9;
-  p.level = 4;
-  p.saw.count = 3; p.saw.dmg = 26; p.chain.jumps = 7; p.gun.dmg = 40; p.gun.shots = 3;
-  for (let i = 0; i < 90; i++) { world.edge(-60); world.add(world.pick(), world.ex, world.ey); }
+  world.flow.phase = 'demo';
+  Object.assign(p.weapons, { plasma: 5, saw: 4, chain: 5 });
+  p.modules.aim = 3;
+  refresh(p);
+  for (let i = 0; i < 70; i++) { world.edge(-60 - Math.random() * 200); world.add(pick(world), world.ex, world.ey, i < 2); }
   renderer.follow(p, 0, true);
 }
 function stepDemo(dt) {
-  const t = world.time;
+  const t = world.time, { p } = world;
   pilot.x = Math.cos(t * 0.5) * 0.45;
   pilot.y = Math.sin(t * 0.37) * 0.45;
-  world.waveLeft = WAVE;
-  world.levelUps = 0;
+  p.hp = p.maxHp;
+  p.xp = world.levelUps = 0;
+  if (world.enemies.n < 70) { world.edge(60); world.add(pick(world), world.ex, world.ey); }
   world.update(dt, pilot);
-  world.p.level = 4;
 }
 
 // ---------- Ablauf ----------
 const loop = new Loop((dt) => {
-  if (!renderer.art || !$('veil').hidden) return; // Bei offenem Fenster steht das Bild
+  if (!renderer.art || sheetOpen()) return; // Bei offenem Fenster steht das Bild
   world.viewW = renderer.viewW;
   world.viewH = renderer.viewH;
+  // Hit-Stop: Bei schweren Treffern hält die Welt kurz inne, Funken und Kamera laufen weiter.
+  const { fx } = renderer, held = fx.freeze > 0;
+  fx.freeze = Math.max(0, fx.freeze - dt);
   if (mode === 'run') {
     // Lange Schritte teilen, damit schnelle Schüsse nichts überspringen
-    const n = dt > 1 / 40 ? 2 : 1;
-    for (let i = 0; i < n && !world.over; i++) { world.update(dt / n, input.state); input.state.emp = false; }
-    drawHud(dt);
+    const n = dt > 1 / 40 ? 2 : 1, step = (held ? dt * 0.06 : dt) / n;
+    for (let i = 0; i < n && !world.over; i++) world.update(step, input.state);
+    hud.draw(world, dt);
+    sound.heat(world.boss ? 1 : Math.min(0.9, world.wave * 0.08 + (world.enemies.n / 500) * 0.4 - (world.flow.phase === 'rest' ? 0.2 : 0)));
   } else if (mode === 'demo') stepDemo(dt);
   renderer.follow(world.p, dt);
   if (!world.over) renderer.thrust(world.p, dt);
-  renderer.fx.update(dt);
+  fx.update(held ? dt * 0.35 : dt);
   renderer.draw(world, dt, true);
   if (mode === 'run') {
-    if (world.over) { mode = 'dying'; endIn = 1.5; sound.music(false); drawHud(1); input.release(); }
+    if (world.over) { mode = 'dying'; endIn = 1.5; sound.music(false); hud.draw(world, 1); input.release(); }
     else if (world.levelUps > 0) levelUp();
   } else if (mode === 'dying' && (endIn -= dt) <= 0) finish();
   loop.watching = mode === 'run' || mode === 'demo';
@@ -398,7 +334,6 @@ if (touch.matches) renderer.fx.quality = 0.6;
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 refreshMenu();
-save.load().then(refreshMenu);
 prepare().then(() => {
   renderer.arena = new Arena(renderer.s);
   startDemo();
@@ -407,4 +342,4 @@ prepare().then(() => {
   loop.start();
 });
 
-if (import.meta.env.DEV) window.dev = { world, renderer, loop, save, MAX_ENEMIES, get mode() { return mode; }, set mode(m) { mode = m; } };
+if (import.meta.env.DEV) window.dev = { world, renderer, loop, save, take, hud, get mode() { return mode; }, set mode(m) { mode = m; } };

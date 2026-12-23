@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schwarmkern — onlymakkus</title>
-  <meta name="description" content="Horde-Survivor im Browser: Halte im Exosuit gegen den Schwarm durch, sammle XP-Kerne und bau deine Waffen aus.">
+  <meta name="description" content="Horde-Survivor im Browser: Halte im Exosuit gegen den Schwarm durch, zünde deine Skills, entwickle Waffen weiter und bau dein Kern-Labor aus.">
   <meta name="theme-color" content="#05070d">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script type="module" src="/src/main.js"></script>
@@ -12,6 +12,7 @@
 <body data-screen="menu">
   <canvas id="game" aria-label="Spielfeld"></canvas>
   <div class="vignette" aria-hidden="true"></div>
+  <div class="edge" id="edge" aria-hidden="true"></div>
   <div class="pain" id="pain" aria-hidden="true"></div>
   <div class="flash" id="flash" aria-hidden="true"></div>
 
@@ -34,21 +35,23 @@
   <div class="xp" id="xp"><i class="bar"><b id="xpBar"></b></i><span>Stufe <b id="level">1</b></span></div>
   <div class="status">
     <div class="life"><i class="bar"><b id="hpBar"></b><b id="shieldBar"></b></i><span id="hp">100</span></div>
-    <p><b id="kills">0</b> abgewehrt</p>
+    <p><span class="coin" id="coinIcon"></span><b id="splinters">0</b> Splitter <span class="gap"></span><b id="kills">0</b> Kills</p>
   </div>
-  <div class="bossbar" id="bossbar"><span id="bossName"></span><i class="bar"><b id="bossHp"></b></i></div>
-  <button class="emp" id="emp" type="button" hidden><i id="empFill"></i><span id="empIcon"></span><small>Leertaste</small></button>
+  <div class="bossbar" id="bossbar"><span id="bossName"></span><i class="bar"><b id="bossHp"></b><u style="left:33%"></u><u style="left:66%"></u></i><small id="bossPhase"></small></div>
+  <ul class="kit" id="kit" aria-label="Ausrüstung"></ul>
+  <button class="arm" id="arm" type="button" aria-pressed="false" hidden><kbd>R</kbd><span><b id="armTitle">Überladung zünden</b><small>Nächste Welle: Gegner +30&nbsp;%, Splitter +60&nbsp;%</small></span></button>
+  <div class="skills" id="skills"></div>
+  <p class="gain" id="gain" role="status"></p>
   <p class="toast" id="toast" role="status"></p>
   <div class="alarm" id="alarm" role="alert"><p><b>Schwarmkern-Alarm:</b> <span>Boss genähert</span></p></div>
 
   <main>
     <section class="panel" id="menu">
       <h1>Schwarm<span>kern</span></h1>
-      <p class="lead">Halte im Exosuit gegen die Horde durch. Schwache Gegner zieht dein Kern einfach ein.</p>
+      <p class="lead">Bleib in Bewegung, brich die Schübe und hol dir die Kern-Splitter der Elite.</p>
       <button class="btn primary" id="start" type="button" disabled>Lädt …</button>
       <div class="row">
-        <button class="btn" data-open="forge" type="button">Ausbau</button>
-        <button class="btn" data-open="talents" type="button">Talente</button>
+        <button class="btn" id="openLab" type="button">Kern-Labor<span class="purse" id="purse"></span></button>
       </div>
       <div class="choice" role="radiogroup" aria-label="Zielen">
         <span>Zielen</span>
@@ -61,10 +64,13 @@
         <summary>Steuerung</summary>
         <dl>
           <div><dt>Bewegen</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> oder Pfeile</dd></div>
-          <div><dt>Schwarm-EMP zünden</dt><dd><kbd>Leertaste</kbd></dd></div>
-          <div><dt>Karte wählen</dt><dd><kbd>1</kbd> bis <kbd>4</kbd></dd></div>
+          <div><dt>EMP-Schockwelle</dt><dd><kbd>1</kbd> oder <kbd>Q</kbd></dd></div>
+          <div><dt>Kern-Überladung</dt><dd><kbd>2</kbd> oder <kbd>E</kbd></dd></div>
+          <div><dt>Stasis-Feld</dt><dd><kbd>3</kbd> oder <kbd>Leertaste</kbd></dd></div>
+          <div><dt>Überladungs-Welle</dt><dd><kbd>R</kbd></dd></div>
+          <div><dt>Karte wählen</dt><dd><kbd>1</kbd> bis <kbd>3</kbd></dd></div>
           <div><dt>Pause, Ton</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
-          <div><dt>Handy</dt><dd>Finger auflegen und ziehen</dd></div>
+          <div><dt>Handy</dt><dd>Finger ziehen, Skills antippen</dd></div>
         </dl>
       </details>
     </section>
@@ -76,6 +82,7 @@
       <p id="sheetText"></p>
       <dl class="stats" id="sheetStats"></dl>
       <div class="cards" id="cards"></div>
+      <div class="more" id="more"></div>
       <div class="actions" id="actions"></div>
     </section>
   </div>
