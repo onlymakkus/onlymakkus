@@ -1,11 +1,11 @@
 // Tastatur, Maus und Touch werden zu einem einzigen Eingabestand.
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  KeyE: 'act', Enter: 'act', KeyJ: 'pulse', KeyK: 'emp', Space: 'dash',
+  KeyE: 'act', Enter: 'act', KeyJ: 'pulse', KeyK: 'emp', KeyL: 'frost', KeyQ: 'frost', KeyI: 'hammer', KeyR: 'hammer', Space: 'dash',
 };
 const AIM_FOR = 2600; // so lange zählt nach einer Mausbewegung der Mauszeiger als Blickrichtung
 
-export function createInput({ canvas, stick, buttons, active, onTouch, onMenu, onMute, onNext, spotAt }) {
+export function createInput({ canvas, stick, buttons, active, onTouch, onMenu, onMute, onNext, onCodex, spotAt }) {
   const held = new Set(), once = new Set();
   const mouse = { x: 0, y: 0, at: -1e9 };
   const joy = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
@@ -15,6 +15,7 @@ export function createInput({ canvas, stick, buttons, active, onTouch, onMenu, o
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onMenu(); e.preventDefault(); return; }
     if (e.code === 'KeyM') { if (!e.repeat) onMute(); return; }
+    if (e.code === 'KeyC') { if (!e.repeat) onCodex(); return; }
     const act = KEYS[e.code];
     if (!act) return;
     const mode = active();
@@ -78,7 +79,7 @@ export function createInput({ canvas, stick, buttons, active, onTouch, onMenu, o
       const on = (k) => held.has(k) || once.has(k), aiming = performance.now() - mouse.at < AIM_FOR || held.has('mouse');
       const state = {
         mx: (on('right') ? 1 : 0) - (on('left') ? 1 : 0) + joy.x, my: (on('down') ? 1 : 0) - (on('up') ? 1 : 0) + joy.y,
-        pulse: on('pulse') || held.has('mouse'), emp: on('emp'), dash: once.has('dash'), act: once.has('act'),
+        pulse: on('pulse') || held.has('mouse'), emp: on('emp'), frost: on('frost'), hammer: on('hammer'), dash: once.has('dash'), act: once.has('act'),
         aim: aiming ? toWorld(mouse.x, mouse.y) : null,
       };
       once.clear();

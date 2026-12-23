@@ -153,7 +153,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `wl_stats` / `wl_state_<dayIdx>` | wie im alten `wordle.html` | Wordle, wird nur noch einmal zur Übernahme gelesen |
 | `funke_save_v1` | Spielstand-Objekt (`node`, `inventory[]`, `visitedNodes[]`, `flags{}`, …) | Funke (Textadventure) — **komplett lokal, keine Supabase-Anbindung** |
 | `funke_sound_muted` | `'0'`\|`'1'` | Funke |
-| `om_rover9_stand` | Spielstand-Objekt (`v`, Position, Akku, Schrott, `up{}`, `relays[]`, `orbs[]`, Aufgaben, siehe `rover-9/src/storage.js`) | ROVER-9 — **komplett lokal, keine Supabase-Anbindung** |
+| `om_rover9_stand` | Spielstand-Objekt (`v: 2`, Position, Akku, Schrott, `currentSector`, `unlockedSectors`, `upgradeTiers{}`, `tools{}`, `parts{}`, `flags{}`, `got[]`, `logs[]`, `time`; `v: 1` wird beim Laden übersetzt, siehe `rover-9/src/storage.js`) | ROVER-9 — **komplett lokal, keine Supabase-Anbindung** |
 | `om_rover9_stumm` | `'0'`\|`'1'` | ROVER-9, Ton aus |
 
 ---
