@@ -13,22 +13,53 @@ const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0'
 const SWEEP = 0.24; // s, bis die Lichtwelle eine Reihe durchquert hat
 const FALL = 0.13;  // s, bis die Reihen darüber nachgerutscht sind
 
-/** Vorgemalte Blöcke, je Farbe, Verbindungsmaske und Größe (Gerätepixel). */
+/**
+ * Vorgemalte Blöcke. Je Größe (Gerätepixel) liegen alle auf einem Blatt:
+ * Reihe = Farbe (erst Glas, dann Ghost), Spalte = Verbindungsmaske.
+ */
 class Sprites {
-  cache = new Map();
+  sheets = new Map();
+  todo = [];
+
+  sheet(s) {
+    let a = this.sheets.get(s);
+    if (!a) {
+      const pad = Math.ceil(s * 0.45), full = s + pad * 2, canvas = document.createElement('canvas');
+      canvas.width = full * 16;
+      canvas.height = full * 16;
+      a = { canvas, ctx: canvas.getContext('2d'), pad, full, done: new Uint8Array(256) };
+      this.sheets.set(s, a);
+    }
+    return a;
+  }
+
+  /** Legt fehlende Blöcke nach und nach an, damit im Spiel nichts mehr zu malen ist. */
+  plan(sizes) {
+    this.todo = [];
+    for (const s of sizes) {
+      for (let mask = 0; mask < 16; mask++) {
+        for (let color = 1; color <= 8; color++) this.todo.push(['glass', color, mask, s]);
+        for (let color = 1; color <= 7; color++) this.todo.push(['ghost', color, mask, s]);
+      }
+    }
+  }
+  warm(n) {
+    while (n-- > 0 && this.todo.length) this.get(...this.todo.pop());
+  }
 
   get(kind, color, mask, s) {
-    const key = `${kind}${color}|${mask}|${s}`;
-    let c = this.cache.get(key);
-    if (!c) this.cache.set(key, (c = this.#paint(kind, COLORS[color], mask, s, color === 8)));
-    return c;
+    const a = this.sheet(s), row = color - 1 + (kind === 'ghost' ? 8 : 0), i = row * 16 + mask;
+    if (!a.done[i]) {
+      a.done[i] = 1;
+      a.ctx.drawImage(this.#paint(kind, COLORS[color], mask, s, color === 8), mask * a.full, row * a.full);
+    }
+    return a;
   }
 
   #paint(kind, color, mask, s, dull) {
     const pad = Math.ceil(s * 0.45), full = s + pad * 2;
     const c = document.createElement('canvas');
     c.width = c.height = full;
-    c.pad = pad;
     const g = c.getContext('2d');
 
     // Verbundene Seiten laufen über den Rand hinaus und werden dort gekappt,
@@ -121,9 +152,14 @@ export class BoardView {
     this.rise = 0;      // Müll schiebt sich von unten herein
     this.flash = [];    // gerade gesetzte Felder
     this.fade = -1;     // Feld erlischt nach dem Ende (Sekunden)
+    this.layer ??= document.createElement('canvas'); // ruhende Steine, fertig gemalt
+    this.drawn = null;
   }
 
-  place(rect, cell) { Object.assign(this, { x: rect.left, y: rect.top, w: rect.width, h: rect.height, cell }); }
+  place(rect, cell) {
+    this.drawn = null;
+    Object.assign(this, { x: rect.left, y: rect.top, w: rect.width, h: rect.height, cell });
+  }
   cx(col) { return this.x + col * this.cell; }
   cy(row) { return this.y + (row - TOP) * this.cell; }
 }
@@ -135,6 +171,7 @@ export class Renderer {
     this.sprites = new Sprites();
     this.fx = new Particles();
     this.calm = false;
+    this.maxPixels = 9e6;
     this.shake = 0;
     this.slots = []; // Vorschau und Hold: { rect, type, cell, dim }
     this.drift = Array.from({ length: 11 }, (_, i) => ({
@@ -147,12 +184,28 @@ export class Renderer {
   resize() {
     const w = innerWidth, h = innerHeight;
     // Volle Schärfe, nur bei riesigen Fenstern begrenzt
-    this.dpr = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(9e6 / (w * h))));
+    this.dpr = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(this.maxPixels / (w * h))));
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.w = w;
     this.h = h;
-    this.sprites.cache.clear();
+    this.fx.dpr = this.dpr;
+    this.sprites.sheets.clear();
+    this.sprites.todo = [];
+  }
+
+  /** Blockgrößen, die gleich gebraucht werden */
+  prepare(cells) {
+    this.sprites.plan([...new Set(cells.map((c) => this.#size(c)))]);
+  }
+
+  /** Auf langsamen Rechnern: erst weniger Partikel, dann weniger Pixel. */
+  relax(step) {
+    this.fx.density = step > 0 ? 0.5 : 1;
+    if (step > 1) {
+      this.maxPixels = Math.min(this.maxPixels, 2.1e6);
+      this.resize();
+    }
   }
 
   // ---------- Effekte ----------
@@ -190,10 +243,12 @@ export class Renderer {
   }
 
   // ---------- Zeichnen ----------
-  #block(kind, color, mask, x, y, cell) {
-    const { ctx, dpr } = this, s = Math.max(4, Math.round(cell * dpr));
-    const img = this.sprites.get(kind, color, mask, s), k = cell / s;
-    ctx.drawImage(img, x - img.pad * k, y - img.pad * k, img.width * k, img.height * k);
+  #size(cell) { return Math.max(4, Math.round(cell * this.dpr)); }
+
+  #block(kind, color, mask, x, y, cell, ctx = this.ctx) {
+    const s = this.#size(cell), a = this.sprites.get(kind, color, mask, s), k = cell / s;
+    const sx = mask * a.full, sy = (color - 1 + (kind === 'ghost' ? 8 : 0)) * a.full;
+    ctx.drawImage(a.canvas, sx, sy, a.full, a.full, x - a.pad * k, y - a.pad * k, a.full * k, a.full * k);
   }
 
   #piece(type, r, x, y, cell, kind = 'glass') {
@@ -206,6 +261,7 @@ export class Renderer {
     ctx.clearRect(0, 0, this.w, this.h);
     this.shake = this.calm ? 0 : this.shake * Math.exp(-dt * 11);
     fx.update(dt);
+    this.sprites.warm(12);
     if (screen !== 'play') return this.#menu(dt);
     for (const v of views) this.#board(v, dt);
     for (const s of this.slots) this.#slot(s);
@@ -265,6 +321,7 @@ export class Renderer {
     if (p && v.ghostY !== null && v.ghostY > p.y) this.#piece(p.type, p.r, v.cx(p.x), v.cy(v.ghostY), cell, 'ghost');
 
     if (sw && sw.t < SWEEP + FALL) this.#sweeping(v, sw);
+    else if (!v.rise && v.fade < 0) this.#resting(v);
     else {
       for (let y = TOP - 2; y < ROWS; y++) this.#row(v, cells, y, v.cy(y) + v.rise * cell);
     }
@@ -292,15 +349,32 @@ export class Renderer {
     this.#meter(v, dt);
   }
 
-  #row(v, cells, y, py) {
-    const { ctx } = this;
+  // Solange sich nichts bewegt, reicht ein Bild statt bis zu 200 Einzelblöcken.
+  #resting(v) {
+    const { dpr } = this, { cell, cells, layer } = v, w = v.w + cell * 2, h = v.h + cell * 4;
+    if (!v.drawn || cells.some((c, i) => c !== v.drawn[i])) {
+      v.drawn = cells.slice();
+      const pw = Math.ceil(w * dpr), ph = Math.ceil(h * dpr);
+      if (layer.width !== pw || layer.height !== ph) { layer.width = pw; layer.height = ph; }
+      const g = layer.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, pw, ph);
+      // Ursprung so, dass Ebene und Bildschirm im selben Pixelraster liegen
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.translate(cell - v.x, cell * 3 - v.y);
+      for (let y = TOP - 2; y < ROWS; y++) this.#row(v, cells, y, v.cy(y), g);
+    }
+    this.ctx.drawImage(layer, v.x - cell, v.y - cell * 3, layer.width / dpr, layer.height / dpr);
+  }
+
+  #row(v, cells, y, py, ctx = this.ctx) {
     let a = y < TOP ? 0.5 : 1;
     // Nach dem Ende erlöschen die Reihen von unten nach oben
     if (v.fade >= 0) a *= Math.max(0.16, 1 - Math.max(0, v.fade * 26 - (ROWS - 1 - y)) * 0.2);
     ctx.globalAlpha = a;
     for (let x = 0; x < COLS; x++) {
       const c = cells[y * COLS + x];
-      if (c) this.#block('glass', colorOf(c), maskOf(c), v.cx(x), py, v.cell);
+      if (c) this.#block('glass', colorOf(c), maskOf(c), v.cx(x), py, v.cell, ctx);
     }
     ctx.globalAlpha = 1;
   }
@@ -351,8 +425,14 @@ export class Renderer {
     const { ctx } = this, w = Math.max(3, v.cell * 0.2), x = v.x + 1;
     const n = Math.min(ROWS - TOP, v.meter);
     ctx.save();
-    ctx.shadowColor = '#ff3344';
-    ctx.shadowBlur = (8 + v.meterHit * 18) * this.dpr;
+    // Schein aus zwei breiten, blassen Streifen
+    const full = n * v.cell, top = v.y + v.h - full;
+    ctx.fillStyle = '#ff3344';
+    for (const [grow, a] of [[w * 0.9 + v.meterHit * 6, 0.16], [w * 0.4 + v.meterHit * 3, 0.22]]) {
+      ctx.globalAlpha = a;
+      ctx.fillRect(x - grow, top - grow, w + grow * 2, full + grow * 2);
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = v.meterHit > 0.4 ? '#ffb3b8' : '#ff4454';
     for (let i = 0; i < n; i++) {
       const part = Math.min(1, n - i), h = (v.cell - 2) * part;

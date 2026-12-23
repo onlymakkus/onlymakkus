@@ -1,5 +1,6 @@
 // Nebel in Dunkelblau/Anthrazit und feiner Lichtstaub. pulse() lässt beides
-// kurz aufleuchten. Der Nebel wird sehr klein gemalt und weich hochgezogen.
+// kurz aufleuchten. Der Nebel wird sehr klein gemalt, das Vergrößern auf den
+// ganzen Bildschirm übernimmt per CSS der Browser (kostet fast nichts).
 const TAU = Math.PI * 2;
 const HUES = [222, 204, 186, 262, 232, 300, 168, 212, 340, 246]; // je Level, danach von vorn
 
@@ -11,10 +12,10 @@ const CLOUDS = [
 ];
 
 export class Background {
-  constructor(canvas) {
+  constructor(fog, canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: false });
-    this.fog = document.createElement('canvas');
+    this.ctx = canvas.getContext('2d');
+    this.fog = fog;
     this.fctx = this.fog.getContext('2d', { alpha: false });
     this.hue = this.toHue = HUES[0];
     this.t = Math.random() * 100;
@@ -31,7 +32,7 @@ export class Background {
   resize() {
     this.canvas.width = this.w = innerWidth;
     this.canvas.height = this.h = innerHeight;
-    const k = 104 / Math.max(this.w, this.h);
+    const k = 160 / Math.max(this.w, this.h);
     this.fog.width = Math.ceil(this.w * k);
     this.fog.height = Math.ceil(this.h * k);
   }
@@ -61,7 +62,7 @@ export class Background {
     const breathe = 1 + Math.sin(t * 0.5) * 0.08;
     for (const c of CLOUDS) {
       const x = (c.x + Math.sin(t * c.sx * 2 + c.dh) * 0.14) * fw, y = (c.y + Math.cos(t * c.sy * 2 + c.dh) * 0.12) * fh;
-      const r = c.r * 62 * (breathe + glow * 0.22), g = fctx.createRadialGradient(x, y, 0, x, y, r);
+      const r = c.r * 95 * (breathe + glow * 0.22), g = fctx.createRadialGradient(x, y, 0, x, y, r);
       const light = 17 + glow * 17, a = c.a * (1 + glow * 0.7);
       g.addColorStop(0, `hsla(${this.hue + c.dh}, 58%, ${light}%, ${a})`);
       g.addColorStop(0.5, `hsla(${this.hue + c.dh}, 60%, ${light * 0.75}%, ${a * 0.4})`);
@@ -69,13 +70,7 @@ export class Background {
       fctx.fillStyle = g;
       fctx.fillRect(0, 0, fw, fh);
     }
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(fog, 0, 0, w, h);
-
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = `hsl(${this.hue + 10}, 80%, 82%)`;
     const R = Math.max(w, h) * 0.62;
     for (const m of this.motes) {
