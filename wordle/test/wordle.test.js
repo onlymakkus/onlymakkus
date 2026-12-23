@@ -97,3 +97,14 @@ test('Übernahme, wenn heute schon verloren oder gelöst ist', () => {
     assert.equal(s.stats(s.allGames(), '2026-12-24').streak, streak + 1);
   }
 });
+
+test('Tagesstand für den Hub: daily_wordle', () => {
+  const daily = (today) => { s.saveDaily(today); return JSON.parse(store.get('daily_wordle')); };
+  fresh();
+  play('2026-12-22');
+  assert.deepEqual(daily('2026-12-23'), { date: '2026-12-23', status: 'open', attempts: '0/6', streak: 1 });
+  play('2026-12-23');
+  assert.deepEqual(daily('2026-12-23'), { date: '2026-12-23', status: 'solved', attempts: '1/6', streak: 2 });
+  play('2026-12-23', { won: false });
+  assert.deepEqual(daily('2026-12-23'), { date: '2026-12-23', status: 'failed', attempts: 'X/6', streak: 0 });
+});

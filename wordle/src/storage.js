@@ -70,6 +70,19 @@ export function stats(games = allGames(), today = todayKey()) {
   return { played, won, rate: played ? Math.round((won / played) * 100) : 0, streak: run, best, spread };
 }
 
+/** Tagesstand für die Daily-Leiste im Gaming-Hub, gleiches Format wie bei Prism, Vector und Cipher. */
+export function saveDaily(today = todayKey()) {
+  const games = allGames();
+  const g = games.get(today);
+  const status = { won: 'solved', lost: 'failed' }[g?.status] ?? 'open';
+  write('daily_wordle', {
+    date: today,
+    status,
+    attempts: `${status === 'failed' ? 'X' : g?.tries ?? 0}/${ROWS}`,
+    streak: stats(games, today).streak,
+  });
+}
+
 /** Holt Spielstände und Statistik des alten wordle.html. Die alten Einträge bleiben liegen. */
 export function migrate(today = todayKey()) {
   if (read(META)) return false;

@@ -1,7 +1,8 @@
 // Macht aus der fertig zusammengestellten Website eine installierbare App:
 //   node scripts/pwa-einbauen.mjs _site
 // 1. trägt Manifest, App-Meta-Tags und pwa.js in den Hub und alle dort verlinkten Spiele ein
-// 2. schreibt die Liste der Offline-Dateien in sw.js
+// 2. zeigt Kacheln als BALD, deren Spiel noch nicht veröffentlicht ist, statt ins Leere zu verlinken
+// 3. schreibt die Liste der Offline-Dateien in sw.js
 // Neue Spiele brauchen nur ihre Kachel (Link mit einer *-card-Klasse) in gaming.html.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -16,19 +17,24 @@ const schreiben = (pfad, text) => writeFileSync(join(site, pfad), text);
 
 // ---------- Welche Seiten gehören zur Arcade? ----------
 const seiten = new Map([[HUB, 'hub']]); // HTML-Datei → Spiel
-for (const [tag] of lesen(HUB).matchAll(/<a\b[^>]*>/g)) {
+schreiben(HUB, lesen(HUB).replace(/<a\b[^>]*>/g, (tag) => {
   const href = tag.match(/\shref="([^":?#]+)"/)?.[1];
-  if (!href || !/\sclass="[^"]*-card\b/.test(tag)) continue;
-  aufnehmen(href.replace(/^\.\//, ''));
-}
+  if (!href || !/\sclass="[^"]*-card\b/.test(tag)) return tag;
+  const da = aufnehmen(href.replace(/^\.\//, ''));
+  return da || /\sdata-status=/.test(tag) ? tag : tag.replace(/>$/, ' data-status="soon">');
+}));
 function aufnehmen(href) {
   const datei = href.endsWith('/') ? `${href}index.html` : href;
-  if (seiten.has(datei)) return;
-  if (!existsSync(join(site, datei))) return console.warn(`Übersprungen, im Hub verlinkt, aber nicht da: ${href}`);
+  if (seiten.has(datei)) return true;
+  if (!existsSync(join(site, datei))) {
+    console.warn(`Noch nicht da, im Hub als BALD markiert: ${href}`);
+    return false;
+  }
   seiten.set(datei, href);
   // Umleitungen wie wordle.html → wordle/
   const ziel = lesen(datei).match(/location\.replace\('([^':]+\/)'/)?.[1];
   if (ziel) aufnehmen(ziel);
+  return true;
 }
 if (seiten.size < 2) throw new Error(`Keine Spiele in ${HUB} gefunden. Heißen die Klassen der Kacheln noch *-card?`);
 
