@@ -2,8 +2,14 @@
 export const EPOCH = '2026-12-23'; // VECTOR #1
 export const MAX_TRIES = 4;
 export const HIT = 3; // Treffer bis zu dieser Abweichung in Grad
-export const WARM = 10;
-export const MEDIUM = 30;
+// Näherungsstufen während der Runde, von nah nach fern: [Kennung, bis zu dieser Abweichung, Anzeige]
+export const LEVELS = [
+  ['hit', HIT, 'Treffer!'],
+  ['near', 10, 'SEHR NAH'],
+  ['hot', 25, 'HEISS'],
+  ['warm', 60, 'WARM'],
+  ['far', Infinity, 'WEIT'],
+];
 
 const two = (n) => String(n).padStart(2, '0');
 export const dateKey = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -34,11 +40,13 @@ export const dailyPuzzle = (key) => makePuzzle(seeded(`vector:${key}`));
 
 export function judge(target, guess) {
   const diff = Math.abs(target - guess);
+  const [level, , label] = LEVELS.find(([, max]) => diff <= max);
   return {
     diff,
     hit: diff <= HIT,
     dir: diff === 0 ? 0 : target > guess ? 1 : -1, // 1: größer schätzen
-    temp: diff <= WARM ? 'near' : diff <= MEDIUM ? 'mid' : 'far',
+    level,
+    label,
   };
 }
 
