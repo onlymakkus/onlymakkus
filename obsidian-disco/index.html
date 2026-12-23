@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Obsidian Disco — onlymakkus</title>
+  <meta name="description" content="Begleiter für Hitster-Karten: QR-Code scannen, Song verdeckt abspielen, digitale Discokugel drehen. Mit Bingo-Tafeln und Buzzer fürs Handy.">
+  <meta name="theme-color" content="#0b0c0f">
+  <meta property="og:title" content="Obsidian Disco">
+  <meta property="og:description" content="Du bist eingeladen. Link öffnen, Namen eintragen und mitspielen.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <div class="light" aria-hidden="true"><i></i><i></i></div>
+  <div class="spots" id="spots" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header>
+    <a class="tool" id="back" href="../gaming.html" aria-label="Zum Gaming-Hub"><span aria-hidden="true">←</span> <b>OM</b></a>
+    <button class="tool" id="home" type="button">Beenden</button>
+    <span class="tag" id="tag"></span>
+    <button class="tool" id="people" type="button"></button>
+    <button class="tool" id="mute" type="button"></button>
+    <button class="tool" id="gear" type="button" aria-label="Einstellungen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M3 6h7m4 0h3M3 14h3m4 0h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></button>
+    <button class="tool" id="help" type="button" aria-label="Spielregeln">?</button>
+  </header>
+  <p class="banner" id="banner" role="alert" hidden></p>
+
+  <main>
+    <!-- Start -->
+    <section id="menu">
+      <div class="hero"><div id="heroStage"></div>
+        <h1>Obsidian <span>Disco</span></h1>
+        <p id="pitch">Karte scannen, Musik an, Kugel drehen.</p>
+      </div>
+      <p class="notice" id="notice" role="alert" hidden></p>
+      <div class="stack" id="hostEntry">
+        <div class="modes" id="modes" role="group" aria-label="Spielmodus"></div>
+        <button class="btn hot" id="go" type="button">Spiel starten</button>
+        <button class="glass link" id="spotifyRow" type="button"><i></i><span id="spotifyText"></span><b id="spotifyDo"></b></button>
+        <button class="quiet" id="toJoin" type="button">Bei jemandem mitspielen</button>
+      </div>
+      <form class="glass stack" id="guestEntry" hidden>
+        <label class="field">Dein Name
+          <input id="name" maxlength="14" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        </label>
+        <label class="field" id="codeField">Raumcode
+          <input id="code" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="go">
+        </label>
+        <button class="btn hot" type="submit">Mitspielen</button>
+        <button class="quiet" id="toHost" type="button">Selbst ein Spiel leiten</button>
+      </form>
+    </section>
+
+    <!-- Spielleitung -->
+    <section id="play">
+      <div id="playStage">
+        <button class="stage" id="stage" type="button" aria-describedby="hint">
+          <canvas id="disco" aria-hidden="true"></canvas>
+          <span class="core" id="core"></span>
+        </button>
+      </div>
+      <div class="solution" id="solution" hidden></div>
+      <div class="ask" id="ask" aria-live="polite"><h2 id="askTitle"></h2><p id="hint"></p></div>
+      <div class="foot">
+        <div class="buzzed" id="buzzed" hidden></div>
+        <div class="music" id="music" hidden><i></i><span id="musicText"></span><button class="btn small" id="musicDo" type="button"></button></div>
+        <div class="row" id="controls">
+          <button class="btn" id="pause" type="button"></button>
+          <button class="btn" id="more" type="button">+15 s</button>
+          <button class="btn" id="mine" type="button">Meine Tafel</button>
+        </div>
+        <button class="btn hot" id="main" type="button"></button>
+        <div class="links">
+          <button class="quiet" id="extern" type="button">Song extern in Spotify öffnen</button>
+          <button class="quiet" id="extern2" type="button">YouTube</button>
+          <button class="quiet" id="rescan" type="button">Andere Karte</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mitspieler: Tafel -->
+    <section id="board">
+      <div class="mini"><div id="boardStage"></div><div class="ask" aria-live="polite"><h2 id="boardTitle"></h2><p id="boardHint"></p></div></div>
+      <div class="grid" id="grid"></div>
+      <button class="btn hot bingo" id="bingo" type="button">BINGO!</button>
+    </section>
+
+    <!-- Mitspieler: Buzzer -->
+    <section id="buzzer">
+      <div class="ask" aria-live="polite"><h2 id="buzzTitle"></h2><p id="buzzHint"></p></div>
+      <button class="buzz" id="buzz" type="button"><span><small>Hitster</small>Token</span></button>
+      <div class="tokens" id="tokens"></div>
+    </section>
+
+    <section id="wait"><div class="ask"><h2 id="waitTitle"></h2><p id="waitText"></p></div></section>
+  </main>
+
+  <!-- Kamera -->
+  <dialog class="camera" id="camera" aria-label="Karte scannen">
+    <div id="reader"></div>
+    <div class="frame" aria-hidden="true"><i></i></div>
+    <div class="camtop"><p id="camText" role="status"></p><button class="btn small" id="camClose" type="button">Schließen</button></div>
+    <form class="cambottom" id="manual">
+      <input id="manualText" placeholder="Oder Link einfügen" aria-label="Link der Karte" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button class="btn small" type="submit">Los</button>
+    </form>
+  </dialog>
+
+  <!-- Einstellungen -->
+  <dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+    <div class="sheethead"><h2 id="settingsTitle">Einstellungen</h2><button class="btn small" data-close type="button">Fertig</button></div>
+    <div class="settings">
+      <div id="options"></div>
+      <fieldset id="spotify">
+        <legend>Spotify</legend>
+        <p class="note" id="spState"></p>
+        <div id="spDevices" class="devices"></div>
+        <div class="stack" id="spSetup">
+          <label class="field"><span>Client-ID aus dem <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Dashboard</a></span>
+            <input id="clientId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+          </label>
+          <div class="field">Diese Redirect URI dort eintragen
+            <button class="copyline" id="copyUri" type="button"><code id="uri"></code><b>Kopieren</b></button>
+          </div>
+          <button class="btn hot" id="login" type="button">Mit Spotify verbinden</button>
+        </div>
+        <button class="quiet" id="logout" type="button">Spotify trennen</button>
+      </fieldset>
+      <button class="btn" id="newGame" type="button">Neues Spiel, alles auf Anfang</button>
+    </div>
+  </dialog>
+
+  <!-- Raum -->
+  <dialog class="sheet" id="room" aria-labelledby="roomTitle">
+    <div class="sheethead"><h2 id="roomTitle">Mitspieler</h2><button class="btn small" data-close type="button">Fertig</button></div>
+    <div class="settings">
+      <p class="note" id="roomIntro"></p>
+      <button class="btn hot" id="openRoom" type="button">Raum öffnen</button>
+      <div class="invite" id="invite" hidden>
+        <div class="qr" id="qr" role="img"></div>
+        <div class="roominfo"><output id="roomCode"></output><button class="btn small" id="copy" type="button">Link kopieren</button></div>
+      </div>
+      <ul id="crew"></ul>
+      <button class="quiet" id="closeRoom" type="button" hidden>Raum schließen</button>
+    </div>
+  </dialog>
+
+  <!-- Tafel des Hosts -->
+  <dialog class="sheet" id="own" aria-labelledby="ownTitle">
+    <div class="sheethead"><h2 id="ownTitle">Meine Tafel</h2><button class="btn small" data-close type="button">Fertig</button></div>
+    <div class="settings">
+      <p class="note" id="ownHint"></p>
+      <div class="grid" id="ownGrid"></div>
+      <button class="btn hot bingo" id="ownBingo" type="button">BINGO!</button>
+    </div>
+  </dialog>
+
+  <!-- Regeln -->
+  <dialog class="sheet" id="rules" aria-labelledby="rulesTitle">
+    <div class="sheethead"><h2 id="rulesTitle">Spickzettel</h2><button class="btn small" data-close type="button">Fertig</button></div>
+    <div class="settings">
+      <div class="seg" id="rulesTabs"><button type="button" data-tab="bingo">Bingo</button><button type="button" data-tab="classic">Klassisch</button></div>
+      <div class="text" data-rules="bingo">
+        <p>Karten mischen, einer scannt. Alle hören denselben Song und schreiben ihre Antwort auf, bevor die Zeit um ist.</p>
+        <ol>
+          <li>Karte scannen, der Song startet.</li>
+          <li>Auf die Kugel tippen. Sie lost aus, was gefragt ist.</li>
+          <li>Auflösen. Wer richtig liegt, kreuzt ein Feld dieser Kategorie an.</li>
+          <li>Wer zuerst eine volle Reihe hat, waagerecht, senkrecht oder diagonal, ruft Bingo und gewinnt.</li>
+        </ol>
+        <h3>Was die Kugel bedeutet</h3>
+        <dl id="legend"></dl>
+        <p>Ihr spielt mit gedruckten Tafeln? Stell in den Einstellungen das Rad auf Seite A oder B, dann passen die Kategorien zur Tafel. Trefft ihr dort bei ± 4 oder ± 2 Jahren das genaue Jahr, dürft ihr einem Gegner ein Kreuz wegnehmen.</p>
+      </div>
+      <div class="text" data-rules="classic">
+        <p>Jeder baut vor sich eine Zeitleiste. Zum Start bekommt jeder eine offene Karte und zwei Tokens.</p>
+        <ol>
+          <li>Karte scannen, der Song startet.</li>
+          <li>Wer dran ist, legt die Karte verdeckt an die passende Stelle seiner Zeitleiste.</li>
+          <li>Auflösen und umdrehen. Stimmt die Stelle, bleibt die Karte liegen, sonst kommt sie weg.</li>
+          <li>Wer zuerst zehn Karten richtig liegen hat, gewinnt.</li>
+        </ol>
+        <h3>Tokens, höchstens fünf</h3>
+        <dl>
+          <dt>Verdienen</dt><dd>Titel und Interpret richtig genannt gibt einen Token. Dafür ist der Buzzer da: Wer zuerst drückt, darf antworten.</dd>
+          <dt>Überspringen</dt><dd>Einen Token abgeben und eine neue Karte ziehen.</dd>
+          <dt>Klauen</dt><dd>„Hitster!“ rufen und einen Token auf die Stelle legen, die du für richtig hältst. Hast du recht, bekommst du die Karte.</dd>
+          <dt>Tauschen</dt><dd>Drei Tokens abgeben und eine Karte ohne Raten anlegen.</dd>
+        </dl>
+      </div>
+      <p class="note">Private Fan-App, nicht von Hitster oder Spotify. Kartenlisten: <a href="https://github.com/andygruber/songseeker-hitster-playlists" target="_blank" rel="noopener">songseeker-hitster-playlists</a>, <a href="./decks/LICENSE.txt" target="_blank">MIT-Lizenz</a>. <a href="../datenschutz.html">Datenschutz</a></p>
+    </div>
+  </dialog>
+
+  <!-- Bingo -->
+  <dialog class="win" id="win" aria-labelledby="winTitle">
+    <h2 id="winTitle">BINGO!</h2>
+    <p id="winName"></p>
+    <div class="stack">
+      <button class="btn hot" id="again" type="button">Nochmal spielen</button>
+      <button class="btn" id="winClose" type="button">Weiterspielen</button>
+      <a class="quiet" href="../gaming.html">Zurück zum Gaming-Hub</a>
+    </div>
+  </dialog>
+  <noscript>Diese App braucht JavaScript.</noscript>
+</body>
+</html>
