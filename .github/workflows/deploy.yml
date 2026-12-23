@@ -1,0 +1,65 @@
+# Baut das 3D-Schiffeversenken und veröffentlicht es zusammen mit allen
+# bestehenden Seiten. Nötige Einstellung im Repo (einmalig):
+# Settings → Pages → Build and deployment → Source: "GitHub Actions"
+name: Website veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['schiffeversenken/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: schiffeversenken/package-lock.json
+
+      - name: Spiel testen und bauen
+        working-directory: schiffeversenken
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Website zusammenstellen
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          rm -rf _site/.github _site/schiffeversenken
+          cp -r schiffeversenken/dist _site/schiffeversenken
+          # Lieber abbrechen als eine unvollständige Seite veröffentlichen
+          test -s _site/index.html
+          test -s _site/gaming.html
+          test -s _site/schiffeversenken/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

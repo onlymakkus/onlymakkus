@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Schiffe versenken — onlymakkus</title>
+  <meta name="description" content="3D-Schiffeversenken im Browser: 1 gegen 1 per Einladungslink oder gegen die KI.">
+  <meta name="theme-color" content="#0a0e16">
+  <meta property="og:title" content="Schiffe versenken">
+  <meta property="og:description" content="Du wurdest zum Seegefecht herausgefordert. Link öffnen und los.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <canvas id="sea" aria-label="Spielfeld"></canvas>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html" id="back"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ schiffe versenken</span></a>
+    <div class="status glass" id="status" role="status" hidden><i></i><span id="statusText"></span></div>
+    <div class="tools">
+      <button class="tool glass" id="mute" type="button"></button>
+      <button class="tool glass" id="leave" type="button" hidden>Verlassen</button>
+    </div>
+  </header>
+
+  <div class="callout" id="callout" aria-hidden="true"></div>
+  <div class="banner glass" id="banner" role="alert" hidden></div>
+
+  <main>
+    <section class="panel glass" id="menu">
+      <h1>Schiffe <br>versenken</h1>
+      <p class="notice" id="notice" role="alert" hidden></p>
+
+      <div class="group">
+        <h2>Gegen Freunde</h2>
+        <button class="btn primary" id="create" type="button">Raum erstellen</button>
+        <form class="join" id="joinForm">
+          <input id="code" maxlength="5" placeholder="CODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn" type="submit">Beitreten</button>
+        </form>
+      </div>
+
+      <div class="group">
+        <h2>Gegen die KI</h2>
+        <div class="segment" id="level" role="radiogroup" aria-label="Stärke der KI">
+          <label><input type="radio" name="level" value="easy"><span>Kadett</span></label>
+          <label><input type="radio" name="level" value="normal" checked><span>Kapitän</span></label>
+          <label><input type="radio" name="level" value="hard"><span>Admiral</span></label>
+        </div>
+        <button class="btn" id="solo" type="button">Solo spielen</button>
+      </div>
+
+      <label class="switch">
+        <input type="checkbox" id="again" checked>
+        <i></i><span>Nach einem Treffer nochmal schießen</span>
+      </label>
+    </section>
+
+    <section class="panel glass" id="lobby">
+      <h2 id="lobbyTitle">Dein Raumcode</h2>
+      <output class="code" id="roomCode">·····</output>
+      <div class="row" id="shareRow">
+        <button class="btn primary" id="copy" type="button">Link kopieren</button>
+        <button class="btn" id="share" type="button" hidden>Teilen</button>
+      </div>
+      <p class="wait"><i></i><span id="lobbyText"></span></p>
+      <button class="btn ghost" id="cancel" type="button">Abbrechen</button>
+    </section>
+
+    <section class="dock glass" id="place">
+      <p id="placeHint"></p>
+      <div class="row">
+        <button class="btn" id="shuffle" type="button">Mischen</button>
+        <button class="btn primary" id="ready" type="button">Flotte bereit</button>
+      </div>
+    </section>
+
+    <section id="battle">
+      <div class="fleet glass" id="ownFleet"><h2>Meine Flotte</h2><ul></ul></div>
+      <div class="fleet glass" id="enemyFleet"><h2>Gegner</h2><ul></ul></div>
+      <div class="controls">
+        <button class="btn primary fire" id="fire" type="button" hidden></button>
+        <div class="segment glass" role="radiogroup" aria-label="Ansicht">
+          <label><input type="radio" name="view" value="own"><span>Meine Flotte</span></label>
+          <label><input type="radio" name="view" value="enemy"><span>Radar</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="dock glass result" id="over">
+      <h2 id="overTitle"></h2>
+      <p id="overText"></p>
+      <dl id="stats"></dl>
+      <div class="row">
+        <button class="btn" id="home" type="button">Zum Menü</button>
+        <button class="btn primary" id="rematch" type="button">Revanche</button>
+      </div>
+    </section>
+  </main>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
