@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a10">
+<meta name="description" content="PRISM: jeden Tag eine neue Farbe. Mische sie in sechs Versuchen.">
+<title>PRISM — onlymakkus</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23090a10'/%3E%3Cpath d='M16 5 28 26H4Z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 5 16 26H28Z' fill='%23ff453a' opacity='.8'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#090a10;--ink:#f2f0ec;--muted:#bfc1c9;--faint:#969aa6;--line:rgba(200,212,245,.13);
+    --accent:#ff453a;--amber:#ffb454;--gut:#4be3a0;
+    --glass:linear-gradient(160deg,rgba(200,212,255,.11),rgba(200,212,255,.025) 46%),rgba(18,20,30,.62);
+    --edge:rgba(200,212,245,.15);--shine:rgba(255,255,255,.1);
+    --mix:#808080;--ziel:#808080;
+    color-scheme:dark;
+  }
+  html{background:var(--bg)}
+  body{color:var(--ink);font-family:'Work Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;
+    padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  /* Licht hinter dem Glas in der Zielfarbe. Folgt nicht dem Regler, sonst ruckelt das Ziehen */
+  body::before,body::after{content:'';position:fixed;z-index:-1;pointer-events:none;width:110vmax;height:110vmax;opacity:.24;border-radius:50%}
+  body::before{top:-55vmax;left:-55vmax;background:radial-gradient(closest-side,var(--ziel),transparent)}
+  body::after{bottom:-55vmax;right:-55vmax;background:radial-gradient(closest-side,var(--ziel),transparent)}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  [hidden]{display:none!important}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .glass{background:var(--glass);border:1px solid var(--edge);border-radius:20px;box-shadow:inset 0 1px 0 var(--shine),0 18px 44px rgba(0,0,0,.36)}
+
+  main{width:100%;max-width:440px;margin:0 auto;padding:10px 14px 28px;display:flex;flex-direction:column;gap:10px}
+
+  header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+  .chip{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted);white-space:nowrap}
+  button.chip:hover{border-color:var(--amber)}
+  header .back{justify-self:start}
+  header .streak{justify-self:end;color:var(--ink);font-size:.85rem}
+  h1{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:2.1rem;line-height:1;letter-spacing:.1em;text-align:center;padding-left:.1em;text-shadow:0 0 18px rgba(255,255,255,.28)}
+
+  .seg{display:flex;gap:4px;padding:4px;border-radius:14px}
+  .seg button{flex:1;min-height:36px;border:0;border-radius:10px;background:none;font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--faint)}
+  .seg button[aria-pressed="true"]{background:rgba(200,212,255,.14);color:var(--ink);box-shadow:inset 0 1px 0 var(--shine),0 0 16px -6px var(--mix)}
+  .meta{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:flex;justify-content:space-between;gap:8px;padding:0 4px}
+
+  /* ---------- ZIEL / MIX ---------- */
+  .stage{padding:8px;box-shadow:inset 0 1px 0 var(--shine),0 0 42px -16px var(--ziel),0 18px 44px rgba(0,0,0,.36)}
+  .duo{display:grid;grid-template-columns:1fr 1fr;height:clamp(128px,23dvh,200px);border-radius:14px;overflow:hidden}
+  .side{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:9px}
+  .side.ziel{background:var(--ziel)}
+  .side.mix{background:var(--mix)}
+  .tag{align-self:flex-start;display:flex;gap:7px;padding:5px 8px;border-radius:8px;background:rgba(9,10,16,.78);font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.08em}
+  .tag span{color:var(--faint)}
+  .tag{white-space:nowrap}
+  .side.mix .tag{align-self:flex-end}
+
+  /* ---------- EINGABE ---------- */
+  .input{padding:8px 10px 12px;display:flex;flex-direction:column;gap:4px}
+  .input .seg{padding:0 0 4px;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px}
+  .slider{display:grid;grid-template-columns:18px 36px minmax(0,1fr) 36px 46px;align-items:center;gap:7px}
+  .slider label{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--muted)}
+  .step{height:36px;border-radius:10px;border:1px solid var(--edge);background:rgba(200,212,255,.07);font-family:'IBM Plex Mono',monospace;font-size:1rem;line-height:1;user-select:none;-webkit-user-select:none}
+  .step:active{background:rgba(200,212,255,.2)}
+  .slider output{font-family:'IBM Plex Mono',monospace;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;touch-action:pan-y}
+  input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--track);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--track);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-7px;border-radius:50%;background:#fff;border:6px solid #12141d;box-shadow:0 0 0 2px #fff,0 0 14px 2px var(--mix)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:6px solid #12141d;box-shadow:0 0 0 2px #fff,0 0 14px 2px var(--mix)}
+  .hexrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 0;margin-top:4px;border-top:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--faint)}
+  /* 16px, sonst zoomt iOS beim Antippen */
+  .hexrow input{width:8.5em;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.3);font-family:'IBM Plex Mono',monospace;font-size:16px;text-transform:uppercase;text-align:center}
+  .hexrow input[aria-invalid="true"]{border-color:var(--accent)}
+
+  .primary{width:100%;min-height:52px;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:linear-gradient(160deg,#ff6a52,#e8231b);color:#fff;font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:1.45rem;letter-spacing:.09em;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 30px -8px var(--accent)}
+  .primary:hover{filter:brightness(1.08)}
+  .primary:active{transform:scale(.985)}
+  .ghost{width:100%;min-height:46px;border:1px solid var(--edge);border-radius:13px;background:rgba(200,212,255,.07);font-weight:600;font-size:.9rem}
+  .ghost:hover{border-color:var(--amber)}
+
+  /* ---------- VERSUCHE ---------- */
+  ol{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .try{display:grid;grid-template-columns:16px minmax(0,1fr) 58px auto;align-items:center;gap:9px;padding:7px 11px;border-radius:13px;font-family:'IBM Plex Mono',monospace;font-size:.74rem}
+  .try .nr{color:var(--faint)}
+  .try .strip{height:24px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 14px -5px var(--c);background:var(--c)}
+  .try b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .try .arrows{display:flex;gap:5px;color:var(--faint);font-size:.68rem}
+  .try .arrows i{font-style:normal;min-width:21px}
+  .try .arrows em{font-style:normal;color:var(--ink);font-size:.8rem}
+  .try .arrows .ok{color:var(--gut)}
+  .try.leer{opacity:.45}
+  .try.leer .strip{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+
+  /* ---------- ERGEBNIS ---------- */
+  dialog{margin:auto;width:min(360px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;padding:18px;color:var(--ink);background:linear-gradient(160deg,rgba(200,212,255,.13),rgba(200,212,255,.02) 46%),#11131d;border:1px solid var(--edge);border-radius:22px;box-shadow:inset 0 1px 0 var(--shine),0 0 60px -18px var(--ziel)}
+  dialog::backdrop{background:rgba(4,5,9,.82)}
+  .result{display:flex;flex-direction:column;gap:10px;text-align:center}
+  .result h2{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .score{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:4.2rem;line-height:.95;text-shadow:0 0 30px var(--ziel)}
+  .squares{font-size:1.05rem;letter-spacing:.1em}
+  .pair{display:grid;grid-template-columns:1fr 1fr;height:66px;border-radius:13px;overflow:hidden}
+  .pair div{display:flex;align-items:flex-end;padding:6px}
+  .pair div:last-child{justify-content:flex-end}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:9px 0}
+  .stats div+div{border-left:1px solid var(--line)}
+  .stats span{display:block;font-size:.7rem;color:var(--faint)}
+  .stats b{font-family:'Big Shoulders Display',sans-serif;font-size:1.5rem;font-weight:700}
+  .hexline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:.95rem}
+  .hexline .ghost{width:auto;min-height:38px;padding:0 14px;font-size:.78rem}
+  .next{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--faint)}
+
+  @media(max-width:360px){
+    .side{padding:6px}
+    .tag{gap:5px;padding:5px 6px;font-size:.6rem;letter-spacing:.03em}
+    main{padding-inline:9px}
+    .slider{grid-template-columns:12px 30px minmax(0,1fr) 30px 40px;gap:5px}
+    header .back b{display:none}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    dialog[open]{animation:auf .28s cubic-bezier(.23,1,.32,1)}
+    @keyframes auf{from{opacity:0;transform:translateY(14px) scale(.97)}}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button type="button" class="chip back" data-hub aria-label="Zurück zum Hub">←<b>&nbsp;Zurück zum Hub</b></button>
+    <h1>PRISM</h1>
+    <span class="chip streak" id="streak" title="Tage in Folge">🔥 0</span>
+  </header>
+
+  <div class="seg glass" role="group" aria-label="Spielmodus">
+    <button type="button" data-mode="daily" aria-pressed="true">Heute</button>
+    <button type="button" data-mode="practice" aria-pressed="false">Üben</button>
+  </div>
+  <div class="meta"><span id="puzzle"></span><span id="counter"></span></div>
+
+  <section class="stage glass" aria-label="Farbvergleich">
+    <div class="duo">
+      <div class="side ziel"><div class="tag">ZIEL <span id="zielHex">??????</span></div></div>
+      <div class="side mix"><div class="tag">DEIN MIX <span id="mixHex"></span></div></div>
+    </div>
+  </section>
+
+  <section class="input glass" id="input" aria-label="Farbe mischen">
+    <div class="seg" role="group" aria-label="Reglerart">
+      <button type="button" data-space="rgb" aria-pressed="true">RGB</button>
+      <button type="button" data-space="hsl" aria-pressed="false">HSL</button>
+    </div>
+    <div id="sliders"></div>
+    <div class="hexrow">
+      <label for="hex">Hex für Profis</label>
+      <input id="hex" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+    </div>
+  </section>
+
+  <button type="button" class="primary" id="check">Prüfen</button>
+  <button type="button" class="ghost" id="show" hidden>Ergebnis anzeigen</button>
+  <button type="button" class="primary" id="again" hidden>Nächste Farbe</button>
+
+  <ol id="tries" aria-label="Deine Versuche"></ol>
+  <p class="sr" id="say" role="status"></p>
+</main>
+
+<dialog id="dialog" aria-labelledby="resTitle">
+  <div class="result">
+    <h2 id="resTitle"></h2>
+    <div class="score" id="resScore"></div>
+    <div class="squares" id="resSquares"></div>
+    <div class="pair">
+      <div style="background:var(--ziel)"><span class="tag">ZIEL</span></div>
+      <div id="resBest"><span class="tag">BESTER MIX</span></div>
+    </div>
+    <div class="stats">
+      <div><span>Versuche</span><b id="resTries"></b></div>
+      <div><span>Streak</span><b id="resStreak"></b></div>
+      <div><span>Rekord</span><b id="resRecord"></b></div>
+    </div>
+    <div class="hexline"><span>Ziel <b id="resHex"></b></span><button type="button" class="ghost" id="copyHex">Hex kopieren</button></div>
+    <button type="button" class="primary" id="share">Ergebnis teilen</button>
+    <button type="button" class="primary" id="resAgain">Nächste Farbe</button>
+    <button type="button" class="ghost" id="practice">Weiter üben</button>
+    <button type="button" class="ghost" data-hub>← Zurück zum Hub</button>
+    <button type="button" class="ghost" id="close">Schließen</button>
+    <div class="next" id="countdown"></div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  /* Speicher:
+     daily_prism          für den Hub, gleiches Format bei allen Tagesrätseln:
+                          {date:'JJJJ-MM-TT', status:'open'|'solved', attempts:'4/6', score:'96,4 %', streak}
+     om_prism_JJJJ-MM-TT  {guesses:['RRGGBB']} der gespielten Tage
+     om_prism_stats       {streak, maxStreak, lastDone:'JJJJ-MM-TT', played, best} */
+  var MAX=6, ZIEL_AB=98, START='2026-12-23'; // START = Rätsel #1
+  var $=function(id){return document.getElementById(id);};
+
+  // ---------- Datum & Seed ----------
+  function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function dayNumber(key){var p=key.split('-');return Date.UTC(+p[0],p[1]-1,+p[2])/864e5;}
+  function puzzleNo(key){return dayNumber(key)-dayNumber(START)+1;}
+  function seeded(text){ // FNV-1a, danach mulberry32
+    var h=2166136261;
+    for(var i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}
+    return function(){
+      h=h+0x6D2B79F5|0;
+      var t=Math.imul(h^h>>>15,1|h);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return ((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+  // Satt und mittelhell: nie fast schwarz, nie fast weiß, nie grau
+  function makeColor(rand){return hslToRgb(Math.floor(rand()*360),48+Math.floor(rand()*45),38+Math.floor(rand()*31));}
+
+  // ---------- Farbrechnung ----------
+  function hslToRgb(h,s,l){
+    s/=100;l/=100;
+    var a=s*Math.min(l,1-l);
+    return [0,8,4].map(function(n){var k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));});
+  }
+  function rgbToHsl(c){
+    var r=c[0]/255,g=c[1]/255,b=c[2]/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2,h=0,s=0;
+    if(d){
+      s=d/(1-Math.abs(2*l-1));
+      h=max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4;
+      h*=60;
+    }
+    return [Math.round(h)%360,Math.min(100,Math.round(s*100)),Math.round(l*100)];
+  }
+  function toHex(c){return c.map(function(v){return v.toString(16).padStart(2,'0');}).join('').toUpperCase();}
+  function fromHex(t){
+    t=t.trim().replace(/^#/,'');
+    return /^[0-9a-f]{6}$/i.test(t)?[0,2,4].map(function(i){return parseInt(t.substr(i,2),16);}):null;
+  }
+  function rgbToLab(c){
+    var v=c.map(function(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});
+    var f=function(t){return t>216/24389?Math.cbrt(t):(24389/27*t+16)/116;};
+    var x=f((v[0]*.4124564+v[1]*.3575761+v[2]*.1804375)/.95047);
+    var y=f(v[0]*.2126729+v[1]*.7151522+v[2]*.072175);
+    var z=f((v[0]*.0193339+v[1]*.119192+v[2]*.9503041)/1.08883);
+    return [116*y-16,500*(x-y),200*(y-z)];
+  }
+  // CIEDE2000: Abstand so, wie das Auge ihn sieht
+  function deltaE(c1,c2){
+    var A=rgbToLab(c1),B=rgbToLab(c2),rad=Math.PI/180,p25=Math.pow(25,7);
+    var Cm=(Math.hypot(A[1],A[2])+Math.hypot(B[1],B[2]))/2;
+    var G=.5*(1-Math.sqrt(Math.pow(Cm,7)/(Math.pow(Cm,7)+p25)));
+    var a1=(1+G)*A[1],a2=(1+G)*B[1],C1=Math.hypot(a1,A[2]),C2=Math.hypot(a2,B[2]);
+    var hue=function(b,a){return a||b?(Math.atan2(b,a)/rad+360)%360:0;};
+    var h1=hue(A[2],a1),h2=hue(B[2],a2),dh=0,hm=h1+h2;
+    if(C1*C2){
+      dh=h2-h1;if(dh>180)dh-=360;else if(dh<-180)dh+=360;
+      hm=Math.abs(h1-h2)<=180?hm/2:(hm<360?hm+360:hm-360)/2;
+    }
+    var dL=B[0]-A[0],dC=C2-C1,dH=2*Math.sqrt(C1*C2)*Math.sin(dh*rad/2);
+    var Lm=(A[0]+B[0])/2,Cp=(C1+C2)/2;
+    var T=1-.17*Math.cos((hm-30)*rad)+.24*Math.cos(2*hm*rad)+.32*Math.cos((3*hm+6)*rad)-.2*Math.cos((4*hm-63)*rad);
+    var SL=1+.015*Math.pow(Lm-50,2)/Math.sqrt(20+Math.pow(Lm-50,2)),SC=1+.045*Cp,SH=1+.015*Cp*T;
+    var RT=-2*Math.sqrt(Math.pow(Cp,7)/(Math.pow(Cp,7)+p25))*Math.sin(60*rad*Math.exp(-Math.pow((hm-275)/25,2)));
+    return Math.sqrt(Math.pow(dL/SL,2)+Math.pow(dC/SC,2)+Math.pow(dH/SH,2)+RT*(dC/SC)*(dH/SH));
+  }
+  // 100 % nur beim exakten Treffer, sonst höchstens 99,9 %
+  function accuracy(guess,target){
+    if(toHex(guess)===toHex(target))return 100;
+    return Math.max(0,Math.min(99.9,Math.round((100-deltaE(guess,target))*10)/10));
+  }
+  function pct(a){return (a===100?'100':a.toFixed(1).replace('.',','))+' %';}
+  function square(a){return a>=ZIEL_AB?'🟩':a>=90?'🟨':a>=75?'🟧':'🟥';}
+
+  // ---------- Speicher ----------
+  var memory={}; // Ersatz, falls localStorage gesperrt ist
+  function load(key){
+    try{var v=localStorage.getItem(key);if(v)return JSON.parse(v);}catch(e){}
+    return memory[key]||null;
+  }
+  function save(key,value){
+    memory[key]=value;
+    try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}
+  }
+  function stats(){
+    var s=load('om_prism_stats')||{};
+    return {streak:+s.streak||0,maxStreak:+s.maxStreak||0,lastDone:s.lastDone||'',played:+s.played||0,best:+s.best||0};
+  }
+  function liveStreak(){ // gerissen, wenn gestern und heute nichts gespielt wurde
+    var s=stats();
+    return s.lastDone&&dayNumber(today)-dayNumber(s.lastDone)<=1?s.streak:0;
+  }
+  function record(key,acc){
+    var s=stats();
+    if(s.lastDone&&dayNumber(key)<=dayNumber(s.lastDone))return; // Tag zählt nur einmal
+    s.streak=s.lastDone&&dayNumber(key)-dayNumber(s.lastDone)===1?s.streak+1:1;
+    s.maxStreak=Math.max(s.maxStreak,s.streak);
+    s.lastDone=key;s.played++;s.best=Math.max(s.best,acc);
+    save('om_prism_stats',s);
+  }
+
+  function publish(){
+    if(!daily)return;
+    var n=daily.guesses.length,o={date:today,status:daily.done?'solved':'open',attempts:n+'/'+MAX,streak:liveStreak()};
+    if(n)o.score=pct(best(daily));
+    save('daily_prism',o);
+  }
+
+  // ---------- Zustand ----------
+  var today=dayKey(new Date()),mode='daily',space='rgb';
+  var daily,practice,mix=[128,128,128],hsl=rgbToHsl(mix);
+
+  function newRound(target,guesses){
+    var r={target:target,guesses:[],acc:[],done:false};
+    (guesses||[]).forEach(function(h){var c=fromHex(String(h));if(c&&!r.done)push(r,c);});
+    return r;
+  }
+  function push(r,c){
+    var a=accuracy(c,r.target);
+    r.guesses.push(c);r.acc.push(a);
+    r.done=a>=ZIEL_AB||r.guesses.length>=MAX;
+  }
+  function best(r){return Math.max.apply(null,r.acc);}
+  function loadDaily(){
+    var s=load('om_prism_'+today);
+    daily=newRound(makeColor(seeded('PRISM|'+today)),s&&s.guesses);
+    if(daily.done)record(today,best(daily)); // falls nur die Statistik fehlt
+    publish();
+    var last=daily.guesses[daily.guesses.length-1];
+    if(last&&mode==='daily')setRgb(last);
+  }
+  function newPractice(){
+    practice=newRound(makeColor(Math.random));
+    setRgb([128,128,128]);
+  }
+  function round(){return mode==='daily'?daily:practice;}
+
+  // ---------- Regler ----------
+  var SPACES={
+    rgb:[{k:'R',name:'Rot',max:255},{k:'G',name:'Grün',max:255},{k:'B',name:'Blau',max:255}],
+    hsl:[{k:'H',name:'Farbton',max:360,unit:'°'},{k:'S',name:'Sättigung',max:100,unit:'%'},{k:'L',name:'Helligkeit',max:100,unit:'%'}]
+  };
+  var inputs=[],outputs=[];
+  function buildSliders(){
+    var box=$('sliders');box.textContent='';inputs=[];outputs=[];
+    SPACES[space].forEach(function(ch,i){
+      var row=document.createElement('div');row.className='slider';
+      row.innerHTML='<label for="s'+i+'">'+ch.k+'</label><button type="button" class="step" aria-label="'+ch.name+' verringern">−</button>'+
+        '<input type="range" id="s'+i+'" min="0" max="'+ch.max+'" step="1" aria-label="'+ch.name+'">'+
+        '<button type="button" class="step" aria-label="'+ch.name+' erhöhen">+</button><output for="s'+i+'"></output>';
+      box.appendChild(row);
+      var range=row.querySelector('input'),steps=row.querySelectorAll('.step');
+      inputs.push(range);outputs.push(row.querySelector('output'));
+      range.addEventListener('input',function(){setChannel(i,+range.value);});
+      [-1,1].forEach(function(dir,n){repeat(steps[n],function(){
+        setChannel(i,Math.max(0,Math.min(ch.max,(space==='rgb'?mix:hsl)[i]+dir)));
+      });});
+    });
+    paintMix();
+  }
+  // Antippen = 1 Schritt, gedrückt halten = läuft
+  function repeat(button,fn){
+    var wait,run;
+    function stop(){clearTimeout(wait);clearInterval(run);}
+    button.addEventListener('pointerdown',function(e){
+      if(e.button)return;
+      stop();fn();
+      wait=setTimeout(function(){run=setInterval(fn,60);},380);
+    });
+    ['pointerup','pointerleave','pointercancel','contextmenu','blur'].forEach(function(t){button.addEventListener(t,stop);});
+    button.addEventListener('click',function(e){if(!e.detail)fn();}); // Tastatur
+  }
+  function setChannel(i,v){
+    if(space==='rgb'){mix=mix.slice();mix[i]=v;hsl=rgbToHsl(mix);}
+    else{hsl=hsl.slice();hsl[i]=v;mix=hslToRgb(hsl[0],hsl[1],hsl[2]);}
+    paintMix();
+  }
+  function setRgb(c){mix=c.slice();hsl=rgbToHsl(mix);if(inputs.length)paintMix();}
+  function track(i){
+    var stops=[],n,v;
+    if(space==='rgb'){
+      [0,255].forEach(function(x){v=mix.slice();v[i]=x;stops.push('#'+toHex(v));});
+    }else{
+      var count=i===0?7:3;
+      for(n=0;n<count;n++){v=hsl.slice();v[i]=Math.round(n/(count-1)*SPACES.hsl[i].max);stops.push('#'+toHex(hslToRgb(v[0],v[1],v[2])));}
+    }
+    return 'linear-gradient(90deg,'+stops.join(',')+')';
+  }
+  function paintMix(){
+    var values=space==='rgb'?mix:hsl,hex='#'+toHex(mix);
+    SPACES[space].forEach(function(ch,i){
+      inputs[i].value=values[i];
+      inputs[i].style.setProperty('--track',track(i));
+      outputs[i].textContent=values[i]+(ch.unit||'');
+    });
+    document.documentElement.style.setProperty('--mix',hex);
+    $('mixHex').textContent=hex;
+    if(document.activeElement!==$('hex'))$('hex').value=hex;
+    $('hex').removeAttribute('aria-invalid');
+  }
+
+  // ---------- Anzeige ----------
+  // Pfeil = in diese Richtung musst du noch. ✓ = schon sehr nah
+  function arrows(guess,target){
+    var rgb=space==='rgb',g=rgb?guess:rgbToHsl(guess),t=rgb?target:rgbToHsl(target);
+    return SPACES[space].map(function(ch,i){
+      var d=t[i]-g[i];
+      if(ch.k==='H')d=((d+540)%360)-180;
+      var near=Math.abs(d)<=(rgb?5:ch.k==='H'?4:3);
+      var sign=near?'✓':d>0?'↑':'↓';
+      var word=near?'passt':d>0?'höher':'niedriger';
+      return '<i title="'+ch.name+': '+word+'"'+(near?' class="ok"':'')+'>'+ch.k+'<em aria-hidden="true"'+(near?' class="ok"':'')+'>'+sign+'</em><span class="sr">'+word+'</span></i>';
+    }).join('');
+  }
+  function paintTries(){
+    var r=round(),html='';
+    for(var i=r.guesses.length-1;i>=0;i--){ // neuester oben
+      var hex='#'+toHex(r.guesses[i]);
+      html+='<li class="try glass"><span class="nr">'+(i+1)+'</span><span class="strip" style="--c:'+hex+'" role="img" aria-label="'+hex+'"></span><b>'+pct(r.acc[i])+'</b><span class="arrows">'+arrows(r.guesses[i],r.target)+'</span></li>';
+    }
+    if(!r.guesses.length)html='<li class="try leer glass"><span class="nr">1</span><span class="strip"></span><b>– %</b><span class="arrows">noch offen</span></li>';
+    $('tries').innerHTML=html;
+  }
+  function paint(){
+    var r=round(),isDaily=mode==='daily',d=new Date();
+    document.documentElement.style.setProperty('--ziel','#'+toHex(r.target));
+    $('zielHex').textContent=r.done?'#'+toHex(r.target):'??????';
+    $('puzzle').textContent=isDaily?'#'+puzzleNo(today)+' · '+today.split('-').reverse().join('.'):'Übung · Zufallsfarbe';
+    $('counter').textContent=r.done?(best(r)>=ZIEL_AB?'Getroffen':'Fertig')+' · '+pct(best(r)):'Versuch '+(r.guesses.length+1)+' / '+MAX;
+    $('streak').textContent='🔥 '+liveStreak();
+    $('check').hidden=r.done;$('input').hidden=r.done;
+    $('show').hidden=!r.done;
+    $('again').hidden=!(r.done&&!isDaily);
+    document.querySelectorAll('[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.mode===mode);});
+    paintTries();
+  }
+
+  // ---------- Ergebnis ----------
+  function openResult(){
+    var r=round(),isDaily=mode==='daily',top=best(r);
+    $('resTitle').textContent=(isDaily?'PRISM #'+puzzleNo(today):'Übung')+' · '+(top===100?'exakt getroffen':top>=ZIEL_AB?'getroffen':'aufgelöst');
+    $('resScore').textContent=pct(top);
+    $('resSquares').textContent=r.acc.map(square).join('');
+    $('resBest').style.background='#'+toHex(r.guesses[r.acc.indexOf(top)]);
+    $('resTries').textContent=r.guesses.length+'/'+MAX;
+    $('resStreak').textContent='🔥 '+liveStreak();
+    var record_=stats().best;
+    $('resRecord').textContent=record_?pct(record_):'–';
+    $('resHex').textContent='#'+toHex(r.target);
+    $('share').hidden=!isDaily;$('practice').hidden=!isDaily;$('resAgain').hidden=isDaily;
+    $('share').textContent='Ergebnis teilen';$('copyHex').textContent='Hex kopieren';
+    countdown();
+    if(!$('dialog').open)$('dialog').showModal();
+  }
+  function countdown(){
+    if(mode!=='daily'){$('countdown').textContent='Übung zählt nicht für Streak und Rekord';return;}
+    var now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+    var min=Math.max(0,Math.ceil((next-now)/60000));
+    $('countdown').textContent='Neue Farbe in '+Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min';
+  }
+  function copy(text,button,label){
+    function done(ok){button.textContent=ok?'Kopiert ✓':'Kopieren ging nicht';$('say').textContent=button.textContent;setTimeout(function(){button.textContent=label;},1800);}
+    function fallback(){
+      var t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';
+      $('dialog').appendChild(t);t.select();
+      var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+      t.remove();done(ok);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
+    else fallback();
+  }
+
+  // ---------- Ablauf ----------
+  function rollover(){ // Seite lief über Mitternacht
+    var now=dayKey(new Date());
+    if(now===today)return false;
+    today=now;
+    if($('dialog').open)$('dialog').close();
+    if(mode==='daily')setRgb([128,128,128]);
+    loadDaily();paint();
+    return true;
+  }
+  function check(){
+    if(rollover())return;
+    var r=round();
+    if(r.done)return;
+    if(r.guesses.some(function(g){return toHex(g)===toHex(mix);})){$('say').textContent='Diese Mischung hast du schon geprüft.';flash('Schon geprüft');return;}
+    push(r,mix.slice());
+    if(mode==='daily'){
+      save('om_prism_'+today,{guesses:r.guesses.map(toHex)});
+      if(r.done)record(today,best(r));
+      publish();
+    }
+    paint();
+    $('say').textContent='Versuch '+r.guesses.length+': '+pct(r.acc[r.acc.length-1]);
+    if(r.done)openResult();
+  }
+  var flashTimer;
+  function flash(text){
+    clearTimeout(flashTimer);$('check').textContent=text;
+    flashTimer=setTimeout(function(){$('check').textContent='Prüfen';},1300);
+  }
+  function setMode(next){
+    if(next===mode)return;
+    mode=next;
+    if(mode==='practice'){if(!practice||practice.done)newPractice();else setRgb(practice.guesses[practice.guesses.length-1]||[128,128,128]);}
+    else{rollover();setRgb(daily.guesses[daily.guesses.length-1]||[128,128,128]);}
+    paint();
+  }
+  function nextPractice(){$('dialog').close();newPractice();paint();}
+
+  $('check').addEventListener('click',check);
+  $('show').addEventListener('click',openResult);
+  $('again').addEventListener('click',nextPractice);
+  $('resAgain').addEventListener('click',nextPractice);
+  $('practice').addEventListener('click',function(){$('dialog').close();setMode('practice');});
+  $('close').addEventListener('click',function(){$('dialog').close();});
+  $('dialog').addEventListener('click',function(e){if(e.target===$('dialog'))$('dialog').close();});
+  $('copyHex').addEventListener('click',function(){copy('#'+toHex(round().target),this,'Hex kopieren');});
+  $('share').addEventListener('click',function(){
+    var r=daily;
+    copy('PRISM #'+puzzleNo(today)+' · '+pct(best(r))+' · '+r.guesses.length+'/'+MAX+' Versuche '+r.acc.map(square).join(''),this,'Ergebnis teilen');
+  });
+  document.querySelectorAll('[data-hub]').forEach(function(b){b.addEventListener('click',function(){location.replace('../gaming.html');});});
+  document.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.mode);});});
+  document.querySelectorAll('[data-space]').forEach(function(b){b.addEventListener('click',function(){
+    space=b.dataset.space;
+    document.querySelectorAll('[data-space]').forEach(function(x){x.setAttribute('aria-pressed',x===b);});
+    buildSliders();paintTries();
+    try{localStorage.setItem('om_prism_regler',space);}catch(e){}
+  });});
+  $('hex').addEventListener('input',function(){
+    var c=fromHex(this.value);
+    if(c)setRgb(c);
+  });
+  $('hex').addEventListener('change',function(){
+    if(!fromHex(this.value))this.setAttribute('aria-invalid','true');
+    else this.value='#'+toHex(mix);
+  });
+  $('hex').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(fromHex(this.value)){this.blur();check();}}});
+  $('hex').addEventListener('blur',function(){this.value='#'+toHex(mix);this.removeAttribute('aria-invalid');});
+
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)rollover();});
+  window.addEventListener('pageshow',rollover);
+  window.addEventListener('storage',function(e){if(e.key&&e.key.indexOf('om_prism_')===0&&e.newValue){loadDaily();paint();}});
+  setInterval(function(){if(!rollover()&&$('dialog').open)countdown();},20000);
+
+  try{if(localStorage.getItem('om_prism_regler')==='hsl')space='hsl';}catch(e){}
+  document.querySelectorAll('[data-space]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.space===space);});
+  loadDaily();
+  buildSliders();
+  paint();
+})();
+</script>
+</body>
+</html>
