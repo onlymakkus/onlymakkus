@@ -6,7 +6,7 @@ const VOLUME = 0.5, SCALE = [0, 3, 5, 7, 10];
 const note = (step, base = 220) => base * 2 ** (Math.floor(step / 5) + SCALE[((step % 5) + 5) % 5] / 12);
 
 export function createSound() {
-  let ctx, out, echo, noise, bed;
+  let ctx, out, echo, noise, bed, voices = [], low, wind, sector = 1;
   let muted = loadMute(), wanted = false, nextBell = 0;
 
   // Browser erlauben Ton erst nach einer Eingabe.
@@ -40,7 +40,8 @@ export function createSound() {
   function ambient() {
     bed = ctx.createGain();
     bed.gain.value = 0;
-    const low = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+    low = ctx.createBiquadFilter();
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
     low.type = 'lowpass';
     low.frequency.value = 340;
     lfo.frequency.value = 0.06;
@@ -54,20 +55,34 @@ export function createSound() {
       g.gain.value = a;
       o.connect(g).connect(low);
       o.start();
+      voices.push([o, f]);
     }
-    const wind = ctx.createBufferSource(), band = ctx.createBiquadFilter(), quiet = ctx.createGain();
-    wind.buffer = noise;
-    wind.loop = true;
+    const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), quiet = ctx.createGain();
+    air.buffer = noise;
+    air.loop = true;
+    wind = { band, quiet };
     band.type = 'bandpass';
     band.frequency.value = 420;
     band.Q.value = 0.6;
     quiet.gain.value = 0.12;
-    wind.connect(band).connect(quiet).connect(low);
-    wind.start();
+    air.connect(band).connect(quiet).connect(low);
+    air.start();
     low.connect(bed).connect(out);
     setBed();
+    setMood();
   }
   const setBed = () => bed && bed.gain.setTargetAtTime(wanted ? 0.1 : 0.05, ctx.currentTime, 1.6);
+
+  /** Grundton, Helligkeit und Wind je Sektor: Mond, Eis, Schmiede, Station */
+  const MOODS = [[1, 340, 420, 0.12], [1.498, 620, 900, 0.3], [0.749, 260, 180, 0.34], [1.335, 460, 1500, 0.05]];
+  const setMood = () => {
+    if (!ctx) return;
+    const [pitch, bright, air, blow] = MOODS[sector - 1], t = ctx.currentTime;
+    for (const [o, f] of voices) o.frequency.setTargetAtTime(f * pitch, t, 1.2);
+    low.frequency.setTargetAtTime(bright, t, 1);
+    wind.band.frequency.setTargetAtTime(air, t, 1);
+    wind.quiet.gain.setTargetAtTime(blow, t, 1);
+  };
 
   function voice(node, { at = 0, peak, attack = 0.004, time, wet = 0 }) {
     const g = ctx.createGain(), t = ctx.currentTime + at;
@@ -138,6 +153,28 @@ export function createSound() {
     win: () => run([0, 2, 4, 5, 7, 9, 10], 0.09, 0.17, 1.4),
     beamOut: () => { tone('sine', 700, 90, { peak: 0.2, time: 0.7, wet: 0.5 }); run([9, 7, 5, 2], 0.12, 0.09, 0.8); },
     beamIn: () => { tone('sine', 140, 900, { peak: 0.16, time: 0.6, attack: 0.2, wet: 0.5 }); run([2, 5, 7, 9], 0.1, 0.1, 0.9); },
+    throw: () => { hiss('bandpass', 600, 1900, { peak: 0.12, time: 0.16, attack: 0.03 }); tone('sine', 420, 760, { peak: 0.08, time: 0.14 }); },
+    freeze: () => { for (let i = 0; i < 6; i++) bell(16 - i * 2, i * 0.028, 0.07, 0.7); hiss('highpass', 6500, 2600, { peak: 0.24, time: 0.6 }); tone('sine', 300, 90, { peak: 0.2, time: 0.3 }); },
+    iceShot: () => { bell(12, 0, 0.06, 0.4); hiss('highpass', 4800, 3000, { peak: 0.07, time: 0.14 }); },
+    icicle: () => { hiss('highpass', 5200, 1800, { peak: 0.16, time: 0.2 }); bell(13 + Math.floor(Math.random() * 4), 0, 0.07, 0.4); },
+    windup: () => tone('sawtooth', 90, 420, { peak: 0.12, time: 0.26, attack: 0.05 }),
+    hammer: () => { tone('sine', 150, 30, { peak: 0.9, time: 0.45 }); hiss('lowpass', 1400, 90, { peak: 0.5, time: 0.35 }); tone('square', 520, 130, { peak: 0.08, time: 0.3, wet: 0.5 }); },
+    gun: () => tone('square', 1250, 620, { peak: 0.03, time: 0.07 }),
+    tick: () => tone('square', 480, 300, { peak: 0.04, time: 0.04 }),
+    laser: () => { tone('sawtooth', 1900, 240, { peak: 0.12, time: 0.42, wet: 0.3 }); tone('sine', 90, 70, { peak: 0.3, time: 0.4 }); },
+    chest: () => { hiss('bandpass', 700, 1700, { peak: 0.1, time: 0.16 }); run([0, 4, 7, 9, 12], 0.06, 0.12, 1); },
+    unlock: () => { run([0, 2, 4, 5, 7, 9, 12, 14], 0.07, 0.15, 1.5); tone('sine', 70, 60, { peak: 0.4, time: 0.7 }); },
+    node: () => { bell(7, 0, 0.18, 1.6); bell(11, 0.09, 0.12, 1.4); },
+    valve: () => { hiss('highpass', 1800, 4200, { peak: 0.26, time: 1.1, attack: 0.05 }); tone('square', 130, 90, { peak: 0.09, time: 0.3 }); },
+    gate: () => { tone('sine', 72, 44, { peak: 0.6, time: 0.9, attack: 0.06 }); hiss('lowpass', 500, 160, { peak: 0.3, time: 0.8, attack: 0.1 }); bell(2, 0.5, 0.1, 1); },
+    phase: () => { tone('sawtooth', 60, 220, { peak: 0.2, time: 1.2, attack: 0.3, wet: 0.5 }); run([12, 9, 6, 3, 0], 0.1, 0.12, 1.2); },
+    launch: () => { hiss('lowpass', 200, 1600, { peak: 0.5, time: 1.5, attack: 0.5 }); tone('sine', 60, 190, { peak: 0.4, time: 1.5, attack: 0.4 }); run([0, 2, 5, 7], 0.2, 0.1, 1.4); },
+    beacon: () => {
+      hiss('bandpass', 300, 4200, { peak: 0.12, time: 1.2, attack: 0.5, wet: 0.4 });
+      tone('sine', 55, 50, { peak: 0.7, time: 1.6 });
+      [[0, 2, 4], [2, 4, 7]].forEach((chord, i) => chord.forEach((s) => tone('sawtooth', note(s, 110), note(s, 110), { at: i * 1.4, peak: 0.05, attack: 0.25, time: 2.4, wet: 0.5 })));
+      [5, 7, 9, 12, 9, 14].forEach((s, i) => bell(s, 0.3 + i * 0.4, 0.14, 1.7));
+    },
     finale: () => {
       tone('sine', 48, 44, { peak: 0.8, time: 2.4 });
       hiss('bandpass', 300, 5200, { peak: 0.14, time: 1.6, attack: 0.7, wet: 0.4 });
@@ -154,6 +191,7 @@ export function createSound() {
       storeMute(muted);
       return muted;
     },
+    mood(id) { sector = id; setMood(); },
     play(name) { if (!silent()) sounds[name]?.(); },
     /** Ein Silben-Piep, jede Figur hat ihre Tonhöhe */
     babble(pitch) { const f = pitch * 2 ** (SCALE[Math.floor(Math.random() * 5)] / 12); tone(pitch < 200 ? 'square' : 'triangle', f, f * (0.92 + Math.random() * 0.2), { peak: pitch < 200 ? 0.045 : 0.075, time: 0.07 }); },

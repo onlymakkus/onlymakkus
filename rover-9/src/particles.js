@@ -18,6 +18,8 @@ export class Particles {
   arc(o) { this.arcs.push({ ...o, t: 0, life: 0.22 }); }
   ghost(o) { this.ghosts.push({ ...o, t: 0, life: 0.26 }); }
   dust({ x, y }) { if (this.puffs.length < 60) this.puffs.push({ x, y, vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 10, r: 3 + Math.random() * 3, t: 0, life: 0.5 + Math.random() * 0.3 }); }
+  /** Dampf steigt höher und bleibt länger als Staub. */
+  steam({ x, y }) { if (this.puffs.length < 60) this.puffs.push({ x: x + (Math.random() - 0.5) * 12, y, vx: (Math.random() - 0.5) * 10, vy: -26 - Math.random() * 18, r: 4 + Math.random() * 4, t: 0, life: 1 + Math.random() * 0.6 }); }
   love({ x, y }) { for (let i = 0; i < 6; i++) this.hearts.push({ x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * 12, v: 24 + Math.random() * 26, w: Math.random() * TAU, t: -i * 0.09, life: 1.3, s: 3.4 + Math.random() * 3 }); }
 
   update(dt) {

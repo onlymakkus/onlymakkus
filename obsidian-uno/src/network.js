@@ -66,7 +66,14 @@ class Endpoint {
     document.addEventListener('visibilitychange', this.onVisible);
     addEventListener('online', this.onVisible);
     // Beim Neuladen auflegen, damit die Gegenseite nicht auf den Zeitablauf wartet.
-    this.onHide = () => { for (const c of this.conns) (c.relay ? c.hangUp() : c.close()); };
+    // Direkte Leitungen des Hosts nicht: Der Gast wählte sonst neu, bevor der Host
+    // wieder angemeldet ist, und hinge bis zum Zeitablauf. Der Browser trennt sie selbst.
+    this.onHide = () => {
+      for (const c of this.conns) {
+        if (c.relay) c.hangUp();
+        else if (!this.members) c.close();
+      }
+    };
     addEventListener('pagehide', this.onHide);
     this.timer = setInterval(() => this.beat(), BEAT);
   }
