@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Obsidian Wizard — onlymakkus</title>
+  <meta name="description" content="Stichspiel für 3 bis 6 Spieler im Browser: Stiche vorhersagen, mit Freunden per Link oder gegen Bots.">
+  <meta name="theme-color" content="#090c15">
+  <meta property="og:title" content="Obsidian Wizard">
+  <meta property="og:description" content="Am Tisch ist noch ein Platz frei. Link öffnen und mitspielen.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <div id="defs"></div>
+  <div id="slab" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html" aria-label="Zurück zum Gaming-Hub"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ obsidian wizard</span></a>
+    <p class="roundInfo" id="roundInfo"></p>
+    <div class="tools">
+      <button class="tool glass" id="openScore" type="button" aria-label="Wahrheitsblock"><svg viewBox="0 0 20 20"><path d="M4 3.500h12v13H4zM4 7.500h12M8 3.500v13M12 7.500v9"/></svg><span class="wide">Wahrheitsblock</span></button>
+      <button class="tool glass" id="mute" type="button"></button>
+      <button class="tool glass" id="leave" type="button" aria-label="Verlassen"><svg viewBox="0 0 20 20"><path d="M11.500 3.500h-7v13h7M8.500 10h8.500M14 7l3 3-3 3"/></svg><span>Verlassen</span></button>
+    </div>
+  </header>
+
+  <div class="net glass" id="net" role="alert" hidden></div>
+
+  <main>
+    <section class="panel glass" id="menu">
+      <h1>Obsidian <br>Wizard</h1>
+      <p class="lead">Sag voraus, wie viele Stiche du holst. Nur wer genau trifft, bekommt Punkte.</p>
+      <p class="notice" id="notice" role="alert" hidden></p>
+      <label class="field">Dein Name <input id="name" maxlength="14" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+      <div class="group">
+        <button class="btn primary" id="create" type="button">Raum erstellen</button>
+        <form class="joinRow" id="joinForm">
+          <input id="code" maxlength="8" placeholder="WIZ-4829" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn" type="submit" id="join">Beitreten</button>
+        </form>
+        <button class="btn" id="solo" type="button">Allein gegen Bots</button>
+      </div>
+      <details class="rules">
+        <summary>So wird gespielt</summary>
+        <ul>
+          <li>In Runde 1 gibt es eine Karte pro Spieler, dann jede Runde eine mehr.</li>
+          <li>Vor dem Spielen sagt jeder an, wie viele Stiche er macht.</li>
+          <li>Die erste Farbkarte im Stich muss bedient werden. Zauberer und Narren gehen immer.</li>
+          <li>Der erste Zauberer gewinnt den Stich, sonst der höchste Trumpf, sonst die höchste Karte der geforderten Farbe.</li>
+          <li>Genau getroffen: 20 Punkte plus 10 pro Stich. Daneben: 10 Punkte Abzug für jeden Stich Unterschied.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="panel glass" id="lobby">
+      <div id="share">
+        <h2>Raumcode</h2>
+        <output class="code" id="roomCode">WIZ-····</output>
+        <div class="row">
+          <button class="btn primary" id="copy" type="button">Link kopieren</button>
+          <button class="btn" id="native" type="button" hidden>Teilen</button>
+        </div>
+      </div>
+      <p class="wait" id="wait" role="status"><i></i><span id="waitText"></span></p>
+      <div id="tableSetup">
+        <h2 id="seatHead">Am Tisch</h2>
+        <ol class="lobbySeats" id="lobbySeats"></ol>
+        <fieldset class="options" id="options">
+          <legend>Regeln</legend>
+          <div class="segment" id="rounds" role="radiogroup" aria-label="Rundenzahl"></div>
+          <label class="switch"><input type="checkbox" data-opt="noEven"><span></span><b>Ansagen dürfen nicht aufgehen</b><small>Der Geber muss die Summe verderben.</small></label>
+          <label class="switch"><input type="checkbox" data-opt="freeAfterWizard"><span></span><b>Zauberer hebt Farbzwang auf</b><small>Liegt er vor der ersten Farbkarte, darf jeder spielen, was er will.</small></label>
+        </fieldset>
+        <button class="btn primary" id="start" type="button">Spiel starten</button>
+      </div>
+      <button class="btn ghost" id="cancel" type="button">Zurück zum Menü</button>
+    </section>
+  </main>
+
+  <div id="table">
+    <section id="trump" aria-label="Trumpf"><div class="slot" id="trumpSlot"></div><p id="trumpText"></p></section>
+    <div id="seats"></div>
+    <div id="trick"></div>
+    <p id="status" role="status"></p>
+    <div id="hand" aria-label="Deine Karten"></div>
+    <div id="panel" class="glass" hidden></div>
+    <div id="banner" aria-live="polite"></div>
+  </div>
+
+  <dialog id="score" class="sheet glass" aria-labelledby="scoreTitle">
+    <header><h2 id="scoreTitle">Wahrheitsblock</h2><button class="tool" id="closeScore" type="button" aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
+    <div class="scroll" tabindex="0"><table id="scoreTable"></table></div>
+    <p class="legend"><span>Punkte</span> <span>Ansage/Stiche</span> <span class="good">getroffen</span> <span class="bad">daneben</span></p>
+  </dialog>
+
+  <dialog id="result" class="sheet glass" aria-labelledby="resultTitle">
+    <h2 id="resultTitle"></h2>
+    <p id="resultText"></p>
+    <ol id="ranking"></ol>
+    <div class="row">
+      <button class="btn" id="showScore" type="button">Wahrheitsblock</button>
+      <button class="btn primary" id="next" type="button">Weiter</button>
+    </div>
+    <a class="btn" id="hub" href="../gaming.html">Zurück zum Gaming-Hub</a>
+  </dialog>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>

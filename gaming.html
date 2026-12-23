@@ -316,6 +316,7 @@
     <span>schiffe versenken</span>
     <span>obsidian cadet</span>
     <span>obsidian uno</span>
+    <span>obsidian wizard</span>
     <span>globale highscores</span>
   </div>
 
@@ -451,6 +452,13 @@
       <div class="compact-sub">Space-Cadet-Flipper</div>
       <p class="compact-desc">Bumper treffen, Kugel retten, Highscore jagen.</p>
       <div class="compact-arrow"><span class="go">→</span><span class="soon">Bald</span></div>
+    </a>
+    <a href="obsidian-wizard/" class="compact-card glass" data-tags="multiplayer puzzle">
+      <div class="art" data-art="wizard"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
+      <div class="compact-title">OBSIDIAN WIZARD</div>
+      <div class="compact-sub">3 bis 6 Spieler</div>
+      <p class="compact-desc">Sag deine Stiche voraus. Mit Freunden oder gegen Bots.</p>
+      <div class="compact-arrow">→</div>
     </a>
     <!-- Freischalten: data-soon durch href="obsidian-uno/" ersetzen -->
     <a data-soon class="compact-card glass" data-tags="multiplayer puzzle">
@@ -830,6 +838,15 @@
           karte(-11,C.gruen,'<path d="M113 80V65l-4 5m4-5l4 5M127 66V81l-4-5m4 5l4-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')+
           karte(11,C.gelb,zahl('+2'))+karte(33,C.rot,zahl('7'));
       },
+      wizard:function(){
+        // Zauberer in der Mitte, dahinter vier Farbkarten im Fächer
+        function karte(deg,color,mitte,s){return '<g transform="rotate('+deg+' 120 196)">'+glas(box(97,34,46,69,6),color,s||1.6)+'<path d="M101 98V41q0-3 3-3h27Z" fill="#fff" opacity=".1"/>'+mitte+'</g>';}
+        function zahl(s,x){return '<text x="106" y="52" font-size="15" fill="#fff" text-anchor="middle">'+s+'</text>'+(x||'');}
+        function stern(n,k,r){var d='',i,a;for(i=0;i<n;i++){a=(i*k/n*360-90)*Math.PI/180;d+=(i?'L':'M')+(120+Math.cos(a)*r).toFixed(1)+' '+(69+Math.sin(a)*r).toFixed(1);}return d+'Z';}
+        var gold='#ffe0a0',o='<circle cx="120" cy="70" r="66" fill="none" stroke="'+C.lila+'" stroke-dasharray="1 7" stroke-linecap="round" opacity=".6"/>';
+        o+=karte(-38,C.blau,zahl('13'))+karte(38,C.rot,zahl('9'))+karte(-19,C.gruen,zahl('7'))+karte(19,C.gelb,zahl('11'));
+        return o+'<g transform="translate(0 -3)">'+karte(0,gold,'<path d="'+box(97,34,46,69,6)+'" fill="#7a4fe0" opacity=".3"/><path d="'+stern(8,3,17)+'" fill="none" stroke="'+gold+'" stroke-width="1.2" stroke-linejoin="round"/><circle cx="120" cy="69" r="19.500" fill="none" stroke="#c9a6ff" stroke-width="1.2"/><circle cx="120" cy="69" r="8" fill="#120d20"/><path d="M120 62l1.900 5.100 5.100 1.900-5.100 1.900-1.900 5.100-1.900-5.100-5.100-1.900 5.100-1.900Z" fill="#fff3d0"/>',1.9)+'</g>';
+      },
       rover:function(){
         var o='<defs><linearGradient id="rvBeam" x1="291" y1="0" x2="-30" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd9a0" stop-opacity=".62"/><stop offset=".5" stop-color="#ffb454" stop-opacity=".2"/><stop offset="1" stop-color="#ffb454" stop-opacity="0"/></linearGradient>'+
           '<radialGradient id="rvGlow"><stop stop-color="#ffb454" stop-opacity=".55"/><stop offset="1" stop-color="#ffb454" stop-opacity="0"/></radialGradient>'+
@@ -902,7 +919,7 @@
         return o;
       }
     };
-    var tint={snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot'};
+    var tint={snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila'};
     document.querySelectorAll('[data-art]').forEach(function(el){
       var n=el.dataset.art;
       var big=n==='schwarmkern'||n==='rover';
