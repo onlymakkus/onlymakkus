@@ -171,7 +171,7 @@ function openGuest(wanted) {
       if (event === 'join') { net(''); history.replaceState(null, '', roomLink(wanted)); }
       else if (event === 'msg') receive(a);
       else if (event === 'up') net('');
-      else if (event === 'down') net('Verbindung weg, ich verbinde neu …');
+      else if (event === 'down') net('Verbindung wird wiederhergestellt …');
       else if (event === 'searching' && !lobby && document.body.dataset.screen === 'lobby') wait(`Raum ${wanted} antwortet noch nicht. Stimmt der Code? Ich versuche es weiter.`);
       else if (event === 'left') toMenu('Der Host hat den Tisch geschlossen.');
       else if (event === 'error') toMenu(REFUSED[a] ?? 'Beitreten hat nicht geklappt.');

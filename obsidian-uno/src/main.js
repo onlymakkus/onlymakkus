@@ -139,7 +139,7 @@ function enter(code) {
     emit(type, data) {
       if (type === 'msg') receive(data);
       else if (type === 'join' || type === 'up') banner('');
-      else if (type === 'down') banner('Verbindung unterbrochen, wird wiederhergestellt …');
+      else if (type === 'down') banner('Verbindung wird wiederhergestellt …');
       else if (type === 'searching' && !state) $('waitText').textContent = `Raum ${code} antwortet noch nicht. Stimmt der Code, und ist der Host noch da?`;
       else if (type === 'left') { quit(); notice('Der Host hat den Raum geschlossen.'); }
       else if (type === 'error') { quit(); notice(REFUSED[data] ?? 'Beitritt nicht möglich.'); }

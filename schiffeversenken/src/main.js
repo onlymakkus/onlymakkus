@@ -122,7 +122,7 @@ function openRoom(code) {
         newMatch(room.host, (m) => room?.send(m));
         if (room.host) match.openRound(rules());
       } else if (type === 'msg') match?.handle(d);
-      else if (type === 'down') hud.banner('Verbindung unterbrochen. Ich verbinde euch neu …');
+      else if (type === 'down') hud.banner('Verbindung wird wiederhergestellt …');
       else if (type === 'up') hud.banner();
       else if (type === 'searching') $('lobbyText').textContent = 'Raum noch nicht erreichbar. Stimmt der Code, und hat dein Gegner das Spiel offen? Ich versuche es weiter.';
       else if (type === 'left') partnerLeft();
