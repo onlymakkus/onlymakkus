@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tetris Duell — onlymakkus</title>
+  <meta name="description" content="Tetris im Browser: 1 gegen 1 per Einladungslink oder solo auf Rekordjagd.">
+  <meta name="theme-color" content="#070a12">
+  <meta property="og:title" content="Tetris Duell">
+  <meta property="og:description" content="Du wurdest herausgefordert. Link öffnen und los.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <div id="stage">
+    <section class="slot glass" id="hold"><h2>Hold</h2><div class="well"></div></section>
+    <dl class="stats glass" id="stats"></dl>
+    <div class="board glass" id="board"></div>
+    <section class="slot glass" id="next"><h2>Next</h2><div class="well"></div></section>
+    <section class="foe" id="foe">
+      <div class="board glass" id="foeBoard"></div>
+      <p><span>Gegner</span><b id="tally"></b></p>
+    </section>
+  </div>
+
+  <canvas id="view" aria-label="Spielfeld"></canvas>
+  <div class="count" id="count" aria-live="assertive"></div>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ tetris duell</span></a>
+    <div class="tools">
+      <button class="tool glass" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4h2.6v12H6zM11.4 4H14v12h-2.6z"/></svg></button>
+      <button class="tool glass" id="mute" type="button"></button>
+      <button class="tool glass" id="leave" type="button">Verlassen</button>
+    </div>
+  </header>
+
+  <div class="banner glass" id="banner" role="alert" hidden></div>
+
+  <div class="pad" aria-label="Steuerung">
+    <button type="button" data-act="left" aria-label="Links"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <button type="button" data-act="right" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+    <button type="button" data-act="soft" aria-label="Schneller fallen"><svg viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></svg></button>
+    <button type="button" data-act="hold" aria-label="Halten">Hold</button>
+    <button type="button" data-act="ccw" aria-label="Links drehen"><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.6 10a7.4 7.4 0 1 1-.7 5"/></svg></button>
+    <button type="button" data-act="cw" aria-label="Rechts drehen"><svg viewBox="0 0 24 24"><path d="M19 5v5h-5M18.4 10a7.4 7.4 0 1 0 .7 5"/></svg></button>
+    <button type="button" data-act="hard" aria-label="Fallen lassen"><svg viewBox="0 0 24 24"><path d="M6 5.5l6 6 6-6M6 11l6 6 6-6M5 20.5h14"/></svg></button>
+  </div>
+
+  <main>
+    <section class="panel glass" id="menu">
+      <h1>Tetris <br>Duell</h1>
+      <p class="notice" id="notice" role="alert" hidden></p>
+
+      <div class="group">
+        <h2 id="duelHead">Gegen Freunde</h2>
+        <button class="btn primary" id="create" type="button">Match erstellen</button>
+        <form class="join" id="joinForm">
+          <input id="code" maxlength="5" placeholder="CODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn" type="submit" id="join">Beitreten</button>
+        </form>
+      </div>
+
+      <div class="group" id="soloGroup">
+        <h2>Marathon</h2>
+        <button class="btn" id="solo" type="button">Solo spielen</button>
+        <p class="own" id="own" hidden></p>
+        <h2>Bestenliste</h2>
+        <ol class="best" id="best"></ol>
+        <p class="empty" id="bestInfo">Lädt …</p>
+      </div>
+
+      <details class="keys">
+        <summary>Steuerung</summary>
+        <dl>
+          <div><dt>Bewegen</dt><dd><kbd>←</kbd> <kbd>→</kbd> oder <kbd>A</kbd> <kbd>D</kbd></dd></div>
+          <div><dt>Schneller fallen</dt><dd><kbd>↓</kbd> oder <kbd>S</kbd></dd></div>
+          <div><dt>Fallen lassen</dt><dd><kbd>Leertaste</kbd></dd></div>
+          <div><dt>Rechts drehen</dt><dd><kbd>↑</kbd> <kbd>W</kbd> <kbd>X</kbd></dd></div>
+          <div><dt>Links drehen</dt><dd><kbd>Z</kbd> <kbd>Y</kbd></dd></div>
+          <div><dt>Hold</dt><dd><kbd>C</kbd> oder <kbd>Shift</kbd></dd></div>
+          <div><dt>Pause, Ton</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
+        </dl>
+      </details>
+    </section>
+
+    <section class="panel glass" id="lobby">
+      <h2 id="lobbyTitle">Dein Raumcode</h2>
+      <output class="code" id="roomCode">·····</output>
+      <div class="row" id="shareRow">
+        <button class="btn primary" id="copy" type="button">Link kopieren</button>
+        <button class="btn" id="share" type="button" hidden>Teilen</button>
+      </div>
+      <p class="wait"><i></i><span id="lobbyText"></span></p>
+      <button class="btn ghost" id="cancel" type="button">Abbrechen</button>
+    </section>
+  </main>
+
+  <div class="veil" id="veil" hidden>
+    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <h2 id="sheetTitle"></h2>
+      <p id="sheetText"></p>
+      <table id="sheetStats"></table>
+      <form class="join" id="saveForm" hidden>
+        <input id="saveName" class="name" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button class="btn" id="save" type="submit">Eintragen</button>
+      </form>
+      <p id="saveInfo" role="status" hidden></p>
+      <div class="row">
+        <button class="btn" id="home" type="button">Zum Menü</button>
+        <button class="btn primary" id="again" type="button">Nochmal spielen</button>
+      </div>
+    </section>
+  </div>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>

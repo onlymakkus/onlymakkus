@@ -100,7 +100,8 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 ### `snake_scores`
 - Spalten: `id` (implizit), `name`, `score`, `profile_id` (nullable).
 - **Geteilte Highscore-Tabelle für ALLE Arcade-Spiele**, nicht separate Tabellen pro Spiel (Projektnotizen-Vermutung „scores“ war falsch — es ist tatsächlich `snake_scores`, historisch benannt, aber von 5 Spielen genutzt). Präfix-Konvention im `name`-Feld unterscheidet Spiele bei gemeinsamer Abfrage: `BB:` (Blockblast), `TT:` (Tetris), `FB:` (Flappy), `PB:` (Pinball), kein Präfix (Snake selbst). Snake filtert beim Laden explizit `name=not.like.BB:*` etc. heraus, um nur eigene Scores zu zeigen — **wird bei jedem neuen Spiel-Präfix erweitert, siehe unstaged Diff für `PB:`**.
-- Verwendet in: `snake.html`, `tetris.html`, `flappy.html`, `blockblast.html`, `pinball.html`.
+- Verwendet in: `snake.html`, `tetris-duell/`, `flappy.html`, `blockblast.html`, `pinball.html`.
+- Tetris zählt nur Einträge ab dem Neustart der Liste (Dezember 2026, `SINCE` in `tetris-duell/src/scores.js`), ältere `TT:`-Einträge bleiben gespeichert. `tetris.html` ist nur noch eine Weiterleitung.
 
 ### `game_meta_progress`
 - Spalten: `profile_id`, `game_key`, `data` (jsonb), `updated_at`. Unique Constraint über `(profile_id, game_key)` (Upsert via `on_conflict=profile_id,game_key`, `Prefer: resolution=merge-duplicates`).
@@ -131,7 +132,8 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_cf_theme` | `'dark'` \| `'light'` (String) | Global, Theme-Toggle. Auf manchen Seiten `THEME_KEY`, auf `admin.html`/`zuletzt-freigeschaltet.html` `KEY` genannt — **derselbe String-Wert** `'om_cf_theme'`. |
 | `bb_hi` / `bb_name` | Zahl (String) / String | Blockblast, nur ohne Login-Session relevant (Highscore/Name-Fallback) |
 | `sn_hi` / `sn_name` | wie oben | Snake |
-| `tt_hi` / `tt_name` | wie oben | Tetris |
+| `tt_hi` / `tt_name` | wie oben | Tetris (`tt_hi` stammt vom alten Spiel und wird nicht mehr gelesen) |
+| `om_tetris_rekorde` / `om_tetris_stumm` | JSON-Liste / `'0'`\|`'1'` | Tetris |
 | `fb_hi` / `fb_name` | wie oben | Flappy |
 | `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
@@ -167,11 +169,11 @@ IDs: `acct`, `acctLogin`, `acctChip`, `acctMenu`, `acctName`, `acctMenuName`, `a
 Verschiedene Dateien nennen dieselbe Variable unterschiedlich (`SESS`, `SESSION_KEY`) — das ist eine reine Variablennamens-Inkonsistenz im Code, **nicht** relevant fürs Redesign, da beide denselben `localStorage`-Key `'om_profile_session'` referenzieren.
 
 ### Custom-Cursor-Element `#cursor`
-Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `flappy.html`, `blockblast.html`, `pinball.html`, `schwarmkern.html`, `tetris.html`, `snake.html`, `wordle.html`.
+Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `flappy.html`, `blockblast.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
 **Nicht** vorhanden in den bereits redesignten „Split-Second"-Seiten (`index`, `kalender`, `uebungen`, `crossfit`, `challenge`, `ranking`, `profile`) — dort wurde der Custom-Cursor im vorherigen Redesign-Durchlauf bereits bewusst entfernt (samt der zugehörigen `document.getElementById('cursor')`-Aufrufe). Funktional: rein dekorativ (folgt der Maus, vergrößert sich über Links/Buttons via `mouseenter`/`mouseleave`), **keine Spiellogik hängt daran** — aber der JS-Zugriff erfolgt ohne Null-Check, d. h. ein fehlendes `#cursor`-Div wirft bei jeder Mausbewegung einen Fehler in der Konsole. Entscheidung pro Seite nötig: Div behalten (auch wenn per CSS ausgeblendet) oder den zugehörigen JS-Block mit entfernen.
 
 ### Canvas- und Spiel-IDs (spielspezifisch, nicht seitenübergreifend)
-Jedes Arcade-Spiel (`snake.html`, `tetris.html`, `flappy.html`, `blockblast.html`, `pinball.html`, `schwarmkern.html`, `wordle.html`) hat sein eigenes, in sich geschlossenes Set an IDs für Canvas, Score-Anzeige, Game-Over-Overlay, Namensfeld (`go-name`), Speichern-Button. Diese wurden in dieser Session nicht Zeile für Zeile dediziert erfasst (Umfang), sind aber beim Umbau jeder Spielseite individuell gegen das jeweilige `<script>` zu prüfen — der Prompt verlangt das ohnehin pro Seite in Schritt 4 (ID-Diff gegen Original).
+Jedes Arcade-Spiel (`snake.html`, `flappy.html`, `blockblast.html`, `pinball.html`, `schwarmkern.html`, `wordle.html`) hat sein eigenes, in sich geschlossenes Set an IDs für Canvas, Score-Anzeige, Game-Over-Overlay, Namensfeld (`go-name`), Speichern-Button. Diese wurden in dieser Session nicht Zeile für Zeile dediziert erfasst (Umfang), sind aber beim Umbau jeder Spielseite individuell gegen das jeweilige `<script>` zu prüfen — der Prompt verlangt das ohnehin pro Seite in Schritt 4 (ID-Diff gegen Original).
 
 ### Avatar-Upload
 Supabase Storage Bucket **`avatars`**, Objektpfad `{profile_id}.jpg`, öffentliche URL `.../storage/v1/object/public/avatars/{id}.jpg?t=...`. Kein Datenbank-Feld, sondern Storage — bei Bucket-Umbenennung oder Pfadänderung bricht der Avatar-Upload in `profile.html` (Zeile ~1082–1096).
