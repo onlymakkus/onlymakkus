@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wordle — onlymakkus</title>
+  <meta name="description" content="Jeden Tag ein deutsches Wort mit fünf Buchstaben. Verpasste Tage holst du im Archiv nach.">
+  <meta name="theme-color" content="#070a12">
+  <meta property="og:title" content="Wordle auf Deutsch">
+  <meta property="og:description" content="Fünf Buchstaben, sechs Versuche. Alle haben heute dasselbe Wort.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b5a42'/%3E%3Cpath d='M7 10l4.5 13L16 12l4.5 11L25 10' fill='none' stroke='%23eafff6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="glow win" aria-hidden="true"></div>
+  <canvas id="sparks" aria-hidden="true" hidden></canvas>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html" aria-label="Zurück zum Gaming-Hub"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ wordle</span></a>
+    <div class="tools">
+      <button class="tool glass" id="openArchive" type="button" aria-label="Archiv"><svg viewBox="0 0 20 20"><path d="M3.5 5.500h13v11h-13zM3.5 8.800h13M7 3.200v3.200M13 3.200v3.2"/></svg><span class="wide">Archiv</span></button>
+      <button class="tool glass" id="openStats" type="button" aria-label="Statistik"><svg viewBox="0 0 20 20"><path d="M3 16.500h14M5.5 16.500v-5M10 16.500v-12M14.5 16.500v-8"/></svg></button>
+      <button class="tool glass" id="openHelp" type="button" aria-label="Spielregeln"><svg viewBox="0 0 20 20"><path d="M7.2 7.400a2.8 2.8 0 1 1 4.1 2.500c-.9.5-1.3 1-1.3 2.100M10 15v.1"/></svg></button>
+      <button class="tool glass" id="mute" type="button"></button>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="sr">Wordle</h1>
+    <div class="day" id="day"></div>
+    <div class="board" id="board" role="group" aria-label="Spielfeld"></div>
+    <div class="keyboard" id="keyboard" role="group" aria-label="Tastatur"></div>
+  </main>
+
+  <div class="toast glass" id="toast" role="status"></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+
+  <dialog class="sheet" tabindex="-1" id="archive" aria-labelledby="archiveTitle">
+    <div class="head"><h2 id="archiveTitle">Archiv</h2><button class="tool" data-close type="button" aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <p class="muted" id="archiveSum"></p>
+    <div class="month">
+      <button class="tool" id="prevMonth" type="button" aria-label="Voriger Monat"><svg viewBox="0 0 20 20"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg></button>
+      <h3 id="monthName" aria-live="polite"></h3>
+      <button class="tool" id="nextMonth" type="button" aria-label="Nächster Monat"><svg viewBox="0 0 20 20"><path d="M8 4.5 13.5 10 8 15.5"/></svg></button>
+    </div>
+    <div class="weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+    <div class="calendar" id="calendar"></div>
+    <ul class="legend">
+      <li><i class="won"></i>Gelöst</li><li><i class="playing"></i>Angefangen</li><li><i class="lost"></i>Nicht geschafft</li><li><i></i>Offen</li>
+    </ul>
+    <button class="btn" id="random" type="button">Zufälligen offenen Tag spielen</button>
+  </dialog>
+
+  <dialog class="sheet" tabindex="-1" id="result" aria-labelledby="resultTitle">
+    <div class="head"><h2 id="resultTitle"></h2><button class="tool" data-close type="button" aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <div id="outcome">
+      <p class="muted" id="resultText"></p>
+      <div class="solution" id="solution"></div>
+      <pre class="emoji" id="emoji" aria-hidden="true"></pre>
+      <button class="btn primary" id="copy" type="button">Ergebnis kopieren</button>
+    </div>
+    <dl class="numbers" id="numbers"></dl>
+    <h3>Versuche bis zur Lösung</h3>
+    <ol class="spread" id="spread"></ol>
+    <p class="muted small">Archiv-Tage zählen überall mit, nur nicht für die Serie.</p>
+    <p class="next" id="next">Nächstes Wort in <b id="countdown"></b></p>
+    <button class="btn" id="toArchive" type="button">Archiv öffnen</button>
+    <a class="btn" id="hub" href="../gaming.html">Zurück zum Gaming-Hub</a>
+  </dialog>
+
+  <dialog class="sheet" tabindex="-1" id="help" aria-labelledby="helpTitle">
+    <div class="head"><h2 id="helpTitle">So geht’s</h2><button class="tool" data-close type="button" aria-label="Schließen"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <p>Finde das Wort mit fünf Buchstaben in sechs Versuchen. Nach jedem Versuch zeigen die Farben, wie nah du dran bist.</p>
+    <ul class="rules">
+      <li><span class="tile correct">A</span>Richtiger Buchstabe, richtige Stelle</li>
+      <li><span class="tile present">B</span>Kommt vor, aber an anderer Stelle</li>
+      <li><span class="tile absent">C</span>Kommt im Wort nicht vor</li>
+    </ul>
+    <p class="muted">Ä, Ö und Ü sind eigene Buchstaben. ß schreibst du als SS, zum Beispiel GRUSS. Jeden Tag um Mitternacht gibt es für alle dasselbe neue Wort.</p>
+    <button class="btn primary" data-close type="button">Los geht’s</button>
+  </dialog>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
