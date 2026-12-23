@@ -394,6 +394,8 @@ export class UI {
     $('onward').hidden = true;
     $('revealWait').textContent = '';
     $('verdict').replaceChildren();
+    // Lange Namen kleiner setzen, damit sie auf eine Zeile passen
+    $('verdict').style.setProperty('--fit', accused === null || missed ? 1 : Math.min(1, 8.5 / s.seats[accused].name.length));
     $('tally').replaceChildren();
 
     if (missed) {

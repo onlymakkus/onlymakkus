@@ -204,7 +204,7 @@ body[data-phase='talk'] .starter b { font-size: 26px; }
 .tally div { isolation: isolate; }
 @keyframes grow { from { transform: scaleX(0); } }
 .verdict { flex: 1; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.verdict .name { font: 800 clamp(48px, 10dvh, 84px)/.95 var(--display); overflow-wrap: anywhere; }
+.verdict .name { font: 800 calc(clamp(48px, 10dvh, 84px) * var(--fit, 1))/.95 var(--display); overflow-wrap: anywhere; }
 .slam { animation: slam .5s var(--ease); }
 @keyframes slam { from { transform: scale(2.2); opacity: 0; } }
 .stamp { margin-top: 12px; padding: 8px 20px 10px; border-radius: 10px; font: 800 clamp(28px, 5.4dvh, 42px)/1 var(--display); background: rgba(255, 255, 255, .14); animation: slam .4s var(--ease); }
