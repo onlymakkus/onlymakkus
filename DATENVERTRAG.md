@@ -108,7 +108,7 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 ### `game_meta_progress`
 - Spalten: `profile_id`, `game_key`, `data` (jsonb), `updated_at`. Unique Constraint über `(profile_id, game_key)` (Upsert via `on_conflict=profile_id,game_key`, `Prefer: resolution=merge-duplicates`).
 - **Existiert bereits** (entgegen „Stand unklar" in den Projektnotizen) und wird aktiv genutzt.
-- Verwendet in: `schwarmkern.html` (`MetaStore`-Abstraktion, mit `localStorage`-Fallback `meta:${gameKey}` wenn kein Profil eingeloggt oder Request fehlschlägt).
+- Verwendet in: `schwarmkern/` (`src/save.js`). Ohne Profil liegt der Stand in `localStorage` unter `meta:schwarmkern`. `schwarmkern.html` ist nur noch eine Weiterleitung.
 
 ---
 
@@ -145,9 +145,13 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
 | `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
-| `meta:${gameKey}` | JSON (Spiel-Metafortschritt) | Schwarmkern — **Fallback**, wenn `game_meta_progress` nicht erreichbar ist oder kein Profil eingeloggt ist |
-| `wl_stats` | `{played, won, streak, best}` | Wordle |
-| `wl_state_<dayIdx>` | `{board, curR, curC, over, rev}` | Wordle, ein Key pro Tages-Puzzle |
+| `schwarmkern:best` | `{time, level, kills}` | Schwarmkern, eigener Rekord (nur in diesem Browser) |
+| `meta:schwarmkern` | JSON (Spiel-Metafortschritt) | Schwarmkern, Stand ohne Profil und Kopie des Profilstands |
+| `schwarmkern:offen` | JSON (Beute je Profil) | Schwarmkern, noch nicht gutgeschriebene Beute, wenn das Profil nicht erreichbar war |
+| `om_wordle_<YYYY-MM-DD>` | `{word, guesses[], draft, status, tries, live}` | Wordle, ein Key pro Kalendertag (Ortszeit). `status`: `open`\|`playing`\|`won`\|`lost`, `live`: am Tag selbst gespielt |
+| `om_wordle_meta` | `{played, won, best, carry{day, count}}` oder `{}` | Wordle, Übertrag aus dem alten Spiel. Existiert der Key, wird nicht noch einmal übernommen |
+| `om_wordle_stumm` / `om_wordle_hilfe` | `'0'`\|`'1'` / `'1'` | Wordle, Ton aus und Regeln schon gezeigt |
+| `wl_stats` / `wl_state_<dayIdx>` | wie im alten `wordle.html` | Wordle, wird nur noch einmal zur Übernahme gelesen |
 | `funke_save_v1` | Spielstand-Objekt (`node`, `inventory[]`, `visitedNodes[]`, `flags{}`, …) | Funke (Textadventure) — **komplett lokal, keine Supabase-Anbindung** |
 | `funke_sound_muted` | `'0'`\|`'1'` | Funke |
 
@@ -177,7 +181,7 @@ IDs: `acct`, `acctLogin`, `acctChip`, `acctMenu`, `acctName`, `acctMenuName`, `a
 Verschiedene Dateien nennen dieselbe Variable unterschiedlich (`SESS`, `SESSION_KEY`) — das ist eine reine Variablennamens-Inkonsistenz im Code, **nicht** relevant fürs Redesign, da beide denselben `localStorage`-Key `'om_profile_session'` referenzieren.
 
 ### Custom-Cursor-Element `#cursor`
-Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
+Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `pinball.html`, `schwarmkern.html`, `snake.html`.
 **Nicht** vorhanden in den bereits redesignten „Split-Second"-Seiten (`index`, `kalender`, `uebungen`, `crossfit`, `challenge`, `ranking`, `profile`) — dort wurde der Custom-Cursor im vorherigen Redesign-Durchlauf bereits bewusst entfernt (samt der zugehörigen `document.getElementById('cursor')`-Aufrufe). Funktional: rein dekorativ (folgt der Maus, vergrößert sich über Links/Buttons via `mouseenter`/`mouseleave`), **keine Spiellogik hängt daran** — aber der JS-Zugriff erfolgt ohne Null-Check, d. h. ein fehlendes `#cursor`-Div wirft bei jeder Mausbewegung einen Fehler in der Konsole. Entscheidung pro Seite nötig: Div behalten (auch wenn per CSS ausgeblendet) oder den zugehörigen JS-Block mit entfernen.
 
 ### Canvas- und Spiel-IDs (spielspezifisch, nicht seitenübergreifend)
