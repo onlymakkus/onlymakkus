@@ -9,7 +9,7 @@ import { Renderer } from './renderer.js';
 import { Ui } from './ui.js';
 import { createSound } from './audio.js';
 import { createInput } from './input.js';
-import { ZONES } from './world.js';
+import { LOGS } from './story.js';
 import * as storage from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,16 +29,19 @@ const on = {
   hearts: (o) => fx.love(o),
   shake: (n) => { renderer.shake = Math.max(renderer.shake, n); },
   jump: () => renderer.jump(game.player),
-  zone: (z) => ui.place(ZONES[z].name),
+  zone: (z) => ui.place(game.def.zones[z].name),
   note: (text) => ui.note(text),
   save: () => storage.store(game.save),
   talk: (t) => { ui.talk(t); body.classList.toggle('talking', !!t); input.clear(); },
   cut: (c) => { body.classList.toggle('cut', !!c); if (!c) ui.caption(''); input.clear(); },
   caption: (text) => ui.caption(text),
   bench: (open) => { if (open) { ui.bench(game, buy); show('bench'); } else show(null); },
-  boss: () => {},
+  ship: (open) => { if (open) { ui.ship(game, (id) => game.travel(id)); show('ship'); } else if (sheet === 'ship') show(null); },
+  sector: () => { if (game) enter(); },
   end: () => { ui.stats(game.save); show('end'); },
 };
+/** Neuer Sektor: Boden, Karte und Klang wechseln */
+function enter() { renderer.enter(game); sound.mood(game.def.id); ui.last = {}; }
 const emit = (type, data) => { if (!inMenu || type === 'save') on[type]?.(data); };
 function buy(id) {
   if (!game.buy(id)) return;
@@ -57,9 +60,7 @@ function show(name) {
 function start(save) {
   inMenu = false;
   game = new Game(save, emit);
-  renderer.dawn = save.done ? 1 : 0;
-  renderer.jump(game.player);
-  ui.last = {};
+  enter();
   ui.notes.length = 0;
   ui.talk(null);
   ui.caption('');
@@ -72,8 +73,7 @@ function menu() {
   inMenu = true;
   const save = storage.load();
   game = new Game(save || storage.fresh(), emit);
-  renderer.dawn = save?.done ? 1 : 0;
-  renderer.jump(game.player);
+  enter();
   ui.talk(null);
   body.classList.remove('talking', 'cut');
   $('resume').hidden = !save;
@@ -94,10 +94,17 @@ function armed(button, action) {
   });
   button.addEventListener('blur', () => timer && calm());
 }
-const pause = (open) => { if (open && !sheet) { game.keep(); show('pause'); } else if (!open && sheet === 'pause') show(null); };
+const pause = (open) => { if (open && !sheet) { game.keep(); $('codexCount').textContent = `${game.save.logs.length}/${Object.keys(LOGS).length}`; show('pause'); } else if (!open && sheet === 'pause') show(null); };
 
 $('resume').addEventListener('click', () => start(storage.load() || storage.fresh()));
 for (const id of ['fresh', 'pauseFresh', 'endFresh']) armed($(id), () => { storage.wipe(); start(storage.fresh()); });
+let codexFrom = null;
+const codex = (open) => {
+  if (open) { codexFrom = sheet; ui.codex(game.save); show('codex'); } else show(codexFrom);
+};
+$('openCodex').addEventListener('click', () => codex(true));
+$('codexClose').addEventListener('click', () => codex(false));
+$('shipClose').addEventListener('click', () => game.closeShip());
 $('continue').addEventListener('click', () => pause(false));
 $('toMenu').addEventListener('click', menu);
 $('explore').addEventListener('click', () => show(null));
@@ -118,8 +125,9 @@ const input = createInput({
   canvas: $('view'), stick: $('stick'), buttons: [...document.querySelectorAll('[data-act]')],
   active: () => sheet || game.mode,
   onTouch: (yes) => { renderer.touch = yes; body.classList.toggle('touch', yes); },
-  onMenu: () => { if (sheet === 'bench') game.closeBench(); else if (sheet === 'end') show(null); else pause(sheet !== 'pause'); },
+  onMenu: () => { if (sheet === 'bench') game.closeBench(); else if (sheet === 'ship') game.closeShip(); else if (sheet === 'codex') codex(false); else if (sheet === 'menu') return; else if (sheet === 'end') show(null); else pause(sheet !== 'pause'); },
   onMute: mute,
+  onCodex: () => { if (sheet === 'codex') codex(false); else if (!sheet && game.mode === 'play') { game.keep(); codex(true); } },
   onNext: () => ui.next(game),
   spotAt: (px, py) => { const s = game.spot(), at = renderer.toWorld(px, py); return s && Math.hypot(s.x - at.x, s.y - 22 - at.y) < 58; },
 });

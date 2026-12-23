@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ROVER-9: Der letzte Leuchtturm — onlymakkus</title>
-  <meta name="description" content="Ein kleiner Wartungs-Roboter, drei ausgefallene Relais und ein dunkler Leuchtturm auf dem Mond. Sci-Fi-Adventure im Browser.">
+  <meta name="description" content="Ein kleiner Wartungs-Roboter, vier dunkle Leuchttürme und eine Station, die auf Antwort wartet. Sci-Fi-Adventure im Browser.">
   <meta name="theme-color" content="#07080f">
   <meta property="og:title" content="ROVER-9: Der letzte Leuchtturm">
-  <meta property="og:description" content="Drei Relais, ein Roboter, ein Leuchtturm. Bring das Licht zurück auf den Mond.">
+  <meta property="og:description" content="Vier Sektoren, ein Roboter, vier Leuchttürme. Bring das Licht zurück.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -26,13 +26,14 @@
     </section>
   </div>
 
+  <canvas class="map glass" id="map" role="img" aria-label="Übersichtskarte"></canvas>
   <div class="tools">
     <button class="tool glass" id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
     <button class="tool glass" id="mute" type="button"></button>
   </div>
 
   <section class="boss glass" id="boss" hidden>
-    <p><b>Bollo</b> <span id="bossText"></span></p>
+    <p><b id="bossName"></b> <span id="bossText"></span></p>
     <div class="shield" id="bossShield"></div>
     <div class="bar"><i id="bossBar"></i></div>
   </section>
@@ -40,6 +41,8 @@
   <div class="skills" aria-hidden="true">
     <span><kbd>J</kbd> Licht-Puls</span>
     <span id="skillEmp" hidden><kbd>K</kbd> EMP</span>
+    <span id="skillFrost" hidden><kbd>L</kbd> Frost</span>
+    <span id="skillHammer" hidden><kbd>I</kbd> Hammer</span>
     <span id="skillDash"><kbd>Leertaste</kbd> Dash</span>
   </div>
 
@@ -59,6 +62,8 @@
   <div class="stick" id="stick" aria-hidden="true"><i></i></div>
   <div class="pad">
     <button id="act" type="button" data-act="act" hidden><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H12l-4.5 4v-4H4z"/></svg><span></span></button>
+    <button type="button" data-act="hammer" aria-label="Überladungs-Hammer" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11v6H5zM10.5 10v10.5M16 5.5l3 1.5-3 1.5"/></svg></button>
+    <button type="button" data-act="frost" aria-label="Frost-Granate" hidden><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/></svg></button>
     <button type="button" data-act="emp" aria-label="EMP-Schuss" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/></svg></button>
     <button type="button" data-act="dash" aria-label="Dash"><svg viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M12.5 6l6 6-6 6"/></svg></button>
     <button type="button" data-act="pulse" aria-label="Licht-Puls"><svg viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button>
@@ -68,7 +73,7 @@
     <section class="sheet glass" id="menu" role="dialog" aria-labelledby="menuTitle" tabindex="-1">
       <a class="back" href="../gaming.html"><span aria-hidden="true">←</span> <b>OM</b> / gaming</a>
       <h1 id="menuTitle">ROVER-9 <small>Der letzte Leuchtturm</small></h1>
-      <p>Auf dem Mond ist das Licht aus. Finde drei Relais, hilf ein paar Robotern und bring den Leuchtturm wieder zum Leuchten.</p>
+      <p>Vier Leuchttürme, vom Mond bis zur Station im Orbit, und alle sind dunkel. Hilf ein paar einsamen Robotern und bring das Licht zurück.</p>
       <button class="btn primary" id="resume" type="button" data-first hidden>Weiterspielen</button>
       <button class="btn" id="fresh" type="button">Neues Spiel</button>
       <details class="keys">
@@ -78,8 +83,10 @@
           <div><dt>Reden, benutzen, scannen</dt><dd><kbd>E</kbd> oder Klick</dd></div>
           <div><dt>Licht-Puls</dt><dd><kbd>J</kbd> oder Linksklick</dd></div>
           <div><dt>EMP-Schuss</dt><dd><kbd>K</kbd> oder Rechtsklick</dd></div>
+          <div><dt>Frost-Granate</dt><dd><kbd>L</kbd> oder <kbd>Q</kbd></dd></div>
+          <div><dt>Überladungs-Hammer</dt><dd><kbd>I</kbd> oder <kbd>R</kbd></dd></div>
           <div><dt>Dash</dt><dd><kbd>Leertaste</kbd></dd></div>
-          <div><dt>Pause, Ton</dt><dd><kbd>Esc</kbd> <kbd>M</kbd></dd></div>
+          <div><dt>Kodex, Pause, Ton</dt><dd><kbd>C</kbd> <kbd>Esc</kbd> <kbd>M</kbd></dd></div>
         </dl>
         <p>Am Handy: links mit dem Daumen fahren, rechts die Tasten.</p>
       </details>
@@ -89,6 +96,7 @@
       <h2 id="pauseTitle">Pause</h2>
       <p>Dein Spielstand ist gespeichert.</p>
       <button class="btn primary" id="continue" type="button" data-first>Weiterspielen</button>
+      <button class="btn" id="openCodex" type="button">Kodex <span id="codexCount"></span></button>
       <button class="btn" id="toMenu" type="button">Zum Startbildschirm</button>
       <button class="btn" id="pauseFresh" type="button">Neues Spiel</button>
       <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
@@ -96,13 +104,26 @@
 
     <section class="sheet glass wide" id="bench" role="dialog" aria-modal="true" aria-labelledby="benchTitle" tabindex="-1" hidden>
       <header><h2 id="benchTitle">Werkbank</h2><p><b id="benchScrap">0</b> Schrottteile</p></header>
+      <p class="parts" id="parts"></p>
       <ul class="upgrades" id="upgrades"></ul>
-      <button class="btn" id="benchClose" type="button" data-first>Zurück zum Mond</button>
+      <button class="btn" id="benchClose" type="button" data-first>Weiter</button>
+    </section>
+
+    <section class="sheet glass wide" id="ship" role="dialog" aria-modal="true" aria-labelledby="shipTitle" tabindex="-1" hidden>
+      <h2 id="shipTitle">Wohin?</h2>
+      <ol class="sectors" id="sectors"></ol>
+      <button class="btn" id="shipClose" type="button" data-first>Hierbleiben</button>
+    </section>
+
+    <section class="sheet glass wide" id="codex" role="dialog" aria-modal="true" aria-labelledby="codexTitle" tabindex="-1" hidden>
+      <header><h2 id="codexTitle">Kodex</h2><p id="codexSum"></p></header>
+      <div id="logs"></div>
+      <button class="btn" id="codexClose" type="button" data-first>Zurück</button>
     </section>
 
     <section class="sheet glass" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1" hidden>
-      <h2 id="endTitle">Es ist hell.</h2>
-      <p>Der Leuchtturm läuft, die Erde antwortet, und Nimbus sagt zum ersten Mal schönes Wetter an. Gute Arbeit, ROVER-9.</p>
+      <h2 id="endTitle">Wir sehen euch.</h2>
+      <p>Vier Lichter brennen, die Heimatflotte ist unterwegs, und der Signal-Hüter muss nicht mehr allein warten. Gute Arbeit, ROVER-9.</p>
       <dl class="stats" id="stats"></dl>
       <button class="btn primary" id="explore" type="button" data-first>Weiter erkunden</button>
       <button class="btn" id="endFresh" type="button">Nochmal spielen</button>
