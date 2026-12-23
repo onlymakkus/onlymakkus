@@ -108,7 +108,7 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 ### `game_meta_progress`
 - Spalten: `profile_id`, `game_key`, `data` (jsonb), `updated_at`. Unique Constraint über `(profile_id, game_key)` (Upsert via `on_conflict=profile_id,game_key`, `Prefer: resolution=merge-duplicates`).
 - **Existiert bereits** (entgegen „Stand unklar" in den Projektnotizen) und wird aktiv genutzt.
-- Verwendet in: `schwarmkern.html` (`MetaStore`-Abstraktion, mit `localStorage`-Fallback `meta:${gameKey}` wenn kein Profil eingeloggt oder Request fehlschlägt).
+- Verwendet in: `schwarmkern/` (`src/save.js`). Ohne Profil liegt der Stand in `localStorage` unter `meta:schwarmkern`. `schwarmkern.html` ist nur noch eine Weiterleitung.
 
 ---
 
@@ -145,7 +145,9 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
 | `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
-| `meta:${gameKey}` | JSON (Spiel-Metafortschritt) | Schwarmkern — **Fallback**, wenn `game_meta_progress` nicht erreichbar ist oder kein Profil eingeloggt ist |
+| `schwarmkern:best` | `{time, level, kills}` | Schwarmkern, eigener Rekord (nur in diesem Browser) |
+| `meta:schwarmkern` | JSON (Spiel-Metafortschritt) | Schwarmkern, Stand ohne Profil und Kopie des Profilstands |
+| `schwarmkern:offen` | JSON (Beute je Profil) | Schwarmkern, noch nicht gutgeschriebene Beute, wenn das Profil nicht erreichbar war |
 | `om_wordle_<YYYY-MM-DD>` | `{word, guesses[], draft, status, tries, live}` | Wordle, ein Key pro Kalendertag (Ortszeit). `status`: `open`\|`playing`\|`won`\|`lost`, `live`: am Tag selbst gespielt |
 | `om_wordle_meta` | `{played, won, best, carry{day, count}}` oder `{}` | Wordle, Übertrag aus dem alten Spiel. Existiert der Key, wird nicht noch einmal übernommen |
 | `om_wordle_stumm` / `om_wordle_hilfe` | `'0'`\|`'1'` / `'1'` | Wordle, Ton aus und Regeln schon gezeigt |
