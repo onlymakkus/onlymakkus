@@ -280,7 +280,8 @@ const store = {
 const N = 20;
 const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 const BONUS = { points: 3, seconds: 6, warn: 2.2 };
-const GRACE = 0.06;    // s, die man vor einem tödlichen Zug noch abbiegen kann
+const GRACE = 0.09;    // s, die man vor einem tödlichen Zug noch abbiegen kann
+const GRACE_FED = 0.18; // dasselbe, wenn im selben Feld gerade ein Orb lag
 const GHOSTS = 18;     // so viele verlassene Felder merkt sich die Lichtspur
 const same = (a, b) => a.x === b.x && a.y === b.y;
 
@@ -296,6 +297,8 @@ class Game {
     this.grow = 0;          // noch ausstehendes Wachstum
     this.grew = false;      // ist sie mit dem laufenden Schritt gewachsen?
     this.tasted = true;     // wurde das aktuelle Feld schon auf Orbs geprüft?
+    this.fed = false;       // lag im aktuellen Feld ein Orb?
+    this.tempo = this.pace; // tatsächliches Tempo, gleitet weich zum Ziel
     this.time = this.waited = 0;
     this.sinceBonus = 0;
     this.bonus = null;
@@ -341,22 +344,25 @@ class Game {
     this.time += dt;
     if (this.bonus && (this.bonus.left -= dt) <= 0) { on.fade(this.bonus); this.bonus = null; }
 
-    this.progress += (dt * 1000 * boost) / this.pace;
+    const pending = this.waited > 0; // steht schon vor dem Hindernis
+    this.tempo += (this.pace - this.tempo) * (1 - Math.exp(-dt * 1.5));
+    this.progress += (dt * 1000 * boost) / this.tempo;
     while (!this.end) {
       // Gegessen wird, sobald der Kopf den Orb sichtbar berührt.
       if (!this.tasted && this.progress >= 0.45) { this.tasted = true; this.taste(on); }
       if (this.end || this.progress < 1) return;
       const dir = this.queue[0] ?? this.dir, next = this.ahead(dir), hit = this.blocked(next);
       if (hit) {
-        const over = ((this.progress - 1) * this.pace) / 1000;
-        this.waited = Math.max(this.waited + dt, over);
+        // Beim ersten Mal zählt nur die Zeit seit der Ankunft, nicht das ganze Bild.
+        this.waited += pending ? dt : Math.max(1e-4, ((this.progress - 1) * this.tempo) / 1000);
         this.progress = 1;
-        if (this.waited < GRACE && !this.queue.length) return;
+        if (this.waited < (this.fed ? GRACE_FED : GRACE) && !this.queue.length) return;
         this.end = hit;
         on.end(hit, dir);
         return;
       }
       this.waited = 0;
+      this.fed = false;
       this.queue.shift();
       this.dir = dir;
       this.cells.unshift(next);
@@ -381,6 +387,7 @@ class Game {
       const points = kind === 'bonus' ? BONUS.points : 1;
       this.score += points;
       this.eaten++;
+      this.fed = true;
       this.grow++;
       this[kind] = null;
       if (kind === 'food') {
@@ -391,7 +398,7 @@ class Game {
           if (c) { this.bonus = { ...c, left: BONUS.seconds }; this.sinceBonus = 0; }
         }
       } else if (!this.food) this.food = this.freeCell();
-      on.eat(kind, orb, points);
+      on.eat(kind, orb);
       if (!this.food) { this.end = 'full'; on.end('full', this.dir); }
       return;
     }
@@ -614,6 +621,7 @@ const SKIN = {
   shine: paint((c, l) => blend(blend(c, NIGHT, 0.32), WHITE, l)),
 };
 const FOOD = [255, 184, 77], GEM = [255, 92, 205];
+const TEXTS = { bonus: [`+${BONUS.points}`, 1.5, GEM], record: ['NEUER REKORD', 1.8, [255, 212, 94]] };
 
 const lights = new Map();
 /** Weicher Lichtpunkt; hard = heller Kern für Funken */
@@ -653,11 +661,12 @@ function orbImage(color) {
   g.fillRect(20, 14, 54, 54);
   return c;
 }
+for (const c of [FOOD, GEM]) { light(c, true); light(c, false); }
 const ORBS = { food: orbImage(FOOD), bonus: orbImage(GEM) };
 
 // ═════════ Partikel und schwebender Text (Maße in Feldern) ═════════
 const fx = {
-  bits: [], rings: [], words: [], calm: false,
+  bits: [], rings: [], words: [], texts: new Map(), calm: false,
   density: 1, // sinkt automatisch auf langsamen Geräten
   get busy() { return this.bits.length + this.rings.length + this.words.length > 0; },
   clear() { this.bits.length = this.rings.length = this.words.length = 0; },
@@ -674,9 +683,11 @@ const fx = {
   },
   ring(x, y, radius, color, max = 0.55) { if (!this.calm) this.rings.push({ x, y, radius, color: color.map(Math.round).join(), t: 0, max }); },
 
-  /** Schriftzug samt Schein als fertiges Bild */
-  word(text, x, y, size, color, max = 1.1) {
-    const px = size * layout.cell * layout.dpr, c = document.createElement('canvas'), g = c.getContext('2d');
+  /** Schriftzug samt Schein als fertiges Bild, vorab gemalt, damit mitten im Spiel nichts stockt */
+  lettering(text, size, color) {
+    const px = size * layout.cell * layout.dpr, key = `${text}|${px}`;
+    if (this.texts.has(key)) return this.texts.get(key);
+    const c = document.createElement('canvas'), g = c.getContext('2d');
     const font = `800 ${px}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`;
     g.font = font;
     c.width = Math.ceil(g.measureText(text).width + px * 1.6);
@@ -688,6 +699,11 @@ const fx = {
     g.shadowBlur = px * 0.5;
     g.fillStyle = '#fff';
     g.fillText(text, c.width / 2, c.height / 2);
+    this.texts.set(key, c);
+    return c;
+  },
+  word([text, size, color], x, y, max = 1.1) {
+    const c = this.lettering(text, size, color), px = size * layout.cell * layout.dpr;
     const w = c.width / px * size, h = c.height / px * size;
     this.words.push({ c, w, h, x: clamp(x, w / 2 - size * 0.6, N - w / 2 + size * 0.6), y: clamp(y, 1, N - 1), t: 0, max });
   },
@@ -788,6 +804,8 @@ function resize() {
   Object.assign(canvas.style, { left: `${x - left}px`, top: `${y - top}px`, width: `${canvas.width / dpr}px`, height: `${canvas.height / dpr}px` });
   Object.assign(layout, { dpr, cell, ox: left, oy: top, pad: [left, top, right, bottom].map((v) => v / cell) });
   // Lichtstaub hält Abstand zum Glas, dahinter wirkt es dadurch wie mattiert.
+  fx.texts.clear();
+  for (const t of Object.values(TEXTS)) fx.lettering(...t);
   sky.resize(w, h, [...stage.children].map((el) => el.getBoundingClientRect()));
 }
 
@@ -961,12 +979,12 @@ function drawHead(x, y, dt) {
   const goal = Math.atan2(game.dir.y, game.dir.x), diff = ((goal - headAngle + Math.PI * 3) % TAU) - Math.PI;
   headAngle += diff * (1 - Math.exp(-dt * 32));
   bite *= Math.exp(-dt * 9);
-  const lit = Math.round(clamp(bite, 0, 1) * (LIT - 1)), grow = 1 + bite * 0.16;
+  const lit = Math.round(clamp(bite, 0, 1) * (LIT - 1)), grow = 1 + bite * 0.16; // nur in die Breite, sonst wirkt es wie ein Satz nach vorn
   copies(x, y, 1.6, (cx, cy) => {
     ctx.save();
     ctx.translate(x + cx, y + cy);
     ctx.rotate(headAngle);
-    ctx.scale(grow, grow);
+    ctx.scale(1, grow);
     ctx.fillStyle = SKIN.rim[0][lit];
     ctx.beginPath(); ctx.ellipse(0.03, 0, 0.52, 0.46, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = SKIN.core[0][lit];
@@ -1040,7 +1058,12 @@ let mode = store.get(MODE) === 'wrap' ? 'wrap' : 'solid';
 let best = 0, bestBefore = 0, recordShown = false, ramp = 1, sheetTimer = 0;
 const touch = matchMedia('(pointer: coarse)');
 
+/** Gespeichert wird nur bei Pause und Ende: Schreiben kann das Bild kurz anhalten. */
+function keepBest() { if (best > bestBefore) store.set(game.wrap ? BEST.wrap : BEST.solid, best); }
+addEventListener('pagehide', keepBest);
+
 function setState(next) {
+  if (next === 'pause' || next === 'dead') keepBest();
   state = next;
   const ready = next === 'ready', pause = next === 'pause';
   note.classList.toggle('off', !ready && !pause);
@@ -1105,7 +1128,7 @@ const events = {
     if (game.pace < 125 && game.steps % 8 === 0) sky.pulse(0.1 + (125 - game.pace) / 300);
   },
   fade(orb) { fx.burst(orb.x + 0.5, orb.y + 0.5, GEM, 6, 2); },
-  eat(kind, orb, points) {
+  eat(kind, orb) {
     const bonus = kind === 'bonus', color = bonus ? GEM : FOOD, x = orb.x + 0.5, y = orb.y + 0.5;
     if (bonus) sound.bonus(game.time); else sound.eat(game.time);
     if (game.bonus && game.bonus.age === 0) sound.appear();
@@ -1114,7 +1137,7 @@ const events = {
     bite = 1;
     fx.burst(x, y, color, bonus ? 30 : 16, bonus ? 9 : 7);
     fx.ring(x, y, bonus ? 3.4 : 2, color);
-    if (bonus) fx.word(`+${points}`, x, y - 0.6, 1.5, color);
+    if (bonus) fx.word(TEXTS.bonus, x, y - 0.6);
     sky.pulse(bonus ? 0.8 : 0.32, bonus ? 0.05 : 0);
     if (game.eaten % 12 === 0) sky.stage(game.eaten / 12);
 
@@ -1122,14 +1145,13 @@ const events = {
     if (!calm.matches) $('score').animate?.([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     if (game.score > best) {
       best = game.score;
-      store.set(BEST[mode], best);
       $('best').textContent = fmt(best);
       $('bestBox').classList.add('new');
       if (bestBefore && !recordShown) {
         recordShown = true;
         sound.record();
         sky.pulse(0.8, 0.05);
-        fx.word('NEUER REKORD', N / 2, N * 0.26, 1.8, [255, 212, 94], 1.7);
+        fx.word(TEXTS.record, N / 2, N * 0.26, 1.7);
       }
     }
   },
@@ -1369,13 +1391,17 @@ function watchSpeed(ms) {
   }
 }
 
-let last = 0, skyDt = 0, stale = true;
+let last = 0, skyDt = 0, stale = true, usual = 16;
 function frame(ms) {
   requestAnimationFrame(frame);
   watchSpeed(ms - last);
   const dt = clamp((ms - last) / 1000 || 0, 0, 0.05);
   last = ms;
   clock += dt;
+  // Hängt ein einzelnes Bild, läuft die Schlange einfach weiter, statt die verlorene
+  // Zeit mit einem Satz nach vorn aufzuholen. Dauerhaft langsame Geräte behalten ihr Tempo.
+  const moveDt = Math.min(dt, (usual * 1.4) / 1000);
+  usual += (clamp(dt * 1000, 4, 50) - usual) * 0.08;
 
   // Der Nebel ist langsam, 30 Bilder pro Sekunde reichen und schonen den Akku.
   skyDt += dt;
@@ -1383,7 +1409,7 @@ function frame(ms) {
 
   if (state === 'run') {
     ramp = Math.min(1, ramp + dt * 1.4);
-    game.update(dt, ramp, events);
+    game.update(moveDt, ramp, events);
   }
   if (shake > 0) {
     shake *= Math.exp(-dt * 7);
