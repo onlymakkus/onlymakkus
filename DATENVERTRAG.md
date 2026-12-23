@@ -108,7 +108,7 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 ### `game_meta_progress`
 - Spalten: `profile_id`, `game_key`, `data` (jsonb), `updated_at`. Unique Constraint über `(profile_id, game_key)` (Upsert via `on_conflict=profile_id,game_key`, `Prefer: resolution=merge-duplicates`).
 - **Existiert bereits** (entgegen „Stand unklar" in den Projektnotizen) und wird aktiv genutzt.
-- Verwendet in: `schwarmkern.html` (`MetaStore`-Abstraktion, mit `localStorage`-Fallback `meta:${gameKey}` wenn kein Profil eingeloggt oder Request fehlschlägt).
+- Verwendet in: `schwarmkern/` (`src/save.js`). Ohne Profil liegt der Stand in `localStorage` unter `meta:schwarmkern`. `schwarmkern.html` ist nur noch eine Weiterleitung.
 
 ---
 
@@ -145,7 +145,9 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
 | `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
-| `meta:${gameKey}` | JSON (Spiel-Metafortschritt) | Schwarmkern — **Fallback**, wenn `game_meta_progress` nicht erreichbar ist oder kein Profil eingeloggt ist |
+| `schwarmkern:best` | `{time, level, kills}` | Schwarmkern, eigener Rekord (nur in diesem Browser) |
+| `meta:schwarmkern` | JSON (Spiel-Metafortschritt) | Schwarmkern, Stand ohne Profil und Kopie des Profilstands |
+| `schwarmkern:offen` | JSON (Beute je Profil) | Schwarmkern, noch nicht gutgeschriebene Beute, wenn das Profil nicht erreichbar war |
 | `wl_stats` | `{played, won, streak, best}` | Wordle |
 | `wl_state_<dayIdx>` | `{board, curR, curC, over, rev}` | Wordle, ein Key pro Tages-Puzzle |
 | `funke_save_v1` | Spielstand-Objekt (`node`, `inventory[]`, `visitedNodes[]`, `flags{}`, …) | Funke (Textadventure) — **komplett lokal, keine Supabase-Anbindung** |

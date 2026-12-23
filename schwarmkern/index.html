@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Schwarmkern — onlymakkus</title>
+  <meta name="description" content="Horde-Survivor im Browser: Halte im Exosuit gegen den Schwarm durch, sammle XP-Kerne und bau deine Waffen aus.">
+  <meta name="theme-color" content="#05070d">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <canvas id="game" aria-label="Spielfeld"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="pain" id="pain" aria-hidden="true"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <div class="stick" id="stickMove"><i></i></div>
+  <div class="stick aim" id="stickAim"><i></i></div>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ schwarmkern</span></a>
+    <div class="clock" id="clock">
+      <time id="time">00:00</time>
+      <span id="wave">Welle 1</span>
+      <i class="bar"><b id="waveBar"></b></i>
+    </div>
+    <div class="tools">
+      <button class="tool glass" id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 4h2.6v12H6zM11.4 4H14v12h-2.6z"/></svg></button>
+      <button class="tool glass" id="mute" type="button"></button>
+    </div>
+  </header>
+
+  <div class="xp" id="xp"><i class="bar"><b id="xpBar"></b></i><span>Stufe <b id="level">1</b></span></div>
+  <div class="status">
+    <div class="life"><i class="bar"><b id="hpBar"></b><b id="shieldBar"></b></i><span id="hp">100</span></div>
+    <p><b id="kills">0</b> abgewehrt</p>
+  </div>
+  <div class="bossbar" id="bossbar"><span id="bossName"></span><i class="bar"><b id="bossHp"></b></i></div>
+  <button class="emp" id="emp" type="button" hidden><i id="empFill"></i><span id="empIcon"></span><small>Leertaste</small></button>
+  <p class="toast" id="toast" role="status"></p>
+  <div class="alarm" id="alarm" role="alert"><p><b>Schwarmkern-Alarm:</b> <span>Boss genähert</span></p></div>
+
+  <main>
+    <section class="panel" id="menu">
+      <h1>Schwarm<span>kern</span></h1>
+      <p class="lead">Halte im Exosuit gegen die Horde durch. Schwache Gegner zieht dein Kern einfach ein.</p>
+      <button class="btn primary" id="start" type="button" disabled>Lädt …</button>
+      <div class="row">
+        <button class="btn" data-open="forge" type="button">Ausbau</button>
+        <button class="btn" data-open="talents" type="button">Talente</button>
+      </div>
+      <div class="choice" role="radiogroup" aria-label="Zielen">
+        <span>Zielen</span>
+        <button type="button" role="radio" data-aim="auto">Automatisch</button>
+        <button type="button" role="radio" data-aim="manual">Selbst</button>
+      </div>
+      <p class="best" id="best" hidden></p>
+      <p class="saved" id="saved"></p>
+      <details class="keys">
+        <summary>Steuerung</summary>
+        <dl>
+          <div><dt>Bewegen</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> oder Pfeile</dd></div>
+          <div><dt>Schwarm-EMP zünden</dt><dd><kbd>Leertaste</kbd></dd></div>
+          <div><dt>Karte wählen</dt><dd><kbd>1</kbd> bis <kbd>4</kbd></dd></div>
+          <div><dt>Pause, Ton</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
+          <div><dt>Handy</dt><dd>Finger auflegen und ziehen</dd></div>
+        </dl>
+      </details>
+    </section>
+  </main>
+
+  <div class="veil" id="veil" hidden>
+    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <h2 id="sheetTitle"></h2>
+      <p id="sheetText"></p>
+      <dl class="stats" id="sheetStats"></dl>
+      <div class="cards" id="cards"></div>
+      <div class="actions" id="actions"></div>
+    </section>
+  </div>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
