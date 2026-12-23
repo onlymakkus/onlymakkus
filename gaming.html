@@ -432,6 +432,13 @@
       <p class="compact-desc">Durch die Röhren fliegen ohne zu crashen.</p>
       <div class="compact-arrow">→</div>
     </a>
+    <a href="shard-runner/" class="compact-card glass" data-tags="action">
+      <div class="art" data-art="shard"><div class="badges"><span>SOLO</span><span>BOSS-RUSH</span></div></div>
+      <div class="compact-title">SHARD RUNNER</div>
+      <div class="compact-sub">3D-Bosskämpfe</div>
+      <p class="compact-desc">Drei Kolosse, eine Lichtklinge. Parieren oder ausweichen.</p>
+      <div class="compact-arrow">→</div>
+    </a>
     <a href="obsidian-drift/" class="compact-card glass" data-tags="action">
       <div class="art" data-art="drift"><div class="badges"><span>SOLO</span><span>RACING</span></div></div>
       <div class="compact-title">OBSIDIAN DRIFT</div>
@@ -799,6 +806,23 @@
         o+='<g stroke="#e9f2ff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M110 46L103 58"/><path d="M103 58L113 62L110 72M103 58L95 66L86 64" stroke-width="3.8"/><path d="M109 48L119 44L125 37M109 48L101 47L96 53" stroke-width="3"/></g><circle cx="113" cy="38" r="4.8" fill="#e9f2ff"/><path d="M114 37h4" stroke="'+C.eis+'" stroke-width="2.4"/>';
         return o;
       },
+      shard:function(){
+        var o='',i;
+        // Arena mit Warnzone
+        o+='<ellipse cx="120" cy="126" rx="128" ry="34" fill="#10121a" stroke="#c8d4f5" stroke-opacity=".25"/><ellipse cx="120" cy="126" rx="84" ry="21" fill="none" stroke="#c8d4f5" stroke-opacity=".14"/>';
+        for(i=0;i<9;i++)o+='<path d="M120 126L'+(120+Math.cos(i*.698)*128)+' '+(126+Math.sin(i*.698)*34)+'" stroke="#c8d4f5" stroke-opacity=".1"/>';
+        o+='<path d="M150 112L22 122Q48 150 120 152Z" fill="'+C.orange+'" opacity=".2"/>'+line('M150 112L22 122Q48 150 120 152Z',C.orange,1.2,.8);
+        // Laser-Großschwert und Obsidian-Ritter
+        o+='<path d="M128 74L14 44L6 47L13 53L126 82Z" fill="#ffb454" opacity=".22"/>'+line('M128 74L14 44M126 82L13 53',C.orange,2.2)+'<path d="M126 66L122 90" stroke="#c9d0e0" stroke-width="3" stroke-linecap="round"/>';
+        o+=glas('M146 88L142 126H156L160 92ZM166 92L172 126H187L180 88Z','#8a93a8',1.2)+glas('M142 46H186L178 80L168 92H158L149 80Z','#8a93a8',1.3)+
+          glas('M146 44L122 48L118 60L146 62ZM182 44L206 48L210 60L182 62Z','#8a93a8',1.3)+glas('M122 62L136 63L134 84L124 82ZM206 62L193 63L198 92L208 90Z','#8a93a8',1.2)+
+          glas('M156 26L164 21L172 26L170 42L164 47L158 42Z','#8a93a8',1.2)+'<path d="M157 25L150 8L161 22M171 25L178 8L167 22" fill="#8a93a8"/>';
+        o+='<path d="M158 33H170" stroke="#ffe0a8" stroke-width="2.6"/><path d="M164 54L169 65L164 77L159 65Z" fill="#ffd27a"/><circle cx="164" cy="65" r="17" fill="#ffab2e" opacity=".18"/>';
+        // Wächter mit Umhang und Lichtklinge, dazu der Funke der Parade
+        o+='<path d="M66 100L56 134L78 137L77 101Z" fill="#0c3a4c" stroke="'+C.eis+'" stroke-width="1.3"/><path d="M66 134V145M74 136V146" stroke="#8a93a8" stroke-width="4"/><path d="M67 90L72 86L77 90L76 99H68Z" fill="#20232d" stroke="'+C.eis+'" stroke-width="1.2"/>'+line('M80 108L104 74',C.eis,2.6);
+        o+='<path d="M97 60L99 70L109 66L102 74L111 80L100 79L98 89L95 79L85 80L93 74L86 65L95 70Z" fill="#fff" opacity=".92"/>';
+        return o;
+      },
       drift:function(){
         var o='',i,x,h,n=[34,52,40,64,46,30,58,44,68,38,50,60,36,54];
         // Verfinsterte Sonne hinter der Skyline
@@ -983,7 +1007,7 @@
         return o;
       }
     };
-    var tint={drift:'orange',signal:'eis',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
+    var tint={shard:'orange',drift:'orange',signal:'eis',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
     document.querySelectorAll('[data-art]').forEach(function(el){
       var n=el.dataset.art;
       var big=n==='schwarmkern'||n==='rover';
