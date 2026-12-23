@@ -1,7 +1,7 @@
 // Ablauf: Eingabe, Auswertung, Tageswechsel.
 import { COLS, emojiGrid, isPlayable, normalize, statusOf, todayKey } from './game.js';
 import { ALLOWED_GUESSES } from './words.js';
-import { allGames, loadGame, migrate, saveGame, stats } from './storage.js';
+import { allGames, loadGame, migrate, saveDaily, saveGame, stats } from './storage.js';
 import { createSound } from './audio.js';
 import * as ui from './ui.js';
 
@@ -78,6 +78,7 @@ async function submit() {
   game.guesses.push(guess);
   game.draft = '';
   saveGame(key, game);
+  saveDaily(today);
 
   const mine = game;
   const row = game.guesses.length - 1;
@@ -155,6 +156,7 @@ function tick() {
 function newDay() {
   const before = today;
   today = todayKey();
+  saveDaily(today);
   if (key === before && !revealing && statusOf(game) !== 'playing') {
     open(today);
     if ($('result').open) $('result').close();
@@ -171,6 +173,7 @@ ui.buildKeyboard(input);
 ui.setupDialogs();
 drawMute();
 const known = migrate(today);
+saveDaily(today);
 const wanted = new URLSearchParams(location.search).get('tag');
 open(isPlayable(wanted, today) ? wanted : today);
 try {

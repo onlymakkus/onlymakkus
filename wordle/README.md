@@ -22,3 +22,4 @@ node --test test/*.test.js  # Regeln, Kalender, Serie, Übernahme
 - `/wordle/?tag=2026-12-18` öffnet einen bestimmten Tag.
 - Die Serie zählt nur Tage, die am Tag selbst gelöst wurden. Alles andere zählt Archiv-Tage mit.
 - Die erlaubten Eingaben wurden aus häufigen deutschen Wörtern gewonnen und einzeln gegen das Wörterbuch igerman98 geprüft.
+- `daily_wordle` im localStorage ist der Tagesstand für die Daily-Leiste in `gaming.html` (`saveDaily`): `date`, `status` (`solved`, `failed`, `open`), `attempts`, `streak`.

@@ -173,7 +173,7 @@
     .resume:hover span{transform:translateX(3px);color:var(--amber)}
     .resume[hidden]{display:none}
 
-    /* ---------- STREIFEN: Wordle des Tages, Der letzte Funke ---------- */
+    /* ---------- STREIFEN: Der letzte Funke ---------- */
     .strip-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 22px;padding:0 22px 0 0;border-radius:18px;overflow:hidden;transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
     .strip-card .art{--aus:to right;align-self:stretch;width:176px;min-height:108px}
     .strip-text{padding:12px 0}
@@ -183,10 +183,35 @@
     .strip-text p{flex-basis:100%;font-size:.88rem;line-height:1.5;color:var(--muted)}
     .strip-go{display:flex;align-items:center;min-height:42px;padding:0 18px;border-radius:11px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent-text);font-weight:600;font-size:.9rem;white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease)}
     .strip-card[href]:hover .strip-go{background:var(--accent);color:var(--on-accent)}
-    .daily{display:inline-flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;font-weight:500;color:var(--amber)}
-    .daily::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
-    .daily.won{color:var(--gut)}
-    .daily.lost{color:var(--faint)}
+    /* ---------- DAILY CHALLENGES ---------- */
+    .dailies{--ok:#3fe0a0;--offen:#ffb454;--aus:#c98b8b;padding:14px;border-radius:20px;transition:border-color .4s var(--ease),box-shadow .4s var(--ease)}
+    [data-theme="light"] .dailies{--ok:#0b6b45;--offen:#8f5200;--aus:#8a4a45}
+    .dailies.komplett{border-color:color-mix(in srgb,var(--ok) 60%,transparent);box-shadow:inset 0 1px 0 var(--shine),0 0 34px -8px color-mix(in srgb,var(--ok) 60%,transparent),var(--drop)}
+    .dailies-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:2px 6px 13px;font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--faint)}
+    .dailies-head h2{font:inherit;font-weight:600;letter-spacing:.1em;color:var(--ink)}
+    .dailies-done{padding:3px 9px;border-radius:7px;border:1px solid color-mix(in srgb,var(--ok) 50%,transparent);background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);font-weight:500}
+    .dailies-done[hidden]{display:none}
+    .dailies-info{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px 16px;font-variant-numeric:tabular-nums}
+    .dailies-info b{font-weight:500;color:var(--ink)}
+    .komplett .dailies-info b{color:var(--ok)}
+    .dailies-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .daily-card{--spiel:#3fe0a0;position:relative;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:3px 13px;padding:13px 14px;border-radius:14px;border:1px solid var(--edge);background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--spiel) 12%,transparent),transparent 65%),var(--glass);box-shadow:inset 0 1px 0 var(--shine);transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+    .daily-card[data-daily="prism"]{--spiel:#ffb454}
+    .daily-card[data-daily="vector"]{--spiel:#56d8ff}
+    .daily-card[data-daily="cipher"]{--spiel:#c074ff}
+    .daily-card[href]:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 70%,var(--amber));box-shadow:inset 0 1px 0 var(--shine),0 0 20px -8px var(--amber),0 12px 30px -16px var(--accent)}
+    .daily-card[href]:active{transform:scale(.985)}
+    .daily-icon{grid-row:1/3;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#0a0c14;border:1px solid color-mix(in srgb,var(--spiel) 38%,transparent)}
+    .daily-icon svg{width:28px;height:28px;display:block}
+    .daily-title{display:flex;align-items:baseline;gap:8px;min-width:0;font-family:'Big Shoulders Display';font-weight:800;font-size:1.55rem;line-height:1;text-transform:uppercase}
+    .daily-title small{font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:.7rem;text-transform:none;color:var(--faint)}
+    .daily-state{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.5;color:var(--offen)}
+    .daily-state::before{content:'';display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:.06em}
+    .daily-state.solved{color:var(--ok)}
+    .daily-state.failed{color:var(--aus)}
+    .daily-state.soon{color:var(--faint)}
+    .daily-streak{position:absolute;top:9px;right:11px;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.3;color:var(--amber)}
+    .daily-streak[hidden]{display:none}
 
     /* ---------- THEMEN-REIHEN ---------- */
     .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0}
@@ -244,7 +269,9 @@
     footer a{padding:8px 0;transition:color .15s var(--ease)}
     footer a:hover{color:var(--accent-text);text-decoration:underline;text-underline-offset:4px}
 
+    @media(min-width:961px) and (max-width:1099px){.daily-title{flex-direction:column;gap:2px}}
     @media(max-width:960px){
+      .dailies-grid{grid-template-columns:repeat(2,1fr)}
       .hero-body{grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px}
       .compact-grid{gap:14px}
       .compact-title{font-size:1.75rem}
@@ -295,16 +322,36 @@
       .liste .badges span,.liste .badges::before{font-size:.6rem!important;padding:4px 5px!important;border-radius:6px;letter-spacing:.04em}
     }
     @media(max-width:560px){
+      .dailies{padding:10px;border-radius:18px}
+      .dailies-head{padding:4px 4px 11px}
+      .dailies-info{flex-basis:100%;margin:0;justify-content:space-between}
+      .dailies-grid{gap:8px}
+      .daily-card{grid-template-columns:34px minmax(0,1fr);gap:9px 10px;padding:11px}
+      .daily-icon{grid-row:1;width:34px;height:34px;border-radius:10px}
+      .daily-icon svg{width:22px;height:22px}
+      .daily-title{flex-direction:column;gap:2px;font-size:1.4rem}
+      .daily-title small{font-size:.68rem;line-height:1.2}
+      .daily-state{grid-column:1/-1}
+      .daily-streak{top:12px;right:10px;font-size:.68rem}
       .acct-name{display:none}
       .strip-card{column-gap:12px}
       .strip-card .art{width:104px}
       .strip-go{padding:0 10px}
-      .strip-card .daily{font-size:.72rem;white-space:nowrap}
       .strip-card.lang .strip-go span{display:none}
       .grid-klein .compact-arrow{display:none}
       .grid-klein :is(.compact-title,.compact-sub){grid-column:1/-1;padding-left:14px}
     }
-    @media(max-width:389px){.strip-go span{display:none}}
+    @media(max-width:389px){
+      .strip-go span{display:none}
+      .daily-card{grid-template-columns:28px minmax(0,1fr);gap:9px 8px;padding:10px}
+      .daily-icon{width:28px;height:28px;border-radius:8px}
+      .daily-icon svg{width:19px;height:19px}
+      .daily-title{font-size:1.2rem}
+      .daily-streak{right:8px;font-size:.62rem}
+      .daily-state{font-size:.66rem}
+      .daily-state::before{margin-right:5px}
+    }
+    @media(max-width:349px){.daily-title{align-self:start}.daily-title small{display:none}.daily-streak{top:29px}}
 
     /* ---------- APP-HINWEIS (pwa.js blendet ihn ein) ---------- */
     .app-hint{position:fixed;z-index:900;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:6px;padding:5px;border-radius:14px;font-size:.84rem;line-height:1.35;background:linear-gradient(160deg,var(--line),transparent 50%),color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:fadeHint .4s var(--ease-out) both}
@@ -416,7 +463,7 @@
     <span>party &amp; multiplayer</span>
     <span>3d &amp; große action</span>
     <span>arcade &amp; klassiker</span>
-    <span>wordle des tages</span>
+    <span>daily challenges</span>
     <span>globale highscores</span>
   </div>
 
@@ -507,16 +554,43 @@
   </div>
 </div>
 
+<!-- Tages-Rätsel: jede Kachel liest localStorage "daily_<data-daily>" im gemeinsamen Format:
+     {"date":"JJJJ-MM-TT","status":"solved|failed|open","attempts":"4/6","score":"96,4 %","streak":5}
+     Fehlt der Spielordner beim Veröffentlichen noch, setzt scripts/pwa-einbauen.mjs data-status="soon". -->
 <div class="section" style="padding-top:34px;padding-bottom:0">
-  <a href="wordle/" class="strip-card glass reveal" data-name="Wordle">
-    <div class="art" data-art="wordle"></div>
-    <div class="strip-text">
-      <div class="strip-title">Wordle</div>
-      <div class="daily" id="wordleToday">Heute noch offen</div>
-      <p>Daily Challenge: 5 Buchstaben, 6 Versuche, jeden Tag ein neues Wort.</p>
+  <section class="dailies glass reveal" id="dailies" aria-labelledby="dailies-titel">
+    <div class="dailies-head">
+      <h2 id="dailies-titel">DAILY CHALLENGES</h2>
+      <span class="dailies-done" id="dailiesDone" hidden>Heute komplett!</span>
+      <div class="dailies-info"><b id="dailiesCount">0 / 4 gelöst</b><span>Reset in <span id="dailiesReset">00:00:00</span></span></div>
     </div>
-    <div class="strip-go"><span>Spielen&nbsp;</span>→</div>
-  </a>
+    <div class="dailies-grid">
+      <a href="wordle/" class="daily-card" data-daily="wordle" data-name="Wordle">
+        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><g stroke="#3fe0a0" stroke-width="1.6"><rect x="2" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="10.5" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0" fill-opacity=".16"/><rect x="19" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0" fill-opacity=".16"/><rect x="2" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="10.5" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="19" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/></g></svg></span>
+        <span class="daily-title">Wordle<small>Wort</small></span>
+        <span class="daily-state">Offen</span>
+        <span class="daily-streak" hidden></span>
+      </a>
+      <a href="prism/" class="daily-card" data-daily="prism" data-name="Prism">
+        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><defs><linearGradient id="prismKante" x1="3" y1="24" x2="23" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#ff5a4a"/><stop offset=".5" stop-color="#ffb454"/><stop offset="1" stop-color="#ffe28a"/></linearGradient></defs><path d="M1 17l8-3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M13 4L22 22H4Z" fill="#ffb454" fill-opacity=".14" stroke="url(#prismKante)" stroke-width="2" stroke-linejoin="round"/><g stroke-width="1.8" stroke-linecap="round"><path d="M19 12l8-1" stroke="#ff5a4a"/><path d="M20 15l7 1" stroke="#3fe0a0"/><path d="M21.5 18l5.5 3" stroke="#6f9bff"/></g></svg></span>
+        <span class="daily-title">Prism<small>Farbe</small></span>
+        <span class="daily-state">Offen</span>
+        <span class="daily-streak" hidden></span>
+      </a>
+      <a href="vector/" class="daily-card" data-daily="vector" data-name="Vector">
+        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M4 22L15.5 22A11.5 11.5 0 0 0 11.5 13.2Z" fill="#56d8ff" fill-opacity=".22"/><path d="M15.5 22A11.5 11.5 0 0 0 11.5 13.2" stroke="#56d8ff" stroke-width="1.6"/><path d="M25 22H4L18.5 4.5" stroke="#56d8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="22" r="2.4" fill="#ffb454"/></svg></span>
+        <span class="daily-title">Vector<small>Winkel</small></span>
+        <span class="daily-state">Offen</span>
+        <span class="daily-streak" hidden></span>
+      </a>
+      <a href="cipher/" class="daily-card" data-daily="cipher" data-name="Cipher">
+        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><g stroke-width="1.8" stroke-linejoin="round"><circle cx="8" cy="8" r="4.5" fill="#ff5a5a" stroke="#ff5a5a"/><path d="M20 3.5l5 9H15Z" stroke="#c074ff" fill="#c074ff" fill-opacity=".2"/><rect x="3.5" y="16" width="9" height="9" rx="1.5" stroke="#c074ff" fill="#c074ff" fill-opacity=".2"/><path d="M20 15l5.5 5.5-5.5 5.5-5.5-5.5Z" fill="#ff5a5a" stroke="#ff5a5a"/></g></svg></span>
+        <span class="daily-title">Cipher<small>Code</small></span>
+        <span class="daily-state">Offen</span>
+        <span class="daily-streak" hidden></span>
+      </a>
+    </div>
+  </section>
 </div>
 
 <!-- Neues Spiel: Kachel (Link mit Klasse compact-card) in die passende Reihe setzen. Zähler, "Weiterspielen",
@@ -830,21 +904,21 @@
   })();
 </script>
 <script>
-  // ── SPIELEZÄHLER, WEITERSPIELEN, FILTER, WORDLE-STATUS ──
+  // ── SPIELEZÄHLER, WEITERSPIELEN, FILTER, DAILY CHALLENGES ──
   (function(){
     // Im Aufbau: Karte bleibt sichtbar, führt aber noch nirgends hin
     document.querySelectorAll('a[data-status="soon"]').forEach(function(a){a.removeAttribute('href');a.setAttribute('aria-disabled','true');});
 
-    // Zählt alle Kacheln und Streifen. Die Highlights stehen dort noch einmal und zählen nicht extra.
-    var all=document.querySelectorAll('.compact-card,.strip-card').length;
-    var soon=document.querySelectorAll('.compact-card[data-status="soon"],.strip-card[data-status="soon"]').length;
+    // Zählt alle Kacheln, Streifen und Tages-Rätsel. Die Highlights stehen dort noch einmal und zählen nicht extra.
+    var all=document.querySelectorAll('.compact-card,.strip-card,.daily-card').length;
+    var soon=document.querySelectorAll(':is(.compact-card,.strip-card,.daily-card)[data-status="soon"]').length;
     document.getElementById('gameCount').innerHTML=(all-soon)+(soon?' <small>+'+soon+' bald</small>':'');
 
     // Merkt sich das zuletzt geöffnete Spiel, nur in diesem Browser
     var LAST='om_zuletzt_gespielt',resume=document.getElementById('resume');
     var games=[].slice.call(document.querySelectorAll('a[href]')).filter(function(a){return /-card\b/.test(a.className);});
     games.forEach(function(a){a.addEventListener('click',function(){
-      var title=a.querySelector('.compact-title,.strip-title,.feature-title');
+      var title=a.querySelector('.compact-title,.strip-title,.feature-title,.daily-title');
       try{localStorage.setItem(LAST,JSON.stringify({name:a.dataset.name||title.textContent,url:a.getAttribute('href')}));}catch(e){}
     });});
     function paintResume(){
@@ -867,7 +941,7 @@
       function keep(row){return !want||row.id===want;}
       buttons.forEach(function(b){b.setAttribute('aria-pressed',b===btn);});
       rows.forEach(function(row){if(keep(row))n+=row.querySelectorAll('.compact-card,.strip-card').length;});
-      info.textContent=n+' Spiele';
+      info.textContent=(want?n:all-soon)+' Spiele';
       function swap(){
         if(me!==turn)return; // inzwischen wurde ein anderer Filter gewählt
         var before=movers.map(place);
@@ -891,32 +965,53 @@
     }
     buttons.forEach(function(b){b.addEventListener('click',function(){filter(b);});});
 
-    // Liest nur, was Wordle in diesem Browser gespeichert hat: neues Spiel pro Datum
-    // (om_wordle_JJJJ-MM-TT, Ortszeit), sonst der Stand des alten Spiels (wl_state_<Tag>)
-    var chip=document.getElementById('wordleToday');
+    // Tages-Rätsel: Die Spiele schreiben daily_<name>, der Hub liest nur
+    var tiles=[].slice.call(document.querySelectorAll('.daily-card')),bar=document.getElementById('dailies');
+    var count=document.getElementById('dailiesCount'),reset=document.getElementById('dailiesReset');
     function read(key){try{return JSON.parse(localStorage.getItem(key));}catch(e){return null;}}
     function two(n){return (n<10?'0':'')+n;}
-    function wordleToday(){
-      var day=new Date();day.setHours(0,0,0,0);
-      var neu=read('om_wordle_'+day.getFullYear()+'-'+two(day.getMonth()+1)+'-'+two(day.getDate()));
-      if(neu){
-        if(neu.status==='won')return ['Gelöst · '+neu.tries+'/6','won'];
-        if(neu.status==='lost')return ['Nicht gelöst · X/6','lost'];
-        return neu.tries?['Angefangen · '+neu.tries+'/6','']:['Heute noch offen',''];
+    function dayKey(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());}
+    function daily(name,now){
+      var today=dayKey(now),d=read('daily_'+name)||{},out={status:'open',attempts:'',score:'',streak:0};
+      // Wer gestern gelöst hat, behält die Serie, bis der heutige Tag vorbei ist
+      if(d.date===today||(d.status==='solved'&&d.date===dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1))))out.streak=Math.floor(Number(d.streak))||0;
+      if(d.date===today){
+        if(d.status==='solved'||d.status==='failed')out.status=d.status;
+        out.attempts=String(d.attempts||'');out.score=String(d.score||'');
+      }else if(name==='wordle'){
+        // Heute schon gespielt, bevor Wordle daily_wordle kannte
+        var w=read('om_wordle_'+today);
+        if(w&&(w.status==='won'||w.status==='lost')){out.status=w.status==='won'?'solved':'failed';out.attempts=w.tries+'/6';}
       }
-      // gleiche Tagesnummer wie dayIdx() im alten Spiel
-      var st=read('wl_state_'+Math.floor((day-new Date('2026-01-01'))/86400000)),stats=read('wl_stats');
-      if(!st)return ['Heute noch offen',''];
-      if(!st.over)return st.curR?['Angefangen · '+st.curR+'/6','']:['Heute noch offen',''];
-      // Im 6. Versuch ist beides möglich: Eine Niederlage setzt die Serie auf 0
-      if(st.curR<6||(stats&&stats.streak>0))return ['Gelöst · '+st.curR+'/6','won'];
-      return ['Nicht gelöst · X/6','lost'];
+      return out;
     }
-    function paint(){
-      paintResume();
-      var s=['Heute noch offen',''];try{s=wordleToday();}catch(e){}
-      chip.textContent=s[0];chip.className='daily '+s[1];
+    function paintDailies(){
+      var now=new Date(),done=0;
+      tiles.forEach(function(a){
+        var state=a.querySelector('.daily-state'),streak=a.querySelector('.daily-streak');
+        if(a.dataset.status==='soon'){state.textContent='Bald';state.className='daily-state soon';return;}
+        var d=daily(a.dataset.daily,now);
+        if(d.status==='solved')done++;
+        state.textContent=d.status==='solved'?(d.score||'Gelöst'+(d.attempts?' · '+d.attempts:'')):d.status==='failed'?'Beendet':'Offen'+(/^[1-9]/.test(d.attempts)?' · '+d.attempts:'');
+        state.className='daily-state '+d.status;
+        streak.hidden=!(d.streak>0);
+        streak.textContent='🔥 '+d.streak;
+        streak.setAttribute('aria-label','Serie: '+d.streak);
+      });
+      count.textContent=done+' / '+tiles.length+' gelöst';
+      var all4=done===tiles.length;
+      bar.classList.toggle('komplett',all4);
+      document.getElementById('dailiesDone').hidden=!all4;
     }
+    var shownDay='';
+    function tick(){
+      if(document.hidden)return;
+      var now=new Date(),s=Math.max(0,Math.ceil((new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now)/1000));
+      reset.textContent=two(Math.floor(s/3600))+':'+two(Math.floor(s/60)%60)+':'+two(s%60);
+      if(shownDay!==dayKey(now)){shownDay=dayKey(now);paintDailies();}
+    }
+    setInterval(tick,1000);
+    function paint(){paintResume();paintDailies();tick();}
     paint();
     window.addEventListener('pageshow',paint);
     window.addEventListener('storage',paint);
