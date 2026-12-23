@@ -1,8 +1,8 @@
 // Alles Unbewegte am Tisch. Jede Funktion malt einmal je Auflösung in ein Offscreen-Bild,
 // deshalb darf hier auch teurer Weichzeichner vorkommen. `s` ist Bildpunkte je Einheit.
-import { ARCH, ARCS, BUMPERS, H, LANE, MID, POSTS, RAIL, RAMP, SLINGS, W, WALLS } from './table.js';
+import { ARCH, ARCS, BUMPERS, CORE, H, LANE, MID, POSTS, RAIL, RAMP, RUBBERS, SATELLITES, SLINGS, W, WALLS } from './table.js';
 import { INSERTS, PLANET } from './inserts.js';
-import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, WHITE, rgba, seeded, trace } from './palette.js';
+import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, WHITE, heat, rgba, seeded, trace } from './palette.js';
 
 /** Innenraum: linke Wand, großer Bogen, rechte Wand der Abschussbahn */
 function field(g) {
@@ -24,6 +24,12 @@ function eachWall(each) {
 export function arrow({ x, y, a, r }) {
   const c = Math.cos(a), s = Math.sin(a), k = r / 9;
   return [[13, 0], [-7, -9], [-3, 0], [-7, 9]].map(([u, v]) => [x + (u * c - v * s) * k, y + (u * s + v * c) * k]);
+}
+
+export function letter(g, text, x, y, color) {
+  g.fillStyle = color; g.font = `800 17px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, x, y + 1);
+  g.textBaseline = 'alphabetic';
 }
 
 function screw(g, x, y, r, turn = 0.6) {
@@ -61,6 +67,7 @@ export function paintFloor(g, s) {
   radar(g);
   planet(g);
   lanes(g);
+  well(g);
   sockets(g);
   shadows(g, s);
   g.restore();
@@ -125,7 +132,7 @@ function circuits(g, random) {
     pad(...pts[0], color); pad(...pts.at(-1), color);
   }
   // Kleine Chips mit Beinchen
-  for (const [x, y, w, h] of [[214, 700, 30, 18], [268, 700, 18, 18], [350, 392, 26, 16], [168, 392, 20, 16]]) {
+  for (const [x, y, w, h] of [[214, 700, 30, 18], [268, 700, 18, 18]]) {
     g.strokeStyle = 'rgba(140,190,255,.26)'; g.lineWidth = 1;
     g.beginPath(); for (let i = 3; i < w; i += 5) { g.moveTo(x + i, y - 4); g.lineTo(x + i, y); g.moveTo(x + i, y + h); g.lineTo(x + i, y + h + 4); } g.stroke();
     g.fillStyle = 'rgba(9,13,26,.9)'; g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
@@ -173,7 +180,6 @@ function lanes(g) {
   const lane = (pts, color) => { for (const [w, a] of [[24, 0.07], [16, 0.07]]) { g.strokeStyle = rgba(color, a); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(...pts[0]); g.quadraticCurveTo(...pts[1], ...pts[2]); g.stroke(); } };
   lane([[142, 512], [48, 390], [41, 280]], CYAN);
   lane([[356, 540], [380, 478], [394, 440]], CYAN);
-  lane([[262, 444], [262, 410], [262, 366]], MAGENTA);
   g.lineCap = 'butt';
   g.fillStyle = 'rgba(255,255,255,.035)';
   g.fillRect(LANE.left, 270, LANE.right - LANE.left, H);
@@ -184,6 +190,17 @@ function lanes(g) {
     g.fillStyle = 'rgba(255,180,60,.07)'; g.beginPath(); trace(g, [[X(54), 510], [X(92), 518], [X(92), 602], [X(54), 610]], true); g.fill();
     g.strokeStyle = rgba(AMBER, 0.32); g.lineWidth = 1.2; g.beginPath(); trace(g, [[X(74), 514], [X(92), 518], [X(92), 602], [X(74), 606]]); g.stroke();
   }
+}
+
+/** Schacht des Obsidian-Cores: Trichter mit Stufen, außen eine gefräste Fassung */
+function well(g) {
+  const { x, y, r } = CORE;
+  haze(g, x, y, 74, '#ff5a3c', 0.2);
+  g.fillStyle = '#0b1020'; g.beginPath(); g.arc(x, y, r + 7, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(200,220,255,.35)'; g.lineWidth = 1; g.stroke();
+  for (let i = 0; i < 24; i++) { const a = i * TAU / 24; g.strokeStyle = `rgba(255,150,90,${i % 3 ? 0.25 : 0.7})`; g.beginPath(); g.moveTo(x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2)); g.lineTo(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6)); g.stroke(); }
+  for (let k = 0; k < 6; k++) { const v = 26 - k * 4; g.fillStyle = `rgb(${v + 12},${v >> 1},${v})`; g.beginPath(); g.arc(x, y + k * 0.5, r - k * 2.4, 0, TAU); g.fill(); }
+  g.fillStyle = '#020206'; g.beginPath(); g.arc(x, y + 2, r - 13, 0, TAU); g.fill();
 }
 
 /** Unbeleuchtete Inserts: farbiges Glas in einer gefrästen Fassung */
@@ -198,6 +215,7 @@ function sockets(g) {
     f.addColorStop(0, rgba(l.color, 0.34)); f.addColorStop(1, rgba(l.color, 0.1));
     g.fillStyle = f; g.fill();
     g.strokeStyle = rgba(l.color, 0.6); g.lineWidth = 1.1; g.stroke();
+    if (l.letter) letter(g, l.letter, l.x, l.y, rgba(WHITE, 0.55));
   }
 }
 
@@ -214,11 +232,14 @@ function shadows(g, s) {
   eachWall((path, r) => cast(8, 9, 0.8, () => { g.lineWidth = r * 2 + 3; g.beginPath(); path(g); g.stroke(); }));
   for (const sl of SLINGS) cast(9, 12, 0.7, () => { g.beginPath(); trace(g, [sl.a, sl.b, sl.c], true); g.fill(); });
   for (const b of BUMPERS) { cast(17, 17, 0.85, () => { g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill(); }); cast(4, 6, 0.8, () => { g.beginPath(); g.arc(b.x, b.y, b.r + 1, 0, TAU); g.fill(); }); }
+  for (const c of [...SATELLITES, ...RUBBERS]) cast(11, 9, 0.8, () => { g.beginPath(); g.arc(c.x, c.y, c.r + 1, 0, TAU); g.fill(); });
   cast(24, 10, 0.75, () => { g.lineWidth = 5; for (const d of [-10, 10]) { g.beginPath(); trace(g, offset(d)); g.stroke(); } g.globalAlpha = 0.35; g.lineWidth = 20; g.beginPath(); trace(g, RAIL.pts); g.stroke(); });
 }
 
 // ---------- Wände, Rahmen und Blenden ----------
-export function paintWalls(g, s) {
+/** Mit `hot` entstehen dieselben Wände in den Farben des Overdrive. */
+export function paintWalls(g, s, hot) {
+  const tone = (c) => (hot ? heat(c) : c);
   g.lineCap = g.lineJoin = 'round';
   g.save();
   g.translate(0, -LIFT);
@@ -248,13 +269,14 @@ export function paintWalls(g, s) {
     }
   });
   for (const o of SLINGS) {
-    glass([o.a, o.b, o.c], MAGENTA);
+    glass([o.a, o.b, o.c], tone(MAGENTA));
     // Innerer Glasrand
     const cx = (o.a[0] + o.b[0] + o.c[0]) / 3, cy = (o.a[1] + o.b[1] + o.c[1]) / 3 - LIFT;
-    g.strokeStyle = rgba(MAGENTA, 0.45); g.lineWidth = 1; g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - LIFT - cy) * 0.66]), true); g.stroke();
+    g.strokeStyle = rgba(tone(MAGENTA), 0.45); g.lineWidth = 1; g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - LIFT - cy) * 0.66]), true); g.stroke();
   }
-  glass(RAMP.wall.pts, CYAN);
-  eachWall((path, r, color) => {
+  glass(RAMP.wall.pts, tone(CYAN));
+  eachWall((path, r, cold) => {
+    const color = tone(cold);
     g.save();
     g.translate(0, -LIFT);
     g.strokeStyle = rgba(color, 0.22); g.lineWidth = r * 2 + 2; g.beginPath(); path(g); g.stroke();
@@ -265,16 +287,16 @@ export function paintWalls(g, s) {
     g.restore();
   });
   // Pfosten auf den vorhandenen Ecken
-  for (const o of SLINGS) for (const [x, y] of [o.a, o.b, o.c]) post(g, x, y, 5.6, MAGENTA, s);
-  for (const x of [54, 2 * MID - 54]) post(g, x, 690, 5, CYAN, s);
+  for (const o of SLINGS) for (const [x, y] of [o.a, o.b, o.c]) post(g, x, y, 5.6, tone(MAGENTA), s);
+  for (const x of [54, 2 * MID - 54]) post(g, x, 690, 5, tone(CYAN), s);
   for (const p of POSTS) { screw(g, p.x, p.y0 - LIFT, 3.2, p.x); screw(g, p.x, p.y1 - LIFT, 3.2, p.x + 1); }
-  for (const p of [RAMP.wall.pts[0], RAMP.wall.pts.at(-1)]) post(g, ...p, 5, CYAN, s);
-  post(g, 70, 382, 4.6, CYAN, s);
-  aprons(g, s);
+  for (const p of [RAMP.wall.pts[0], RAMP.wall.pts.at(-1)]) post(g, ...p, 5, tone(CYAN), s);
+  post(g, 70, 382, 4.6, tone(CYAN), s);
+  aprons(g, s, tone(CYAN));
 }
 
 /** Blenden unten, unter denen die verlorene Kugel verschwindet: gebürstetes Metall mit Rillen */
-function aprons(g, s) {
+function aprons(g, s, edgeColor) {
   const random = seeded(99);
   for (const m of [1, -1]) {
     const X = (x) => (m > 0 ? x : 2 * MID - x), edge = [[20, 884], [66, 884], [150, 914], [204, 962]], pts = [...edge, [20, 962]].map(([x, y]) => [X(x), y]);
@@ -294,8 +316,8 @@ function aprons(g, s) {
     g.beginPath(); g.roundRect(m > 0 ? 34 : X(136), 917, 102, 30, 6); g.fillStyle = 'rgba(5,8,16,.72)'; g.fill(); g.strokeStyle = 'rgba(170,205,255,.28)'; g.stroke();
     g.restore();
     g.save();
-    g.shadowColor = CYAN; g.shadowBlur = 9 * s;
-    g.strokeStyle = CYAN; g.lineWidth = 1.7; g.beginPath(); trace(g, pts.slice(0, 4)); g.stroke();
+    g.shadowColor = edgeColor; g.shadowBlur = 9 * s;
+    g.strokeStyle = edgeColor; g.lineWidth = 1.7; g.beginPath(); trace(g, pts.slice(0, 4)); g.stroke();
     g.shadowBlur = 5 * s;
     g.fillStyle = WHITE; g.font = `800 20px ${DISPLAY}`; g.textAlign = 'center';
     g.fillText(m > 0 ? 'OBSIDIAN' : 'CADET', X(85), 939.5);

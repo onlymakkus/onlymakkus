@@ -71,14 +71,21 @@ export function createSound() {
     // Magnetspule: kurzer Schlag, Metallklick, dumpfer Körper
     flip: () => { hiss(2400, { vol: 0.42, length: 0.022, q: 0.8 }); tone(165, { type: 'square', vol: 0.13, length: 0.05, to: 62 }); hiss(5200, { vol: 0.12, length: 0.012, at: 0.028 }); },
     unflip: () => { hiss(1300, { vol: 0.13, length: 0.024 }); tone(95, { vol: 0.09, length: 0.04, to: 60 }); },
-    bumper: ({ combo = 1 } = {}) => { const s = Math.min(9, combo); bell(note(s + 5), 0.2, 0.4); tone(1500, { type: 'sawtooth', vol: 0.07, length: 0.09, to: 190 }); tone(130, { vol: 0.32, length: 0.09, to: 48 }); },
+    bumper: ({ combo = 1 } = {}) => { const s = Math.min(9, combo); bell(note(s + 5), 0.2, 0.4); tone(1500, { type: 'sawtooth', vol: 0.07, length: 0.09, to: 190 }); tone(300 + s * 26, { vol: 0.42, length: 0.1, to: 58 }); hiss(1900, { vol: 0.16, length: 0.014 }); },
+    satellite: () => { tone(740, { type: 'triangle', vol: 0.17, length: 0.09, to: 260 }); hiss(2600, { vol: 0.12, length: 0.012 }); },
+    rubber: () => tone(230, { vol: 0.2, length: 0.07, to: 120 }),
     sling: () => { hiss(1700, { vol: 0.3, length: 0.03 }); tone(520, { type: 'triangle', vol: 0.15, length: 0.09, to: 170 }); },
     target: ({ step = 1 } = {}) => { hiss(3400, { vol: 0.2, length: 0.02 }); [0, 1, 2].forEach((i) => tone(note(step + 3 + i * 2), { type: 'triangle', vol: 0.15, length: 0.2, at: i * 0.055, wet: 0.35 })); },
-    bank: () => { for (let i = 0; i < 6; i++) tone(note(5 + i), { type: 'square', vol: 0.06, length: 0.14, at: i * 0.05, wet: 0.4 }); tone(70, { vol: 0.35, length: 0.3, to: 34 }); },
+    bank: () => { for (let i = 0; i < 6; i++) tone(note(5 + i), { type: 'square', vol: 0.06, length: 0.14, at: i * 0.05, wet: 0.4 }); [440, 554, 659, 880].forEach((f) => tone(f, { type: 'triangle', vol: 0.09, length: 0.8, at: 0.3, wet: 0.5, attack: 0.01 })); tone(70, { vol: 0.35, length: 0.3, to: 34 }); },
+    // Aufladender Magnet, genau so lang wie die Kugel im Core hängt
+    core: () => { tone(70, { type: 'sawtooth', vol: 0.13, length: 0.7, to: 520, attack: 0.5 }); tone(140, { vol: 0.16, length: 0.7, to: 1040, attack: 0.6, wet: 0.4 }); for (let i = 0; i < 11; i++) tone(180 + i * 45, { type: 'square', vol: 0.02 + i * 0.004, length: 0.03, at: 0.7 * (1 - (1 - i / 11) ** 1.6) }); },
+    eject: () => { tone(420, { vol: 0.5, length: 0.2, to: 44 }); hiss(900, { vol: 0.34, length: 0.12, to: 5000 }); bell(note(12), 0.14, 0.5, 0.5, 0.03); },
+    overdrive: () => { [0, 0.16, 0.32].forEach((at) => tone(290, { type: 'sawtooth', vol: 0.1, length: 0.15, to: 620, at })); [220, 277, 330, 440].forEach((f) => tone(f, { type: 'sawtooth', vol: 0.055, length: 0.9, at: 0.5, wet: 0.5, attack: 0.02 })); },
     raise: () => { hiss(900, { vol: 0.24, length: 0.05 }); tone(110, { type: 'square', vol: 0.08, length: 0.06 }); },
     roll: ({ i = 0 } = {}) => bell(note(8 + i), 0.12, 0.35),
-    power: () => [5, 7, 10, 12].forEach((s, i) => bell(note(s), 0.13, 0.4, 0.5, i * 0.07)),
-    spin: () => hiss(3000 + Math.random() * 600, { vol: 0.1, length: 0.014, q: 3 }),
+    multiplier: ({ n = 2 } = {}) => [0, 4, 7, 12].forEach((s, i) => bell(330 * 2 ** ((s + n) / 12), 0.13, 0.45, 0.5, i * 0.07)),
+    // Ratsche: Klick und kurzer Holzton, je schneller, desto höher
+    spin: (v = 10) => { hiss(2500 + v * 60, { vol: 0.16, length: 0.012, q: 2 }); tone(210 + v * 11, { type: 'square', vol: 0.05, length: 0.018 }); },
     lane: ({ kind } = {}) => (kind === 'out' ? tone(330, { type: 'triangle', vol: 0.2, length: 0.4, to: 110, wet: 0.4 }) : tone(note(9), { vol: 0.11, length: 0.12 })),
     rail: () => { hiss(600, { vol: 0.13, length: 0.7, to: 3800, q: 2 }); tone(180, { type: 'triangle', vol: 0.09, length: 0.6, to: 720, wet: 0.3 }); },
     loop: ({ jackpot } = {}) => { hiss(500, { vol: 0.2, length: 0.6, to: 5200, q: 1.5 }); (jackpot ? [5, 8, 10, 13, 15, 18] : [5, 7, 10]).forEach((s, i) => tone(note(s), { type: 'sawtooth', vol: 0.07, length: 0.3, at: i * 0.07, wet: 0.6 })); },
@@ -101,7 +108,7 @@ export function createSound() {
     over: () => [10, 7, 5, 3, 0].forEach((s, i) => { tone(note(s, 165), { type: 'triangle', vol: 0.16, length: 0.5, at: i * 0.17, wet: 0.5 }); }),
   };
   /** Mindestabstand gleicher Töne, damit drei Kugeln kein Dauerrauschen ergeben */
-  const GAP = { wall: 0.04, tap: 0.05, spin: 0.03, sling: 0.03, bumper: 0.03 };
+  const GAP = { wall: 0.04, tap: 0.05, spin: 0.03, sling: 0.03, bumper: 0.03, rubber: 0.05, satellite: 0.03 };
 
   return {
     get muted() { return muted; },

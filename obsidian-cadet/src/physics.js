@@ -2,12 +2,12 @@
 // Gerechnet wird in festen Schritten von 1/600 s, bei 60 Bildern also 10 Schritte je Bild.
 // Mit VMAX legt die Kugel je Schritt höchstens 4 Einheiten zurück. Das ist weniger als ihr
 // Radius, deshalb kann ihr Mittelpunkt nie auf die andere Seite einer Wand springen.
-import { ARCS, BALL, BUMPERS, FLIPPER, GATES, LANE, MID, POSTS, RAIL, RAMP, SLINGS, TARGETS, WALLS } from './table.js';
+import { ARCS, BALL, BUMPERS, CORE, FLIPPER, GATES, LANE, MID, POSTS, RAIL, RAMP, RUBBERS, SATELLITES, SLINGS, TARGETS, WALLS } from './table.js';
 
 export const STEP = 1 / 600;
 export const VMAX = 2400;
 const GRAVITY = 900, FRICTION = 0.03, QUIET = 34;
-const BUMP = 640, SLING = 560;
+const BUMP = 690, SATELLITE = 430, SLING = 600;
 
 const segment = (ax, ay, bx, by, r, e, extra) => ({ ax, ay, bx, by, dx: bx - ax, dy: by - ay, len2: (bx - ax) ** 2 + (by - ay) ** 2, r, e, ...extra });
 const chain = ({ pts, r }, e) => pts.slice(1).map((p, i) => segment(...pts[i], ...p, r, e));
@@ -70,6 +70,7 @@ export class Physics {
     for (const f of this.flippers) f.step();
     for (const b of this.balls) {
       b.px = b.x; b.py = b.y;
+      if (b.held) continue; // liegt im Core, das Spiel lässt sie wieder los
       if (b.rail) this.ride(b); else this.move(b);
     }
     for (let i = 0; i < this.balls.length; i++) for (let j = i + 1; j < this.balls.length; j++) this.pair(this.balls[i], this.balls[j]);
@@ -105,6 +106,15 @@ export class Physics {
       this.bounce(b, 0.5);
       this.kick(b, BUMP, 'bumper', i);
     });
+    SATELLITES.forEach((c, i) => {
+      if (!this.touchPoint(b, c.x, c.y, c.r)) return;
+      this.bounce(b, 0.6);
+      this.kick(b, SATELLITE, 'satellite', i);
+    });
+    RUBBERS.forEach((c, i) => {
+      if (this.touchPoint(b, c.x, c.y, c.r) && this.bounce(b, 0.85) > 60) this.hit('rubber', b, i);
+    });
+    this.core(b);
     for (const g of GATES) this.gate(b, g);
     for (const f of this.flippers) this.flipper(b, f);
     this.ramp(b);
@@ -163,6 +173,20 @@ export class Physics {
     this.hit(kind, b, index);
   }
 
+  /** Magnet: zieht leicht an. Trifft die Kugel die Mitte, bleibt sie hängen, bis das Spiel sie auswirft. */
+  core(b) {
+    const dx = CORE.x - b.x, dy = CORE.y - b.y, d = Math.hypot(dx, dy);
+    if (d > CORE.pull || b.free > 0 || this.balls.some((o) => o.held)) return;
+    if (d < CORE.hold) {
+      b.held = true;
+      b.x = CORE.x; b.y = CORE.y; b.vx = b.vy = 0;
+      this.hit('core', b);
+      return;
+    }
+    b.vx += dx / d * 2600 * STEP;
+    b.vy += dy / d * 2600 * STEP;
+  }
+
   gate(b, g) {
     const ex = g.bx - g.ax, ey = g.by - g.ay, t = ((b.x - g.ax) * ex + (b.y - g.ay) * ey) / (ex * ex + ey * ey);
     if (t < 0 || t > 1) return;
@@ -214,7 +238,7 @@ export class Physics {
   }
 
   pair(a, b) {
-    if (!a.rail !== !b.rail) return; // Schiene und Spielfeld liegen übereinander
+    if (a.held || b.held || !a.rail !== !b.rail) return; // Schiene und Spielfeld liegen übereinander
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     if (d >= 2 * BALL || d === 0) return;
     const nx = dx / d, ny = dy / d;

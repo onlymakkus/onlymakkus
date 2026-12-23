@@ -3,13 +3,13 @@ import '@fontsource/work-sans/latin-400';
 import '@fontsource/work-sans/latin-500';
 import '@fontsource/work-sans/latin-600';
 import './style.css';
-import { Game } from './game.js';
+import { Game, OVERDRIVE } from './game.js';
 import { Renderer } from './renderer.js';
-import { AMBER, CYAN, MAGENTA, WHITE } from './palette.js';
+import { AMBER, BUMPER_COLORS, CYAN, MAGENTA, RED, WHITE } from './palette.js';
 import { Dmd } from './dmd.js';
 import { createSound } from './audio.js';
 import { createInput } from './input.js';
-import { BUMPERS, H, W } from './table.js';
+import { BUMPERS, CORE, H, RUBBERS, SATELLITES, W } from './table.js';
 import { RANKS } from './missions.js';
 import * as scores from './scores.js';
 
@@ -29,23 +29,41 @@ const on = {
   wall: (d) => { sound.play('wall', d); if (d.v > 700) fx.burst(d.x, d.y, CYAN, 4, 170, 0.3); },
   tap: (d) => { sound.play('tap', d); if (d.v > 900) fx.burst(d.x, d.y + 8, MAGENTA, 7, 240, 0.35); },
   bumper: (d) => {
-    const c = [MAGENTA, AMBER, CYAN][game.power], b = BUMPERS[d.i];
+    const c = BUMPER_COLORS[d.i], b = BUMPERS[d.i];
     sound.play('bumper', d);
     renderer.pop[d.i] = 1;
     fx.burst(d.x, d.y, c, 16, 400);
     fx.burst(d.x, d.y, WHITE, 5, 260, 0.3);
     fx.ring(b.x, b.y - 8, c, b.r, b.r + 34);
     fx.flash(b.x, b.y, c, 'big');
-    if (d.combo >= 3) renderer.jolt(Math.min(8, 1.5 + d.combo * 0.8));
+    renderer.jolt(Math.min(7, 1.5 + d.combo * 0.7));
     if (d.combo >= 5 && d.combo % 5 === 0) dmd.say(`Kombo ×${d.combo}`, { strong: true, time: 1, scene: 'burst' });
   },
   sling: (d) => { sound.play('sling'); renderer.slap[d.i] = 1; fx.burst(d.x, d.y, MAGENTA, 9, 290, 0.4); fx.flash(d.x, d.y, MAGENTA, 'mid'); },
   target: (d) => { sound.play('target', d); renderer.hitGlow[d.n] = 1; fx.burst(d.x, d.y, AMBER, 13, 300); fx.flash(d.x, d.y, AMBER, 'mid', 0.4); fx.ring(d.t.x, d.t.y, AMBER, 6, 34); },
-  bank: () => { sound.play('bank'); renderer.jolt(6); for (const y of [528, 560, 592]) fx.burst(58, y, AMBER, 14, 380, 0.7); dmd.say('Zerstört!', { strong: true, scene: 'burst' }); },
+  bank: (side) => { sound.play('bank'); renderer.jolt(6); for (const y of [528, 560, 592]) fx.burst(side ? 438 : 60, y, AMBER, 14, 380, 0.7); if (game.multi) dmd.say('Bank abgeräumt!'); },
   raise: () => sound.play('raise'),
-  roll: (d) => { sound.play('roll', d); fx.flash(222 + 48 * d.i, 110, CYAN, 'small'); },
-  power: (n) => { sound.play('power'); dmd.say(`Bumper-Stufe ${n + 1}`, { strong: true }); for (const b of BUMPERS) fx.ring(b.x, b.y - 8, [MAGENTA, AMBER, CYAN][n], 10, 74, 0.7); },
-  spin: () => sound.play('spin'),
+  satellite: (d) => { const c = SATELLITES[d.i]; sound.play('satellite'); renderer.zap[d.i] = 1; fx.burst(d.x, d.y, MAGENTA, 9, 300, 0.4); fx.ring(c.x, c.y - 8, MAGENTA, c.r, 36); },
+  rubber: (d) => { sound.play('rubber'); renderer.squash[d.i] = 1; fx.burst(d.x, d.y, WHITE, 3, 160, 0.25); },
+  core: (d) => { sound.play('core'); fx.ring(d.x, d.y, RED, 90, 20, 0.6); dmd.say('Gravity Lock', { strong: !game.multi, time: 0.9 }); },
+  eject: (d) => {
+    sound.play('eject');
+    renderer.jolt(7);
+    fx.ring(CORE.x, CORE.y, d.jackpot ? AMBER : RED, 20, 120, 0.5);
+    fx.flash(CORE.x, CORE.y, AMBER, 'big', 0.4);
+    fx.burst(CORE.x, CORE.y, AMBER, 24, 480, 0.6);
+    dmd.say(d.jackpot ? 'Core-Jackpot!' : `Core ${game.cores}/3`, { strong: true, time: 1.2 });
+  },
+  overdrive: (yes) => {
+    if (!yes) { dmd.say('Overdrive vorbei'); return; }
+    sound.play('overdrive');
+    renderer.blaze(RED, 0.5); renderer.jolt(6); renderer.announce('OVERDRIVE!', RED);
+    dmd.say('Overdrive', { strong: !game.multi, time: 1.2, scene: 'burst' });
+    live('Overdrive, alles zählt doppelt');
+  },
+  roll: (d) => { sound.play('roll', d); fx.flash(222 + 48 * d.i, 110, CYAN, 'mid'); },
+  multiplier: (d) => { sound.play('multiplier', d); fx.text(270, 170, d.full ? 'x5 MAX!' : `x${d.n}!`, true); for (const x of [222, 270, 318]) fx.burst(x, 110, CYAN, 9, 280, 0.6); renderer.celebrate(0.4); dmd.say(`Punkte ×${d.n}`, { time: 1.2 }); live(`Punkte mal ${d.n}`); },
+  spin: (v) => { sound.play('spin', v); if (v > 14) fx.burst(41, 330, CYAN, 1, 200, 0.25); },
   lane: (d) => sound.play('lane', d),
   rail: (what) => { if (what === 'enter') sound.play('rail'); },
   loop: (d) => {
@@ -69,12 +87,12 @@ const on = {
     if (d.extra) dmd.say('Extrakugel!', { time: 2 });
     live(d.up ? `Neuer Rang: ${d.rank}` : 'Auftrag erfüllt');
   },
-  multiball: () => { sound.play('multiball'); renderer.blaze(MAGENTA, 0.8); renderer.celebrate(1.3); renderer.jolt(9); fx.ring(249, 480, MAGENTA, 20, 420, 0.9); dmd.say('Multiball', { strong: true, time: 2.2, scene: 'balls' }); live('Multiball'); },
+  multiball: () => { sound.play('multiball'); renderer.blaze(MAGENTA, 0.8); renderer.celebrate(1.3); renderer.jolt(9); fx.ring(249, 480, MAGENTA, 20, 420, 0.9); renderer.announce('MULTIBALL!', MAGENTA, 1.7); dmd.say('Multiball', { strong: true, time: 1.4, scene: 'balls' }); live('Multiball'); },
   multiEnd: () => dmd.say('Multiball vorbei'),
   nudge: () => { sound.play('nudge'); renderer.jolt(6); },
   warn: () => { sound.play('warn'); dmd.say('Achtung, Tilt!', { strong: true, time: 1.2, blink: true }); },
   tilt: () => { sound.play('tilt'); renderer.blaze(MAGENTA, 0.6); dmd.say('Tilt', { strong: true, time: 2.4, blink: true }); live('Tilt'); },
-  drain: (d) => { sound.play('drain', d); if (d.saved && !game.multi) dmd.say('Kugel gerettet!', { strong: true }); },
+  drain: (d) => { sound.play('drain', d); if (d.saved && !game.multi) { dmd.say('Kugel gerettet!', { strong: true }); renderer.announce('BALL SAVE', AMBER, 1.1); fx.flash(249, 916, AMBER, 'big', 0.5); } },
   serve: (n) => { if (n < 2) return; dmd.say(`Kugel ${n}`, { strong: true, time: 1, scene: 'lost', head: 'Kugel verloren' }); live(`Kugel verloren, jetzt Kugel ${n}`); },
   over: () => { sound.play('over'); dmd.say('Game Over', { strong: true, time: 1e9, scene: 'lost', head: 'Kugel verloren' }); finish(); },
 };
@@ -122,7 +140,7 @@ function finish() {
   $('endScore').textContent = dots(game.score);
   $('endInfo').textContent = best ? 'Neuer eigener Rekord!' : `Dein Rekord: ${dots(scores.record())}`;
   const { stats } = game;
-  $('endStats').replaceChildren(...[['Rang', RANKS[game.rank]], ['Aufträge', game.done], ['Bumper-Treffer', stats.bumper], ['Orbit und Rampe', stats.loop], ['Multibälle', stats.multi]].map(([k, v]) => {
+  $('endStats').replaceChildren(...[['Rang', RANKS[game.rank]], ['Aufträge', game.done], ['Bumper-Treffer', stats.bumper], ['Orbit und Rampe', stats.loop], ['Core-Treffer', stats.core], ['Multibälle', stats.multi]].map(([k, v]) => {
     const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k; dd.textContent = v;
     row.append(dt, dd);
@@ -176,26 +194,33 @@ $('nudge').addEventListener('click', () => $('nudge').blur());
 if (matchMedia('(pointer: coarse)').matches) body.classList.add('touch');
 
 // ---------- Anzeige neben dem Tisch ----------
-$('ranks').append(...RANKS.map((r, i) => { const li = document.createElement('li'), f = document.createElement('span'); f.textContent = `Punkte ×${i + 1}`; li.append(r, f); return li; }));
-$('lamps').append(...Array.from({ length: 6 }, () => document.createElement('i')));
+$('ranks').append(...RANKS.map((r, i) => { const li = document.createElement('li'), f = document.createElement('span'); f.textContent = i ? `Prämie ${dots(5000 * i)}` : ''; li.append(r, f); return li; }));
+$('lamps').append(...Array.from({ length: 9 }, () => document.createElement('i')));
+$('letters').append(...[...'OMX'].map((c) => Object.assign(document.createElement('i'), { textContent: c })));
 
 function hud() {
   const m = game.mission, waiting = !!game.waiting, touch = body.classList.contains('touch');
   dmd.state.score = dots(game.score);
-  dmd.state.idle = waiting ? (touch ? 'KNOPF HALTEN' : 'LEERTASTE HALTEN') : game.multi ? 'ORBIT/RAMPE = JACKPOT' : `${m.short.toUpperCase()} ${game.progress}/${m.goal}`;
+  dmd.state.idle = waiting ? (touch ? 'KNOPF HALTEN' : 'LEERTASTE HALTEN') : game.overdrive ? `OVERDRIVE ${Math.ceil(game.overdrive)}` : game.multi ? 'ORBIT/RAMPE = JACKPOT' : `${m.short.toUpperCase()} ${game.progress}/${m.goal}`;
   dmd.state.foot = [RANKS[game.rank].toUpperCase(), '', `KUGEL ${game.ball} ×${game.factor}`];
-  const key = `${game.done}|${game.progress}|${game.lit}|${game.multi}|${waiting}`;
+  const heat = Math.ceil(game.overdrive * 5); // Balken in 60 Schritten
+  const key = `${game.done}|${game.progress}|${game.lit}|${game.cores}|${game.roll}|${game.factor}|${heat}|${game.multi}|${waiting}`;
   if (key === seen) return; // DOM nur anfassen, wenn sich etwas geändert hat
   seen = key;
   $('mission').textContent = m.text;
   const many = m.goal > 10;
   $('pips').replaceChildren(...Array.from({ length: many ? 1 : m.goal }, (_, i) => { const p = document.createElement('i'); if (many) p.style.setProperty('--full', `${100 * game.progress / m.goal}%`); else p.className = i < game.progress ? 'on' : ''; return p; }));
   [...$('ranks').children].forEach((li, i) => { li.className = i === game.rank ? 'on now' : i < game.rank ? 'on' : ''; });
-  const lit = game.lit.filter(Boolean).length;
-  [...$('lamps').children].forEach((l, i) => l.classList.toggle('on', game.lit[i]));
-  $('lamps').setAttribute('aria-label', `${lit} von 6 Zielen leuchten`);
+  // Je drei Felder: linke Bank, Core, rechte Bank
+  const on = [...game.lit.slice(0, 3), ...[0, 1, 2].map((i) => i < game.cores), ...game.lit.slice(3)];
+  [...$('lamps').children].forEach((l, i) => l.classList.toggle('on', on[i]));
+  $('lamps').setAttribute('aria-label', `Linke Bank ${on.slice(0, 3).filter(Boolean).length} von 3, Core ${game.cores} von 3, rechte Bank ${on.slice(6).filter(Boolean).length} von 3`);
   body.classList.toggle('multi', game.multi);
-  $('multiText').textContent = game.multi ? 'Läuft! Alles zählt doppelt, Orbit und Rampe geben Jackpot.' : `${lit} von 6 Zielen leuchten. Bei allen starten drei Kugeln.`;
+  $('multiText').textContent = game.multi ? 'Läuft! Alles doppelt. Orbit, Rampe und Core geben Jackpot.' : 'Räum eine Bank ab oder triff den Core 3×.';
+  $('factor').textContent = `×${game.factor}`;
+  [...$('letters').children].forEach((l, i) => l.classList.toggle('on', game.roll[i]));
+  body.classList.toggle('hot', game.overdrive > 0);
+  $('heat').style.setProperty('--full', `${100 * game.overdrive / OVERDRIVE}%`);
   $('shoot').hidden = !waiting;
 }
 
