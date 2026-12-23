@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, BALLS } from '../src/game.js';
+import { Game, BALLS, HOLD } from '../src/game.js';
 import { STEP, VMAX } from '../src/physics.js';
-import { BALL, LANE, RAIL } from '../src/table.js';
+import { BALL, BUMPERS, CORE, LANE, RAIL, RUBBERS, SATELLITES } from '../src/table.js';
 import { RANKS, mission } from '../src/missions.js';
 import { play, rng } from './bot.js';
 
@@ -31,6 +31,21 @@ test('zufällige Kugeln mit Höchsttempo und wild schlagende Finger: nichts tunn
   }
 });
 
+test('beschossen aus allen Richtungen: Kugel endet nie in Bumper, Satellit oder Gummi-Post', () => {
+  for (const c of [...BUMPERS, ...SATELLITES, ...RUBBERS]) for (let k = 0; k < 72; k++) {
+    const { game } = log(k), a = k * Math.PI / 36;
+    game.balls.length = 0;
+    const b = game.physics.add({ x: c.x + Math.cos(a) * (c.r + 24), y: c.y + Math.sin(a) * (c.r + 24), vx: -VMAX * Math.cos(a), vy: -VMAX * Math.sin(a), age: 0, still: 0, free: 9 });
+    let side = 1;
+    for (let i = 0; i < 40; i++) {
+      game.physics.step();
+      assert.ok(Math.hypot(b.x - c.x, b.y - c.y) > c.r + BALL - 6, 'Kugel im Hindernis');
+      if (i < 12) side = Math.min(side, (b.x - c.x) * Math.cos(a) + (b.y - c.y) * Math.sin(a));
+    }
+    assert.ok(side > 0, 'durch das Hindernis geflogen');
+  }
+});
+
 test('der schlagende Finger verliert keine Kugel, egal wann sie auftrifft', () => {
   for (const side of [-1, 1]) for (let k = 0; k < 150; k++) {
     const { game } = log();
@@ -46,19 +61,20 @@ test('der schlagende Finger verliert keine Kugel, egal wann sie auftrifft', () =
   }
 });
 
-test('mit gutem Timing sind Orbit, Rampe, alle Ziele und alle Bumper erreichbar', () => {
+test('mit gutem Timing sind Orbit, Rampe, Core, alle Ziele und alle Bumper erreichbar', () => {
   const got = new Set();
   for (const side of [-1, 1]) for (let d = 0.8; d < 1.06; d += 0.003) {
     const game = new Game((type, data) => {
       if (type === 'loop') got.add(data.kind);
       if (type === 'target') got.add(`ziel${data.n}`);
-      if (type === 'bumper') got.add(`bumper${data.i}`);
+      if (type === 'bumper' || type === 'satellite') got.add(`${type}${data.i}`);
+      if (type === 'core') got.add('core');
     }, rng(3));
     game.balls.length = 0;
     game.physics.add({ x: side < 0 ? 77 : 421, y: 700, age: 0, still: 0 });
     for (let t = 0; t < d + 1.6; t += STEP) { game.flip(side, t >= d && t < d + 0.2); game.step(); }
   }
-  for (const what of ['orbit', 'ramp', 'ziel0', 'ziel1', 'ziel2', 'ziel3', 'ziel4', 'ziel5', 'bumper0', 'bumper1', 'bumper2']) assert.ok(got.has(what), `${what} nie getroffen`);
+  for (const what of ['orbit', 'ramp', 'ziel0', 'ziel1', 'ziel2', 'ziel3', 'ziel4', 'ziel5', 'bumper0', 'bumper1', 'bumper2', 'satellite0', 'satellite1', 'core']) assert.ok(got.has(what), `${what} nie getroffen`);
 });
 
 test('Plunger: zu schwach rollt zurück, voll gezogen kommt die Kugel ins Spiel', () => {
@@ -95,12 +111,13 @@ test('Aufträge führen vom Cadet zum Admiral, danach geht es weiter', () => {
   assert.equal(RANKS[game.rank], 'Ensign');
   for (const t of game.physics.targets.slice(0, 3)) game.on_target(ball, t);
   assert.equal(RANKS[game.rank], 'Lieutenant');
+  assert.ok(game.multi, 'eine geräumte Bank startet Multiball');
   run(game, 1.6);
-  assert.ok(game.physics.targets.every((t) => !t.down), 'Bank klappt wieder hoch');
+  assert.ok(game.physics.targets.every((t) => !t.down) && !game.lit.includes(true), 'Bank fährt wieder hoch');
   game.loop(ball, 'orbit'); game.loop(ball, 'ramp');
   assert.equal(RANKS[game.rank], 'Captain');
+  game.multi = false;
   for (const t of game.physics.targets.slice(3)) game.on_target(ball, t);
-  assert.ok(game.multi);
   assert.equal(RANKS[game.rank], 'Admiral');
   assert.ok(game.extra);
   assert.deepEqual(seen.mission.map((m) => m.rank), RANKS.slice(1));
@@ -111,17 +128,85 @@ test('Multiball bringt drei Kugeln ins Spiel und endet bei der letzten', () => {
   const { game } = log();
   game.launch(game.balls[0], 1);
   run(game, 0.8);
-  game.startMulti();
+  game.startMulti(3);
   let most = 0;
   for (let i = 0; i < 6 / STEP; i++) { game.step(); most = Math.max(most, game.balls.filter((b) => b.x < LANE.left).length); }
   assert.ok(most >= 2);
   assert.equal(game.balls.length + game.queue, 3);
   game.saver = 0;
   game.balls.splice(0, 2);
-  game.balls[0].y = 990;
+  Object.assign(game.balls[0], { x: 249, y: 990, rail: null, held: false });
   game.queue = 1;
   run(game, STEP);
-  assert.ok(!game.multi && game.lit.every((l) => !l));
+  assert.ok(!game.multi);
+});
+
+test('Core hält die Kugel 0,7 s, wirft sie nach oben oder seitlich aus, der dritte Treffer startet Multiball', () => {
+  const { game, seen } = log();
+  for (let n = 1; n <= 3; n++) {
+    game.balls.length = 0;
+    const b = game.physics.add({ x: CORE.x + 30, y: CORE.y + 4, vx: -200, vy: 0, age: 0, still: 0 });
+    for (let i = 0; i < 300 && !b.held; i++) game.step();
+    assert.ok(b.held, 'Magnet fängt die Kugel');
+    run(game, HOLD - 0.05);
+    assert.ok(b.held);
+    const before = game.score;
+    run(game, 0.06);
+    assert.ok(!b.held && Math.hypot(b.vx, b.vy) > 700 && b.vy < 0);
+    assert.ok(game.score - before >= 500);
+    assert.equal(seen.eject.length, n);
+    assert.equal(game.multi, n === 3);
+  }
+});
+
+test('O, M und X erhöhen den Faktor bis ×5, ab ×3 gibt es Overdrive, eine neue Kugel beginnt bei ×1', () => {
+  const { game, seen } = log();
+  const spell = () => { for (const i of [0, 1, 2]) game.rollover(i); };
+  spell();
+  assert.equal(game.multiplier, 2);
+  assert.ok(!game.overdrive);
+  spell();
+  assert.equal(game.multiplier, 3);
+  assert.equal(game.factor, 6, 'Overdrive verdoppelt');
+  game.score = 0;
+  game.add(100);
+  assert.equal(game.score, 600);
+  run(game, 12.1);
+  assert.equal(game.factor, 3);
+  for (let i = 0; i < 4; i++) spell();
+  assert.equal(game.multiplier, 5);
+  assert.equal(seen.multiplier.length, 6);
+  game.balls[0].y = 990; game.balls[0].x = 249;
+  run(game, STEP);
+  assert.equal(game.multiplier, 1);
+  assert.equal(game.ball, 2);
+});
+
+test('viele Treffer in schneller Folge starten Overdrive, langsame nicht', () => {
+  const quick = log().game, slow = log().game;
+  for (let i = 0; i < 14; i++) { quick.on_bumper(quick.balls[0], 0); run(quick, 0.2); }
+  assert.ok(quick.overdrive > 0);
+  for (let i = 0; i < 20; i++) { slow.on_bumper(slow.balls[0], 0); run(slow, 1.5); }
+  assert.ok(!slow.overdrive);
+});
+
+test('Ball-Save rettet je Abschuss genau einmal', () => {
+  const { game, seen } = log(), lose = () => { game.balls[0].x = 249; game.balls[0].y = 990; };
+  game.launch(game.balls[0], 1);
+  run(game, 0.8);
+  assert.ok(game.saver > 6);
+  lose();
+  run(game, 3);
+  assert.equal(game.ball, 1);
+  assert.equal(seen.drain[0].saved, true);
+  lose();
+  run(game, STEP);
+  assert.equal(game.ball, 2);
+});
+
+test('schnelle Kugel lässt den Spinner länger drehen', () => {
+  const turns = [300, 1200].map((v) => { const { game, seen } = log(); game.balls.length = 0; game.physics.add({ x: 41, y: 345, vy: -v, age: 0, still: 0 }); run(game, 0.05); game.balls.length = 0; game.balls.push({ x: 100, y: 500, px: 0, py: 0, vx: 0, vy: 0, held: true, hold: 99, age: 0 }); run(game, 5); return seen.spin?.length || 0; });
+  assert.ok(turns[1] > turns[0] * 2, turns.join(' / '));
 });
 
 test('zu viel Rütteln: erst Warnung, dann Tilt, danach gehen die Finger wieder', () => {

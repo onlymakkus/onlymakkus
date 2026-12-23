@@ -39,17 +39,23 @@ export const BUMPERS = [
   { x: 262, y: 312, r: 28 },
 ];
 
+/** Kleine Bumper neben dem Core, sie stoßen schwächer ab */
+export const SATELLITES = [{ x: 158, y: 432, r: 13 }, { x: 333, y: 446, r: 13 }];
+
+/** Gummi-Posts: lenken Kugeln aus der Mitte auf die Finger und beleben die Seiten. Die Schussbahnen bleiben frei. */
+export const RUBBERS = [[205, 604], [293, 604], [108, 322], [434, 268]].map(([x, y]) => ({ x, y, r: 6.5 }));
+
+/** Obsidian-Core: zieht im Umkreis `pull` leicht an und fängt, was näher als `hold` kommt. */
+export const CORE = { x: 262, y: 404, r: 23, pull: 46, hold: 11 };
+
 /** Dreiecke über den Flipperfingern, die Seite von `a` nach `c` schleudert. */
 export const SLINGS = [
   { a: [96, 662], b: [96, 748], c: [148, 776], r: 4 },
   { a: [flip(96), 662], b: [flip(96), 748], c: [flip(148), 776], r: 4 },
 ];
 
-/** Links klappen die Ziele weg (Target-Bank), rechts bleiben sie stehen. */
-export const TARGETS = [
-  ...[528, 560, 592].map((y, i) => ({ side: 'drop', i, x: 56, y, half: 13, r: 3 })),
-  ...[528, 560, 592].map((y, i) => ({ side: 'stand', i, x: flip(56), y, half: 13, r: 3 })),
-];
+/** Zwei Target-Bänke, `side` ist 0 links und 1 rechts */
+export const TARGETS = [0, 1].flatMap((side) => [528, 560, 592].map((y, i) => ({ side, i, x: side ? flip(56) : 56, y, half: 13, r: 3 })));
 
 /**
  * Einwegtore. Wer aus der Laufrichtung kommt, fährt durch, von der anderen Seite ist zu.

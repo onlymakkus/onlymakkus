@@ -1,14 +1,14 @@
 // Zeichnet den Tisch auf genau eine Fläche. Alles Unbewegte und jeder Lichtschein ist
 // einmal je Auflösung vorgezeichnet und wird danach nur noch kopiert, nie skaliert.
 // 2.5D: Wände haben eine Höhe. Ihr Fuß steht am physikalischen Ort, die Oberkante liegt darüber.
-import { BALL, BUMPERS, FLIPPER, GATES, H, LANE, SLINGS, SPINNER, W } from './table.js';
+import { BALL, BUMPERS, CORE, FLIPPER, GATES, H, LANE, MID, RUBBERS, SATELLITES, SLINGS, SPINNER, W } from './table.js';
 import { Particles } from './particles.js';
 import { RANKS } from './missions.js';
 import { INSERTS, PLANET, level } from './inserts.js';
-import { arrow, paintFloor, paintGlass, paintRail, paintWalls } from './artwork.js';
-import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, WHITE, rgba, trace } from './palette.js';
+import { HOLD } from './game.js';
+import { arrow, letter, paintFloor, paintGlass, paintRail, paintWalls } from './artwork.js';
+import { AMBER, BUMPER_COLORS, CYAN, DISPLAY, LIFT, MAGENTA, RED, TAU, WHITE, rgba, trace } from './palette.js';
 
-const POWER = [MAGENTA, AMBER, CYAN]; // Farbe der Bumper je Stufe
 const FLASH = { small: 60, mid: 105, big: 190 };
 const POP = [1, 1.05, 1.1, 1.16, 1.22]; // Größenstufen beim Treffer, je Stufe ein eigenes Bild
 const RAIL_BOX = { x: 44, y: 108, w: 420, h: 570 };
@@ -27,6 +27,9 @@ export class Renderer {
     this.slap = [0, 0];
     this.flap = [0, 0];
     this.hitGlow = [0, 0, 0, 0, 0, 0]; // Ziele
+    this.zap = [0, 0]; // Satelliten
+    this.squash = RUBBERS.map(() => 0);
+    this.banner = null;
     this.party = 0; // alle Inserts an
     this.glowing = INSERTS.map(() => 0);
     this.bright = { color: WHITE, t: 0 };
@@ -41,7 +44,7 @@ export class Renderer {
     this.canvas.height = Math.round(H * this.s);
     this.sprites.clear();
     this.floor = this.bake(W, H, (g) => paintFloor(g, this.s));
-    this.walls = this.bake(W, H, (g) => { paintWalls(g, this.s); paintGlass(g); });
+    [this.walls, this.hotWalls] = [false, true].map((hot) => this.bake(W, H, (g) => { paintWalls(g, this.s, hot); paintGlass(g); }));
     // Die Schiene braucht nur ihren Ausschnitt, das spart in jedem Bild eine halbe Tischfläche.
     this.over = this.bake(RAIL_BOX.w, RAIL_BOX.h, (g) => { g.translate(-RAIL_BOX.x, -RAIL_BOX.y); paintRail(g, this.s); });
   }
@@ -91,14 +94,16 @@ export class Renderer {
   blaze(color, t = 0.5) { this.bright = { color, t, life: t }; }
   /** Alle Inserts leuchten kurz auf */
   celebrate(t = 0.9) { this.party = t; }
-  reset() { this.fx.clear(); this.party = 0; this.shake = 0; this.bright.t = 0; }
+  /** Großer Schriftzug quer über den Tisch */
+  announce(text, color = AMBER, life = 1.4) { this.banner = { text, color, t: 0, life }; }
+  reset() { this.fx.clear(); this.banner = null; this.party = 0; this.shake = 0; this.bright.t = 0; }
 
   // ---------- Ein Bild ----------
   draw(game, dt) {
     const { g, s, fx } = this;
     this.time += dt;
     fx.update(dt);
-    for (const list of [this.pop, this.slap, this.flap, this.hitGlow]) list.forEach((v, i) => { list[i] = Math.max(0, v - dt * 4.5); });
+    for (const list of [this.pop, this.slap, this.flap, this.hitGlow, this.zap, this.squash]) list.forEach((v, i) => { list[i] = Math.max(0, v - dt * 4.5); });
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
@@ -107,16 +112,21 @@ export class Renderer {
 
     // Sanft atmender Hintergrund, im Multiball schneller und in Magenta
     const breath = 0.5 + 0.5 * Math.sin(this.time * (game.multi ? 5 : 1.1));
-    this.light(game.multi ? MAGENTA : '#5a7dff', 230, 262, 250, 0.1 + 0.13 * breath);
-    this.light(game.multi ? AMBER : '#2f9fd0', 230, PLANET.x, PLANET.y + 40, 0.08 + 0.1 * (1 - breath));
+    const hot = game.overdrive > 0, fast = hot ? 0.5 + 0.5 * Math.sin(this.time * 7) : breath;
+    this.light(hot ? RED : game.multi ? MAGENTA : '#5a7dff', 230, 262, 250, hot ? 0.16 + 0.24 * fast : 0.1 + 0.13 * breath);
+    this.light(hot || game.multi ? AMBER : '#2f9fd0', 230, PLANET.x, PLANET.y + 40, hot ? 0.12 + 0.2 * (1 - fast) : 0.08 + 0.1 * (1 - breath));
 
     this.drawLamps(game, dt);
     for (const f of fx.flashes) this.light(f.color, FLASH[f.size], f.x, f.y, (1 - f.t / f.life) ** 1.5 * 0.8);
     this.drawPlanet(game);
     this.drawTargets(game);
+    this.drawCore(game);
+    this.drawPosts();
     this.drawGates(game);
 
     const balls = game.balls.map((b) => ({ b, ...game.place(b) }));
+    // Im Core gefangen: Die Kugel zittert immer stärker.
+    for (const p of balls) if (p.b.held && dt) { const k = 2.4 * (1 - p.b.hold / HOLD); p.x += (Math.random() - 0.5) * 2 * k; p.y += (Math.random() - 0.5) * 2 * k; }
     for (const p of balls) this.trail(p, dt, game);
     const low = balls.filter((p) => !p.b.rail);
     // Auf der Schiene schwebt die Kugel, ihr Schatten fällt weiter weg auf den Boden.
@@ -128,7 +138,7 @@ export class Renderer {
     for (const p of low) if (near(p)) this.chrome(p, game.multi);
 
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(this.walls, 0, 0);
+    g.drawImage(hot ? this.hotWalls : this.walls, 0, 0);
     g.setTransform(s, 0, 0, s, 0, 0);
     this.drawSlings();
     this.drawFlippers(game);
@@ -138,6 +148,7 @@ export class Renderer {
     g.setTransform(s, 0, 0, s, 0, 0);
     for (const p of balls) if (p.b.rail) this.chrome({ x: p.x, y: p.y - LIFT * 1.5 }, game.multi);
     this.drawFx();
+    this.drawBanner(dt);
     this.drawTable(dt);
   }
 
@@ -149,19 +160,23 @@ export class Renderer {
       const goal = this.party ? 1 : level(l, game, this.time, idle), now = this.glowing[i];
       this.glowing[i] = now + (goal - now) * Math.min(1, dt * (goal > now ? 26 : 11));
       const a = dt ? this.glowing[i] : goal;
-      if (a > 0.03) this.stamp(this.lamp(l), l.x, l.y, a);
+      if (game.overdrive) { // Lichter wechseln auf pulsierendes Rot und Amber
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 7 + i % 2 * Math.PI);
+        this.stamp(this.lamp({ ...l, color: i % 2 ? RED : AMBER }), l.x, l.y, Math.max(a, 0.25 + 0.6 * pulse));
+      } else if (a > 0.03) this.stamp(this.lamp(l), l.x, l.y, a);
     });
   }
   /** Leuchtendes Insert samt Schein und Lichtpunkt */
   lamp(l) {
-    return this.sprite(`lamp${l.kind === 'arrow' ? l.a.toFixed(2) : ''}${l.r}${l.color}`, 76, (g) => {
+    return this.sprite(`lamp${l.kind === 'arrow' ? l.a.toFixed(2) : l.letter || ''}${l.r}${l.color}`, 76, (g) => {
       const f = g.createRadialGradient(0, 0, 0, 0, 0, 36);
       f.addColorStop(0, rgba(l.color, 0.7)); f.addColorStop(0.35, rgba(l.color, 0.26)); f.addColorStop(1, rgba(l.color, 0));
       g.fillStyle = f; g.fillRect(-38, -38, 76, 76);
       const shape = (r) => { g.beginPath(); if (l.kind === 'arrow') trace(g, arrow({ x: 0, y: 0, a: l.a, r }), true); else g.arc(0, 0, r, 0, TAU); };
       g.lineJoin = 'round';
       shape(l.r); g.fillStyle = l.color; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1; g.stroke();
-      shape(l.r * 0.55); g.fillStyle = 'rgba(255,255,255,.72)'; g.fill();
+      shape(l.r * (l.letter ? 0.8 : 0.55)); g.fillStyle = 'rgba(255,255,255,.72)'; g.fill();
+      if (l.letter) letter(g, l.letter, 0, 0, '#04121a');
     });
   }
 
@@ -188,7 +203,7 @@ export class Renderer {
   /** Stehende Ziele leuchten, versenkte lassen nur ihren Schacht zurück */
   drawTargets(game) {
     game.physics.targets.forEach((t, i) => {
-      const lit = game.lit[i] || game.multi, k = this.hitGlow[i];
+      const lit = game.multi, k = this.hitGlow[i];
       if (t.down) this.stamp(this.sprite('slot', 60, (g) => {
         g.fillStyle = '#020308'; g.beginPath(); g.roundRect(-6, -13, 11, 26, 3); g.fill();
         g.strokeStyle = rgba(AMBER, 0.85); g.lineWidth = 1.2; g.setLineDash([3, 2.5]); g.stroke();
@@ -205,6 +220,71 @@ export class Renderer {
       }), t.x, t.y);
       if (k) this.light(WHITE, 40, t.x, t.y - 4, k);
     });
+  }
+
+  /** Obsidian-Core: zwei gegenläufige Ringe, beim Aufladen schließt sich der äußere */
+  drawCore(game) {
+    const { g } = this, { x, y, r } = CORE, ball = game.balls.find((b) => b.held), k = ball ? 1 - ball.hold / HOLD : 0;
+    const wants = game.mission.lamp === 'core' || game.mission.lamp === 'multi', idle = 0.45 + 0.25 * Math.sin(this.time * (wants ? 8 : 2.4));
+    this.light(RED, 60, x, y, ball ? 0.6 + 0.4 * k : idle);
+    if (ball) this.light(AMBER, 105, x, y, k * (0.6 + 0.4 * Math.sin(this.time * 40)));
+    const spin = this.time * (ball ? 6 + 14 * k : 1.1);
+    g.lineCap = 'round';
+    for (const [R, dir, n, color, w] of [[r - 1, 1, 3, RED, 3], [r - 7, -1.5, 2, AMBER, 2]]) for (let i = 0; i < n; i++) {
+      const a = spin * dir + i * TAU / n;
+      g.strokeStyle = rgba(color, 0.3); g.lineWidth = w + 4; g.beginPath(); g.arc(x, y, R, a, a + TAU / n * 0.62); g.stroke();
+      g.strokeStyle = color; g.lineWidth = w; g.stroke();
+    }
+    if (ball) { g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.stroke(); }
+  }
+
+  /** Satelliten und Gummi-Posts */
+  drawPosts() {
+    SATELLITES.forEach((c, i) => {
+      const k = this.zap[i], z = k > 0.5 ? 1.16 : k > 0 ? 1.08 : 1;
+      this.light(MAGENTA, 40, c.x, c.y, 0.45 + 0.55 * k);
+      this.stamp(this.sprite(`satellite${z}${k > 0.4}`, 64, (g) => {
+        g.scale(z, z);
+        const disc = (y, r) => { g.beginPath(); g.arc(0, y, r, 0, TAU); };
+        for (let q = 3; q > -LIFT; q--) { disc(q, c.r - 0.5); g.fillStyle = q > -3 ? '#1c1430' : '#3a2350'; g.fill(); }
+        disc(-LIFT, c.r); g.fillStyle = k > 0.4 ? '#ffd3ea' : '#140d22'; g.fill();
+        g.shadowColor = MAGENTA; g.shadowBlur = 9 * this.s; g.strokeStyle = MAGENTA; g.lineWidth = 2.6; disc(-LIFT, c.r - 1.4); g.stroke();
+        g.fillStyle = MAGENTA; disc(-LIFT, 4); g.fill();
+      }), c.x, c.y);
+    });
+    RUBBERS.forEach((c, i) => {
+      const k = this.squash[i];
+      if (k > 0) this.light(WHITE, 34, c.x, c.y, k);
+      this.stamp(this.sprite(`rubber${k > 0.3}`, 44, (g) => {
+        const disc = (y, r) => { g.beginPath(); g.arc(0, y, r, 0, TAU); };
+        for (let q = 2; q > -LIFT; q--) { disc(q, c.r); g.fillStyle = q > -3 ? '#10141f' : '#262f45'; g.fill(); }
+        g.shadowColor = WHITE; g.shadowBlur = (k > 0.3 ? 12 : 4) * this.s;
+        disc(-LIFT, c.r); g.fillStyle = k > 0.3 ? '#fff' : '#c6d3ea'; g.fill();
+        g.shadowBlur = 0; disc(-LIFT, c.r * 0.52); g.fillStyle = '#20293e'; g.fill();
+        disc(-LIFT - 0.6, c.r * 0.22); g.fillStyle = '#e9f1ff'; g.fill();
+      }), c.x, c.y);
+    });
+  }
+
+  drawBanner(dt) {
+    const b = this.banner, { g } = this;
+    if (!b) return;
+    b.t += dt;
+    if (b.t >= b.life) { this.banner = null; return; }
+    const into = Math.min(1, b.t / 0.16), out = Math.min(1, (b.life - b.t) / 0.25), a = Math.min(into, out), y = 500;
+    g.globalAlpha = a;
+    const half = 34 * a;
+    g.fillStyle = 'rgba(5,6,13,.78)'; g.fillRect(24, y - half, 452, half * 2);
+    g.fillStyle = b.color; g.fillRect(24, y - half - 2, 452, 2); g.fillRect(24, y + half, 452, 2);
+    g.globalAlpha = 1;
+    const slide = this.calm ? 0 : (1 - into) ** 2 * -150 + (1 - out) ** 2 * 150;
+    this.stamp(this.sprite(`banner${b.text}${b.color}`, 440, (t) => {
+      t.textAlign = 'center'; t.textBaseline = 'middle'; t.font = `800 74px ${DISPLAY}`;
+      const k = Math.min(1, 410 / t.measureText(b.text).width);
+      t.scale(k, k);
+      t.shadowColor = b.color; t.shadowBlur = 20 * this.s; t.fillStyle = b.color; t.fillText(b.text, 0, 3);
+      t.shadowBlur = 0; t.fillStyle = 'rgba(255,255,255,.88)'; t.fillText(b.text, 0, 1.5);
+    }), MID + slide, y, a);
   }
 
   drawGates(game) {
@@ -294,10 +374,11 @@ export class Renderer {
   }
 
   drawBumpers(game) {
-    const { g } = this, color = POWER[game.power];
+    const { g } = this, wanted = game.mission.lamp === 'bumper' ? 0.35 * (0.5 + 0.5 * Math.sin(this.time * 8)) : 0;
     BUMPERS.forEach((b, i) => {
+      const color = BUMPER_COLORS[i];
       const k = this.pop[i], step = Math.round(Math.sin(k * Math.PI * 0.62) * (POP.length - 1)), z = POP[step], size = (b.r * 2 + 30) * z;
-      this.light(color, 74, b.x, b.y, 0.32 + 0.68 * k);
+      this.light(color, 74, b.x, b.y, 0.32 + wanted + 0.68 * k);
       this.stamp(this.sprite(`bumper${color}${step}`, size, (t) => {
         t.scale(z, z);
         const r = b.r, disc = (y, rr) => { t.beginPath(); t.arc(0, y, rr, 0, TAU); };

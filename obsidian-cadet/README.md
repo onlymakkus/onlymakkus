@@ -43,7 +43,11 @@ npm run preview  # den fertigen Build ansehen
 
 - `table.js`, `physics.js`, `missions.js` und `game.js` kennen kein DOM. Alles Sicht- und Hörbare läuft über `emit()`.
 - Die Kugel legt je Rechenschritt höchstens rund 4 Einheiten zurück, ihr Radius ist 10,5. Darum kann sie nicht durch Wände tunneln. Wer `VMAX`, `STEP` oder `BALL` ändert, sollte `npm test` laufen lassen.
-- Der Rang ist der Punktefaktor (×1 bis ×5). Im Multiball zählt alles doppelt.
+- Punktefaktor: O, M und X erhöhen ihn bis ×5 (gilt für die laufende Kugel), Overdrive und Multiball verdoppeln jeweils. Der Rang bringt eine Prämie.
+- Multiball: eine geräumte Target-Bank startet zwei Kugeln, der dritte Core-Treffer drei.
+- Overdrive (12 s): ab ×3 oder nach 14 Treffern in schneller Folge (`CHAIN_GOAL` in `game.js`). Die Wände liegen dafür ein zweites Mal in Rot/Amber fertig gezeichnet bereit.
+- Ball-Save: 8 s nach dem Abschuss, einmal je Abschuss, im Multiball für alle Kugeln.
+- Neue Hindernisse stehen in `table.js`. Der Test „mit gutem Timing …“ zeigt, ob sie eine Schussbahn verbauen.
 - Bumper und Slingshots streuen leicht. Ohne die Streuung pendelt die Kugel manchmal endlos zwischen den Slingshots.
 - `shadowBlur` nur in `artwork.js` und beim Vorzeichnen von Sprites (`sprite()`), nie direkt im laufenden Bild.
 - Kein `backdrop-filter`, nur eine bewegte Zeichenfläche. Unter 50 Bildern pro Sekunde sinkt die Auflösung in bis zu drei Schritten.

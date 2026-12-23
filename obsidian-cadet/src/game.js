@@ -1,10 +1,10 @@
 // Regeln: Kugeln, Punkte, Aufträge, Multiball, Tilt. Kennt kein DOM, alles Sicht- und Hörbare läuft über emit().
 import { Physics, STEP } from './physics.js';
-import { DRAIN, LANE, LANES, ROLLOVERS, SPINNER } from './table.js';
+import { CORE, DRAIN, LANE, LANES, ROLLOVERS, SPINNER } from './table.js';
 import { RANKS, mission } from './missions.js';
 
-export const BALLS = 3, MULTI = 3;
-const SAVER = 9, MULTI_SAVER = 11, TILT_TIME = 2.6;
+export const BALLS = 3, MAX_MULTIPLIER = 5, OVERDRIVE = 12, HOLD = 0.7;
+const SAVER = 8, MULTI_SAVER = 9, TILT_TIME = 2.6, CHAIN_TIME = 1.3, CHAIN_GOAL = 14;
 
 export class Game {
   constructor(emit = () => {}, random = Math.random) {
@@ -17,7 +17,11 @@ export class Game {
     this.progress = 0;
     this.lit = [false, false, false, false, false, false];
     this.roll = [false, false, false];
-    this.power = 0; // Bumper-Stufe 0 bis 2
+    this.multiplier = 1; // steigt mit O-M-X bis ×5, gilt für die laufende Kugel
+    this.cores = 0; // Treffer im Core, beim dritten startet Multiball
+    this.overdrive = 0; // Restzeit, alles zählt doppelt
+    this.chain = 0; // Treffer in schneller Folge
+    this.chainTime = 0;
     this.multi = false;
     this.saver = 0;
     this.queue = 0; // Kugeln, die noch automatisch starten
@@ -28,18 +32,20 @@ export class Game {
     this.tilt = 0;
     this.combo = 0;
     this.comboTime = 0;
-    this.bankTime = 0;
+    this.bankTime = [0, 0];
+    this.spun = 0;
     this.spin = 0;
     this.spinSpeed = 0;
     this.time = 0;
     this.over = false;
     this.rest = 0;
-    this.stats = { bumper: 0, loop: 0, multi: 0 };
+    this.stats = { bumper: 0, loop: 0, core: 0, multi: 0 };
     this.serve();
   }
 
   get rank() { return Math.min(this.done, RANKS.length - 1); }
-  get factor() { return this.rank + 1; }
+  /** Alles, womit Punkte gerade malgenommen werden */
+  get factor() { return this.multiplier * (this.multi ? 2 : 1) * (this.overdrive ? 2 : 1); }
   get mission() { return mission(this.done); }
   get balls() { return this.physics.balls; }
   get waiting() { return this.balls.find((b) => !b.auto && this.resting(b)); }
@@ -55,6 +61,8 @@ export class Game {
     const f = this.physics.flippers[side < 0 ? 0 : 1], go = on && !this.tilt && !this.over;
     if (f.on === go) return;
     f.on = go;
+    // Wie am echten Automaten: Jeder Schlag schiebt die leuchtenden Buchstaben eine Bahn weiter.
+    if (go) this.roll = this.roll.map((_, i, r) => r[(i - side + 3) % 3]);
     this.emit(go ? 'flip' : 'unflip', side);
   }
 
@@ -77,7 +85,7 @@ export class Game {
     if (this.over || this.tilt) return;
     this.swing += 1;
     const side = this.random() < 0.5 ? -1 : 1;
-    for (const b of this.balls) if (!b.rail && b.x < LANE.left) { b.vx += side * (50 + 60 * this.random()); b.vy -= 190; }
+    for (const b of this.balls) if (!b.rail && !b.held && b.x < LANE.left) { b.vx += side * (50 + 60 * this.random()); b.vy -= 190; }
     this.emit('nudge', side);
     if (this.swing > 3) {
       this.tilt = TILT_TIME;
@@ -103,13 +111,16 @@ export class Game {
     this.swing = Math.max(0, this.swing - 0.55 * STEP);
     if (this.saver > 0) { fall('saver'); if (!this.saver) this.emit('saver', false); }
     if (this.comboTime > 0) { fall('comboTime'); if (!this.comboTime) this.combo = 0; }
-    if (this.bankTime > 0) { fall('bankTime'); if (!this.bankTime) this.raise(); }
+    if (this.chainTime > 0) { fall('chainTime'); if (!this.chainTime) this.chain = 0; }
+    if (this.overdrive > 0) { fall('overdrive'); if (!this.overdrive) this.emit('overdrive', false); }
+    this.bankTime.forEach((t, side) => { if (t > 0 && (this.bankTime[side] = Math.max(0, t - STEP)) === 0) this.raise(side); });
     if (this.pulling) this.charge = Math.min(1, this.charge + STEP / 1.1);
     if (this.spinSpeed) {
       const before = Math.floor(this.spin);
       this.spin += this.spinSpeed * STEP;
-      this.spinSpeed = Math.max(0, this.spinSpeed - (3 + this.spinSpeed * 0.9) * STEP);
-      if (Math.floor(this.spin) > before) { this.add(50); this.emit('spin'); }
+      this.spinSpeed = Math.max(0, this.spinSpeed - (3 + this.spinSpeed * 0.75) * STEP);
+      if (Math.floor(this.spin) > before) { this.spun += this.add(50); this.emit('spin', this.spinSpeed); }
+      if (!this.spinSpeed) { this.emit('points', { x: SPINNER.x + 10, y: SPINNER.y, p: this.spun }); this.spun = 0; }
     }
     for (const b of this.balls) this.sense(b);
     this.drain();
@@ -123,10 +134,12 @@ export class Game {
   /** Überfahrene Kontakte, Autostart und steckengebliebene Kugeln */
   sense(b) {
     b.age += STEP;
+    if (b.free > 0) b.free -= STEP;
+    if (b.held) { b.hold -= STEP; if (b.hold <= 0) this.eject(b); return; }
     if (b.rail) { b.still = 0; return; }
     if (b.auto && this.resting(b) && b.age > 0.35) { b.age = 0; this.launch(b, 0.72 + 0.2 * this.random()); }
 
-    if ((b.py - SPINNER.y) * (b.y - SPINNER.y) < 0 && b.x < SPINNER.x + SPINNER.half + 6) this.spinSpeed = Math.min(26, 4 + Math.abs(b.vy) / 70);
+    if ((b.py - SPINNER.y) * (b.y - SPINNER.y) < 0 && b.x < SPINNER.x + SPINNER.half + 6) this.spinSpeed = Math.min(34, 3 + Math.abs(b.vy) / 48);
     let inside = null;
     ROLLOVERS.forEach((p, i) => { if (Math.abs(b.x - p.x) < 20 && Math.abs(b.y - p.y) < 9) inside = `r${i}`; });
     LANES.forEach((p, i) => { if (Math.abs(b.x - p.x) < 16 && Math.abs(b.y - p.y) < 9) inside = `l${i}`; });
@@ -145,11 +158,14 @@ export class Game {
       if (b.y < DRAIN) continue;
       this.balls.splice(i, 1);
       this.emit('drain', { x: b.x, saved: this.saver > 0 });
-      if (this.saver > 0) this.queue++;
+      if (this.saver > 0) {
+        this.queue++;
+        if (!this.multi) { this.saver = 0; this.emit('saver', false); } // rettet je Abschuss nur einmal
+      }
     }
     if (before === this.balls.length) return;
     const left = this.balls.length + this.queue;
-    if (this.multi && left <= 1) { this.multi = false; this.lit.fill(false); this.emit('multiEnd'); }
+    if (this.multi && left <= 1) { this.multi = false; this.emit('multiEnd'); }
     if (left) return;
     this.tilt = 0;
     this.pulling = false;
@@ -160,17 +176,19 @@ export class Game {
       return;
     }
     this.ball++;
+    this.multiplier = 1;
+    this.roll.fill(false);
     this.serve();
   }
 
-  raise() {
-    for (const t of this.physics.targets) if (t.side === 'drop') t.down = false;
-    this.emit('raise');
+  raise(side) {
+    this.physics.targets.forEach((t, i) => { if (t.side === side) t.down = this.lit[i] = false; });
+    this.emit('raise', side);
   }
 
   // ---------- Punkte und Aufträge ----------
   add(points, at) {
-    const p = points * this.factor * (this.multi ? 2 : 1);
+    const p = points * this.factor;
     this.score += p;
     if (at) this.emit('points', { x: at.x, y: at.y, p });
     return p;
@@ -183,8 +201,8 @@ export class Game {
     const text = this.mission.text, before = this.rank;
     this.done++;
     this.progress = 0;
-    this.add(5000);
     const up = this.rank > before;
+    this.add(5000 * (before + 1));
     if (up && this.rank === RANKS.length - 1) this.extra = true;
     this.emit('mission', { text, up, rank: RANKS[this.rank], extra: up && this.extra });
   }
@@ -193,40 +211,76 @@ export class Game {
   on_flipper(b, v) { this.emit('tap', { x: b.x, y: b.y, v }); }
   on_ball(b, v) { this.emit('wall', { x: b.x, y: b.y, v }); }
 
+  /** Treffer in schneller Folge laden den Overdrive auf. */
+  link() {
+    this.chain++;
+    this.chainTime = CHAIN_TIME;
+    if (this.chain >= CHAIN_GOAL && !this.overdrive) this.startOverdrive();
+  }
+
+  startOverdrive() {
+    this.overdrive = OVERDRIVE;
+    this.chain = 0;
+    this.emit('overdrive', true);
+  }
+
   on_bumper(b, i) {
     this.stats.bumper++;
     this.combo++;
     this.comboTime = 1.1;
-    this.add([100, 200, 400][this.power], b);
+    this.add(Math.min(300, 80 + 20 * this.combo), b);
     this.emit('bumper', { i, x: b.x, y: b.y, combo: this.combo });
+    this.link();
     this.count('bumper');
   }
 
-  on_sling(b, i) { this.add(20); this.emit('sling', { i, x: b.x, y: b.y }); }
+  on_satellite(b, i) { this.add(50, b); this.emit('satellite', { i, x: b.x, y: b.y }); this.link(); }
+  on_rubber(b, i) { this.add(10); this.emit('rubber', { i, x: b.x, y: b.y }); }
+  on_sling(b, i) { this.add(20, b); this.emit('sling', { i, x: b.x, y: b.y }); this.link(); }
 
   on_target(b, t) {
-    const n = (t.side === 'drop' ? 0 : 3) + t.i;
-    this.add(t.side === 'drop' ? 500 : 300, b);
-    if (t.side === 'drop') t.down = true;
-    const fresh = !this.lit[n] && !this.multi;
-    if (fresh) this.lit[n] = true;
-    this.emit('target', { t, n, x: b.x, y: b.y, step: this.lit.filter(Boolean).length });
-    if (t.side === 'drop' && this.physics.targets.every((o) => o.side !== 'drop' || o.down)) {
-      this.add(2500, b);
-      this.bankTime = 1.4;
-      this.emit('bank');
-      this.count('bank');
-    }
-    if (fresh && this.lit.every(Boolean)) this.startMulti();
+    const n = t.side * 3 + t.i, bank = this.physics.targets.filter((o) => o.side === t.side);
+    t.down = this.lit[n] = true;
+    this.add(500, b);
+    this.emit('target', { t, n, x: b.x, y: b.y, step: bank.filter((o) => o.down).length });
+    this.link();
+    if (!bank.every((o) => o.down)) return;
+    this.add(5000, b);
+    this.bankTime[t.side] = 1.4;
+    this.emit('bank', t.side);
+    this.count('bank');
+    this.startMulti(2);
   }
 
-  startMulti() {
+  /** Kugel rollt in den Core: festhalten, aufladen, nach HOLD Sekunden auswerfen */
+  on_core(b) {
+    b.hold = HOLD;
+    this.stats.core++;
+    this.emit('core', { x: b.x, y: b.y });
+  }
+
+  eject(b) {
+    // Nach oben oder zur Seite, aber nie gerade nach unten auf die Finger
+    const a = -Math.PI * (0.1 + 0.8 * this.random()), v = 780 + 320 * this.random();
+    b.held = false;
+    b.free = 0.9; // so lange zieht der Magnet sie nicht wieder an
+    b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v;
+    this.add(this.multi ? 5000 : 500, CORE);
+    if (!this.multi) this.cores++;
+    this.emit('eject', { a, jackpot: this.multi });
+    this.count('core');
+    if (this.cores >= 3) this.startMulti(3);
+  }
+
+  startMulti(size) {
+    if (this.multi) return;
     this.multi = true;
+    this.cores = 0;
     this.stats.multi++;
-    this.queue += Math.max(0, MULTI - this.balls.length - this.queue);
+    this.queue += Math.max(0, size - this.balls.length - this.queue);
     this.queueWait = 0.5;
     this.saver = MULTI_SAVER;
-    this.emit('multiball');
+    this.emit('multiball', size);
     this.count('multiball');
   }
 
@@ -258,8 +312,11 @@ export class Game {
     if (!this.roll.every(Boolean)) return;
     this.roll.fill(false);
     this.add(2000);
-    if (this.power < 2) this.power++;
-    this.emit('power', this.power);
+    const full = this.multiplier === MAX_MULTIPLIER;
+    if (full) this.add(5000, ROLLOVERS[i]); else this.multiplier++;
+    this.emit('multiplier', { n: this.multiplier, full });
+    this.count('lanes');
+    if (this.multiplier >= 3) this.startOverdrive();
   }
 
   lane(i) { this.add(LANES[i].kind === 'in' ? 100 : 1000); this.emit('lane', { i, kind: LANES[i].kind }); }
