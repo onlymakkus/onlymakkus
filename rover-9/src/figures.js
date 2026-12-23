@@ -1,7 +1,7 @@
 // Figuren werden in jedem Bild frisch gezeichnet, damit sie blinzeln, wippen und reagieren können.
 // Ursprung ist immer der Punkt am Boden zwischen den Füßen.
 import { TAU, clamp } from './world.js';
-import { box, oval, poly, line, fade } from './sprites.js';
+import { box, oval, poly, line, fade, rgba } from './sprites.js';
 
 const shade = (g, rx, ry, a = 0.42) => { oval(g, 0, 1, rx, ry, `rgba(4,5,12,${a * 0.5})`); oval(g, 0, 1, rx * 0.78, ry * 0.78, `rgba(4,5,12,${a})`); };
 function heart(g, x, y, s, color) {
@@ -35,7 +35,7 @@ function face(g, mood, t, dx, dy, color = '#7fe9ff') {
   g.restore();
 }
 
-export function rover(g, { t, look, roll = 0, speed = 0, mood = 'normal', swing = 0, safe = 0, level = 0, mag = false, emp = false }) {
+export function rover(g, { t, look, roll = 0, speed = 0, mood = 'normal', swing = 0, safe = 0, level = 0, mag = false, emp = false, frost = false, hammer = 0, slow = false }) {
   const cx = Math.cos(look), cy = Math.sin(look), bob = Math.sin(roll * 0.16) * Math.min(1, speed / 120) * 1.3 + Math.sin(t * 2.4) * 0.5;
   shade(g, 20, 8.5);
   if (safe > 0 && Math.sin(t * 38) > 0.35) g.globalAlpha = 0.42;
@@ -47,6 +47,10 @@ export function rover(g, { t, look, roll = 0, speed = 0, mood = 'normal', swing 
     for (let i = 0; i < 3; i++) { const y = -8 + ((i * 4 + (roll * 0.28 * (cy >= 0 ? 1 : -1))) % 12 + 12) % 12; if (y > -9 && y < 1) line(g, [[x - 4, y], [x + 4, y]], '#5d6486', 1.3, 'butt'); }
   }
   const wrench = () => {
+    if (hammer > 0) {
+      // Überladung: Der Hammer geht hoch, dann kracht er herunter.
+      const u = 1 - hammer / 0.24; g.save(); g.translate(cx * 6, -30 - Math.sin(u * 2.2) * 16); g.rotate(-1.2 + u * 1.4); line(g, [[0, 6], [0, -16]], '#c9d0e6', 3.6); box(g, -13, -28, 26, 15, 3, fade(g, -13, 0, 13, 0, '#ffd27a', '#fff6dd', '#ff9a4a'), '#7a4a34', 1.4); g.restore(); return;
+    }
     const a = look + (swing > 0 ? (swing / 0.2) * 2.4 - 1.2 : 0.9), r = swing > 0 ? 24 : 19;
     g.save(); g.translate(Math.cos(a) * r, -14 + Math.sin(a) * r * 0.75 + bob); g.rotate(a);
     line(g, [[-7, 0], [6, 0]], '#c9d0e6', 3.6); g.beginPath(); g.arc(9, 0, 4.4, 0.75, TAU - 0.75); g.strokeStyle = swing > 0 ? '#fff0c4' : '#ffb75e'; g.lineWidth = 3; g.stroke(); g.restore();
@@ -60,6 +64,7 @@ export function rover(g, { t, look, roll = 0, speed = 0, mood = 'normal', swing 
   box(g, -16.4, -12.6, 32.8, 3.6, 1.6, '#ffb75e');
   if (mag) for (const s of [-1, 1]) box(g, s * 17 - 2.5, -26, 5, 9, 2, '#ff6d5a', '#5a2a2a', 0.8);
   if (emp) { box(g, 6, -38, 9, 6, 2, '#3f4868', '#8fe6ff', 1); }
+  if (frost) oval(g, -12, -35, 3.6, 3.6, '#bff2ff', '#2f6b9a', 1);
   if (back) {
     box(g, -9, -28, 18, 12, 3, '#cbbca4', '#93846f', 1);
     for (const y of [-25, -22, -19]) line(g, [[-6, y], [6, y]], '#877a68', 1.3);
@@ -75,6 +80,7 @@ export function rover(g, { t, look, roll = 0, speed = 0, mood = 'normal', swing 
   oval(g, -6 + lean, -44.5, 2.9 + level * 0.7, 2.9 + level * 0.7, '#ffcf8a', '#a8683a', 1);
   g.restore();
   if (Math.sin(look + (swing > 0 ? 0 : 0.9)) >= 0) wrench();
+  if (slow) for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; poly(g, [[Math.cos(a) * 17 - 3, -4 + Math.sin(a) * 5], [Math.cos(a) * 17 + 3, -4 + Math.sin(a) * 5], [Math.cos(a) * 19, -14 + Math.sin(a) * 5]], 'rgba(200,240,255,.85)'); }
   g.globalAlpha = 1;
 }
 
@@ -112,16 +118,41 @@ const CAST = {
     g.scale(0.7, 0.7); face(g, mood || 'normal', t + 0.7, 0, 0.2, '#8fe6ff'); g.restore();
   },
   bollo(g, t, mood) { guard(g, { t, face: Math.PI / 2, mode: 'friend', mood }); },
-  funk(g, t) {
-    shade(g, 16, 6); box(g, -16, -30, 32, 29, 5, fade(g, 0, -30, 0, 0, '#59617e', '#2b3046'), '#8d95b4', 1.3); line(g, [[9, -30], [15, -48]], '#aab2cf', 2); oval(g, 15, -48, 2.4, 2.4, '#ffb75e');
-    oval(g, -5, -15, 8, 8, '#171b2b', '#6a708a', 1.2); for (let i = 0; i < 4; i++) box(g, 6, -24 + i * 5, 3 + Math.abs(Math.sin(t * 7 + i)) * 5, 2.4, 1, '#72e0ff');
+  /** Archiv-Bot: Karteikasten mit Schal und Lesebrille */
+  index(g, t, mood) {
+    shade(g, 19, 7.5); const sway = Math.sin(t * 1.3) * 1.2;
+    for (const x of [-10, 4]) box(g, x, -6, 7, 7, 2, '#2c4a5e');
+    box(g, -15, -44, 30, 39, 4, fade(g, -15, 0, 15, 0, '#b9e4ee', '#6fa8bc', '#35607a'), '#1c3648', 1.3);
+    for (const y of [-17, -10]) { box(g, -11, y, 22, 5.4, 1.4, '#2f5870', '#a8dcea', 0.9); box(g, -3, y + 1.6, 6, 1.8, 0.8, '#ffd27a'); }
+    box(g, -12, -40, 24, 14, 5, '#0d1c28', '#4d8298', 1.2); face(g, mood || 'normal', t + 1.9, 0, -33, '#8ff3e0');
+    for (const s of [-1, 1]) oval(g, s * 5, -33, 5, 5, null, '#ffd27a', 1.2); line(g, [[-1, -33], [1, -33]], '#ffd27a', 1.2);
+    poly(g, [[-17, -25], [17, -25], [16, -19], [-16, -19]], '#ff7a6a', '#a3403a', 1); poly(g, [[8, -20], [15, -20], [16 + sway, -7], [9 + sway, -6]], '#ff8f7a', '#a3403a', 1);
+    oval(g, 0, -45, 13, 3.6, '#f4fdff'); line(g, [[16, -28], [23, -20 + Math.sin(t * 2)]], '#6fa8bc', 3); box(g, 19, -24 + Math.sin(t * 2), 10, 12, 1.4, '#fff4dc', '#b08a5a', 1); line(g, [[21, -20 + Math.sin(t * 2)], [27, -20 + Math.sin(t * 2)]], '#b08a5a', 1);
+  },
+  /** Schmiede-Unit: Amboss auf Beinen, Schweißmaske, Glut im Bauch */
+  esse(g, t, mood) {
+    shade(g, 23, 9); const beat = Math.max(0, Math.sin(t * 2.6));
+    for (const x of [-13, 4]) box(g, x, -8, 9, 10, 2.4, '#3a2620', '#6e4a3c', 1);
+    box(g, -19, -38, 38, 31, 8, fade(g, -19, 0, 19, 0, '#ffc08e', '#d08258', '#7a4632'), '#2a1612', 1.4);
+    box(g, -9, -22, 18, 11, 4, fade(g, 0, -22, 0, -11, '#ff7a2c', '#ffd27a'), '#2a1612', 1.6); for (const x of [-4, 0, 4]) line(g, [[x, -21], [x, -12]], '#4f2c22', 1.6);
+    box(g, -14, -56, 28, 21, 7, fade(g, -14, 0, 14, 0, '#ccd4ea', '#8a93b0', '#4a5272'), '#1b1e2e', 1.3); box(g, -10.5, -51, 21, 11, 4, '#1a0f0c', '#ff9a5c', 1.2); g.save(); g.translate(0, -45.6); g.scale(0.88, 0.88); face(g, mood || 'normal', t + 3.1, 0, 0, '#ffc46b'); g.restore();
+    line(g, [[-18, -30], [-26, -20]], '#59607e', 5); oval(g, -27, -18, 4.4, 4.4, '#8a93b0', '#1b1e2e', 1);
+    g.save(); g.translate(18, -31); g.rotate(-0.9 + beat * 1.1); line(g, [[0, 0], [17, 0]], '#6d5650', 3.4); box(g, 14, -8, 9, 16, 2, '#aab2cf', '#2b3044', 1.2); g.restore();
+    line(g, [[8, -56], [8, -65]], '#59607e', 4); for (let i = 0; i < 2; i++) { const u = (t * 0.6 + i * 0.5) % 1; oval(g, 8 + Math.sin(t + i) * 3, -67 - u * 16, 2.5 + u * 4, 2 + u * 3, `rgba(220,214,230,${(0.35 * (1 - u)).toFixed(2)})`); }
+  },
+  kryo(g, t, mood) { warden(g, { t, face: Math.PI / 2, mode: 'friend', mood }); },
+  koloss(g, t, mood) { colossus(g, { t, face: Math.PI / 2, mode: 'friend', mood }); },
+  hueter(g, t, mood) { keeper(g, { t, face: Math.PI / 2, mode: 'friend', mood }); },
+  log(g, t) {
+    shade(g, 18, 6); poly(g, [[-13, 2], [-8, -10], [8, -10], [13, 2]], fade(g, -13, 0, 13, 0, '#4a5274', '#8089ac', '#2b3048')); box(g, -20, -46, 40, 34, 6, '#141a2c', '#8fe6ff', 2);
+    for (let i = 0; i < 5; i++) line(g, [[-14, -40 + i * 5.6], [-14 + 10 + ((i * 11 + Math.floor(t * 3)) % 5) * 4, -40 + i * 5.6]], i % 2 ? '#8fe6ff' : '#ffd27a', 1.8);
   },
   rover(g, t, mood) { rover(g, { t, look: Math.PI / 2, mood: mood || 'normal' }); },
 };
 export const person = (g, id, t, mood) => CAST[id](g, t, mood);
 
 // ---------- Gegner ----------
-const GEL = { green: ['#d6ffe9', '#5ff0b0', '#1f9f86'], pink: ['#ffe0f1', '#ff94c8', '#b64d92'], violet: ['#eee2ff', '#b48cff', '#6a48c4'] };
+const GEL = { green: ['#d6ffe9', '#5ff0b0', '#1f9f86'], pink: ['#ffe0f1', '#ff94c8', '#b64d92'], violet: ['#eee2ff', '#b48cff', '#6a48c4'], ice: ['#f2fdff', '#7fd4ff', '#2f78b8'], magma: ['#fff0a8', '#ff8a3c', '#a82a1a'], gold: ['#fff8dc', '#ffcf6e', '#b0762c'] };
 export function slime(g, e, t) {
   const air = e.hop > 0 ? Math.sin((1 - e.hop / 0.46) * Math.PI) : 0, ready = !e.hop && e.wait < 0.18 ? 1 - e.wait / 0.18 : 0;
   const sx = 1 + ready * 0.22 - air * 0.14 + Math.sin(t * 4 + e.t) * 0.03, sy = 2 - sx, c = GEL[e.color];
@@ -170,10 +201,82 @@ export function guard(g, e) {
   if (down) for (let i = 0; i < 4; i++) { const b = t * 4 + (i * TAU) / 4; oval(g, Math.cos(b) * 26, -80 + Math.sin(b) * 6, 2.8, 2.8, '#ffe3a8'); }
 }
 
+/** Frost-Drohne: schwebender Eiskristall mit Auge */
+export function frost(g, e, t) {
+  const y = -26 + Math.sin(t * 2.6 + e.t) * 3, hot = e.warn > 0;
+  shade(g, 12, 5, 0.3); g.save(); g.translate(0, y); g.rotate(Math.sin(t * 1.7 + e.t) * 0.12);
+  for (let i = 0; i < 4; i++) { const a = t * 1.8 + (i * TAU) / 4, x = Math.cos(a) * 18, yy = Math.sin(a) * 6; poly(g, [[x, yy - 6], [x + 3.4, yy], [x, yy + 6], [x - 3.4, yy]], '#bfeeff', '#3f86b8', 0.8); }
+  poly(g, [[0, -17], [12, -5], [9, 10], [0, 16], [-9, 10], [-12, -5]], e.flash ? '#fff' : fade(g, 0, -17, 0, 16, '#f2fdff', '#7cc6ee', '#2a6294'), '#17456b', 1.4); line(g, [[0, -17], [0, 16]], 'rgba(255,255,255,.4)', 1); line(g, [[-12, -5], [12, -5]], 'rgba(255,255,255,.4)', 1);
+  const fx = Math.cos(e.face) * 3.4, fy = Math.sin(e.face) * 2; oval(g, fx, fy, 6, 6, '#0d2438', '#bfeeff', 1.2); const r = hot ? 3.6 + Math.sin(t * 40) : e.stun > 0 ? 1.2 : 2.6; oval(g, fx * 1.4, fy * 1.4, r, r, hot ? '#ffffff' : '#ff8f7a'); g.restore();
+}
+/** Laser-Turm */
+export function turret(g, e, t) {
+  const lock = e.mode === 'lock' || e.mode === 'fire', hot = e.mode === 'track' || lock;
+  shade(g, 23, 9, 0.5); poly(g, [[-19, 3], [-13, -12], [13, -12], [19, 3]], fade(g, -19, 0, 19, 0, '#4b322b', '#b9826a', '#33201a'), '#1c0f0c', 1.3); box(g, -8, -20, 16, 11, 2, '#3b3f54', '#8d93a8', 1);
+  g.save(); g.translate(0, -27); g.scale(1, 0.85); g.rotate(e.face);
+  box(g, 4, -5, 24, 10, 3, e.flash ? '#fff' : fade(g, 0, -5, 0, 5, '#aab2cf', '#4a5170'), '#1b1e2e', 1.2); oval(g, 28, 0, 4, 5, lock ? '#fff0c4' : hot ? '#ff8a5c' : '#4b322b', '#1b1e2e', 1.2);
+  oval(g, 0, 0, 15, 13, e.flash ? '#fff' : fade(g, -12, -12, 12, 12, '#d08a62', '#8a4f38', '#4b2c22'), '#1c0f0c', 1.5); oval(g, 3, 0, 5.4, 5.4, hot ? (Math.sin(t * (lock ? 60 : 24)) > 0 ? '#ffe0c0' : '#ff5d4a') : e.stun > 0 ? '#5f6684' : '#ffb75e', '#2a1612', 1.2); g.restore();
+}
+/** Kleiner Helfer-Bot */
+export function bot(g, e, t) {
+  shade(g, 10, 4); g.save(); g.translate(0, -2 - Math.abs(Math.sin(t * 9 + e.t)) * 4);
+  for (const s of [-1, 1]) line(g, [[s * 5, -4], [s * 7, 1]], '#59607e', 2.6); box(g, -9, -18, 18, 15, 5, e.flash ? '#fff' : fade(g, -9, 0, 9, 0, '#e0a07c', '#8a4f38'), '#2a1612', 1.2); box(g, -6, -15, 12, 7, 3, '#1a0f0c'); for (const s of [-1, 1]) oval(g, s * 2.8 + Math.cos(e.face), -11.5, 1.4, 1.8, '#ffb75e'); line(g, [[0, -18], [0, -23]], '#8d93a8', 1.4); oval(g, 0, -24, 1.8, 1.8, '#ff5d4a'); g.restore();
+}
+
+const stars = (g, t, y, w) => { for (let i = 0; i < 4; i++) { const b = t * 4 + (i * TAU) / 4; oval(g, Math.cos(b) * w, y + Math.sin(b) * 6, 2.8, 2.8, '#ffe3a8'); } };
+const moodOf = (e, friend, down) => e.mood || (friend ? 'joy' : down ? 'ouch' : e.mode === 'idle' || e.mode === 'sleep' ? 'normal' : 'focus');
+/** Kryo-Wächter: schwebender Eiskoloss mit Kristallkrone */
+export function warden(g, e) {
+  const { t, mode } = e, down = mode === 'broken', friend = mode === 'friend', rise = mode === 'lift' ? 16 * Math.min(1, 1 - e.wait / (e.lead || 1)) : 0, y = (down ? -2 : -12 + Math.sin(t * 1.8) * 4) - rise, hit = e.flash > 0;
+  shade(g, 38 - rise, 14 - rise * 0.3, 0.45); g.save(); g.translate(0, y); g.rotate(down ? 0.1 + Math.sin(t * 9) * 0.04 : 0);
+  const ice = (pts) => poly(g, pts, hit ? '#fff' : fade(g, 0, -84, 0, 0, '#eefbff', '#7cc6ee', '#2a6294'), '#123a5c', 1.6);
+  for (const s of [-1, 1]) { ice([[s * 30, -58], [s * 48, -44], [s * 45, -14], [s * 33, -22]]); poly(g, [[s * 45, -14], [s * 52, -2], [s * 38, -8], [s * 34, -20]], '#bfeeff', '#123a5c', 1.2); }
+  ice([[-30, -62], [30, -62], [25, -20], [0, 2], [-25, -20]]); line(g, [[0, -28], [0, 0]], 'rgba(255,255,255,.5)', 1.4); line(g, [[-25, -22], [0, -30], [25, -22]], 'rgba(255,255,255,.45)', 1.2);
+  oval(g, 0, -19, 8, 8, friend ? '#6df5b8' : '#ffffff', '#4aa8e6', 2.2);
+  for (const [x, h] of [[-21, 15], [-11, 23], [0, 30], [11, 23], [21, 15]]) poly(g, [[x - 5, -64], [x + 5, -64], [x * 1.12, -64 - h]], fade(g, 0, -64 - h, 0, -64, '#ffffff', '#6fc0f0'), '#123a5c', 1);
+  const fx = Math.cos(e.face) * 5, fy = Math.sin(e.face) * 2.6; box(g, -21 + fx, -59 + fy, 42, 23, 9, '#0a1a2a', '#9fdcff', 1.8); g.save(); g.translate(fx * 1.2, -47.5 + fy); g.scale(1.6, 1.6); face(g, moodOf(e, friend, down), t, 0, 0, friend ? '#9dffb8' : '#9fe9ff'); g.restore(); g.restore();
+  if (down) stars(g, t, -90, 26);
+}
+/** Schmiede-Koloss: Hochofen auf Stampfbeinen */
+export function colossus(g, e) {
+  const { t, mode } = e, down = mode === 'broken', friend = mode === 'friend', lift = mode === 'lift' ? Math.sin(Math.min(1, 1 - e.wait / (e.lead || 1)) * 1.57) * 22 : 0, step = mode === 'idle' ? Math.sin(t * 5) : 0, hit = e.flash > 0;
+  shade(g, 54 - lift * 0.6, 20 - lift * 0.2, 0.55); g.save(); g.translate(mode === 'aim' ? (Math.random() - 0.5) * 3 : 0, -lift); g.rotate(down ? 0.08 + Math.sin(t * 8) * 0.03 : step * 0.015);
+  for (const s of [-1, 1]) { const up = Math.max(0, step * s) * 5; box(g, s * 26 - 13, -24 - up, 26, 27, 6, fade(g, s * 26 - 13, 0, s * 26 + 13, 0, '#5a3427', '#a06a52', '#2c1712'), '#1c0f0c', 1.6); box(g, s * 26 - 16, -4 - up, 32, 8, 3, '#59607e', '#1c0f0c', 1.4); }
+  line(g, [[24, -92], [24, -108]], '#3a211b', 11); line(g, [[24, -92], [24, -108]], '#7a4c3b', 6); if (!friend) for (let i = 0; i < 3; i++) { const u = (t * 0.7 + i / 3) % 1; oval(g, 24 + Math.sin(t * 2 + i) * 5, -110 - u * 30, 4 + u * 8, 3 + u * 6, `rgba(120,90,86,${(0.45 * (1 - u)).toFixed(2)})`); }
+  box(g, -43, -94, 86, 74, 17, hit ? '#fff' : fade(g, -43, -94, 40, -20, '#d99a76', '#9a5a40', '#43241b'), '#1c0f0c', 2); for (const [x, y] of [[-36, -87], [36, -87], [-36, -28], [36, -28]]) oval(g, x, y, 2.6, 2.6, '#e8b89c', '#43241b', 1);
+  box(g, -23, -49, 46, 24, 7, fade(g, 0, -49, 0, -25, friend ? '#3fae84' : '#ff5a24', friend ? '#b0ffd8' : '#ffd27a'), '#1c0f0c', 2.4); for (let x = -15; x <= 15; x += 7.5) line(g, [[x, -48], [x, -26]], '#43241b', 3);
+  for (const s of [-1, 1]) { const y = mode === 'cast' ? -92 : -44 + step * s * 4 - lift * 0.5; line(g, [[s * 42, -72], [s * 58, y]], '#43241b', 12); line(g, [[s * 42, -72], [s * 58, y]], '#8a5240', 7); box(g, s * 60 - 13, y - 8, 26, 24, 5, '#7f88aa', '#1b1e2e', 1.8); }
+  const fx = Math.cos(e.face) * 6, fy = Math.sin(e.face) * 3; box(g, -25 + fx, -86 + fy, 50, 26, 8, '#160c0a', '#ff9a5c', 2); g.save(); g.translate(fx * 1.2, -73 + fy); g.scale(1.8, 1.8); face(g, moodOf(e, friend, down), t, 0, 0, friend ? '#9dffb8' : '#ffb070'); g.restore(); g.restore();
+  if (down) stars(g, t, -108, 34);
+}
+/** Signal-Hüter: Leuchtturmkopf im Ringorbit, färbt sich mit der Phase */
+export function keeper(g, e) {
+  const { t, mode } = e, down = mode === 'broken', friend = mode === 'friend' || !e.phase, tone = friend ? '#6df5b8' : ['#b48cff', '#8fe6ff', '#ff7a3c'][e.phase - 1], y = (down ? -8 : -22 + Math.sin(t * 1.5) * 4) - (mode === 'lift' ? 18 * Math.min(1, 1 - e.wait / (e.lead || 1)) : 0), hit = e.flash > 0;
+  shade(g, 42, 15, 0.5); g.save(); g.translate(mode === 'shift' ? (Math.random() - 0.5) * 5 : 0, y); g.rotate(down ? 0.12 : 0);
+  const orbit = (front) => { for (const [r, v, tilt] of [[52, 0.9, 0.34], [42, -1.3, 0.26]]) { g.beginPath(); g.ellipse(0, -34, r, r * tilt, Math.sin(t * 0.5) * 0.14, front ? 0 : Math.PI, front ? Math.PI : TAU); g.strokeStyle = rgba(tone, 0.9); g.lineWidth = 3; g.stroke(); for (let i = 0; i < 3; i++) { const a = t * v + (i * TAU) / 3; if (Math.sin(a) > 0 === front) box(g, Math.cos(a) * r - 5, -34 + Math.sin(a) * r * tilt - 5, 10, 10, 2.4, '#dfe8fa', '#26324c', 1.3); } } };
+  orbit(false);
+  poly(g, [[-22, -2], [-30, -18], [-27, -58], [27, -58], [30, -18], [22, -2], [0, 8]], hit ? '#fff' : fade(g, -30, 0, 30, 0, '#6f80a8', '#eef4ff', '#a9b9dc', '#3a4a6e'), '#141c30', 1.8); box(g, -28, -23, 56, 5, 2, tone); oval(g, 0, -11, 6.4, 6.4, '#fff', tone, 2.6);
+  // Laterne auf dem Kopf
+  box(g, -17, -82, 34, 25, 4, fade(g, 0, -82, 0, -57, '#ffffff', tone), '#141c30', 1.8); for (const x of [-7, 7]) line(g, [[x, -82], [x, -57]], '#26324c', 2); poly(g, [[-23, -80], [0, -99], [23, -80]], fade(g, -23, 0, 23, 0, '#c99a4a', '#fff0c4', '#8a6430'), '#141c30', 1.6); line(g, [[0, -99], [0, -110]], '#dfe8fa', 2); oval(g, 0, -111, 3, 3, tone);
+  const fx = Math.cos(e.face) * 5, fy = Math.sin(e.face) * 2.4; box(g, -22 + fx, -54 + fy, 44, 24, 9, '#070d1a', rgba(tone, 1), 1.8); g.save(); g.translate(fx * 1.2, -42 + fy); g.scale(1.65, 1.65); face(g, moodOf(e, friend, down), t, 0, 0, tone); g.restore(); orbit(true); g.restore();
+  if (down) stars(g, t, -112, 30);
+}
+export const boss = { bollo: guard, kryo: warden, koloss: colossus, hueter: keeper };
+
 // ---------- Fundstücke ----------
 export function scrap(g, v, z) { oval(g, 0, 0.5, 6, 2.6, 'rgba(4,5,12,.4)'); g.save(); g.translate(0, -5 - z); if (v === 0) { oval(g, 0, 0, 5, 5, '#c9d0e6', '#4a4f68', 1.2); oval(g, 0, 0, 1.9, 1.9, '#3a4060'); } else if (v === 1) { poly(g, [[-5, -3], [1, -5], [5, -1], [3, 4], [-4, 4]], '#ffb75e', '#7a4a34', 1.2); } else { line(g, [[-4, 3], [4, -3]], '#aab2cf', 3.4); oval(g, 4, -3, 3, 3, '#e6ebfa', '#4a4f68', 1); } g.restore(); }
 export function cell(g, z) { oval(g, 0, 0.5, 6, 2.6, 'rgba(4,5,12,.4)'); box(g, -4.5, -15 - z, 9, 13, 2.4, '#1c3a34', '#6df5b8', 1.4); box(g, -2, -17.4 - z, 4, 2.6, 1, '#6df5b8'); poly(g, [[0.8, -13 - z], [-2.4, -8 - z], [0, -8 - z], [-0.8, -4 - z], [2.6, -9.6 - z], [0.2, -9.6 - z]], '#d6ffe9'); }
 export function orb(g, t) { oval(g, 0, 1, 9, 4, 'rgba(4,5,12,.4)'); const y = -20 + Math.sin(t * 2.2) * 3; oval(g, 0, y, 8, 8, fade(g, -5, y - 6, 5, y + 7, '#fff8e0', '#ffc866', '#ff8a3c')); g.save(); g.translate(0, y); g.rotate(t * 0.9); oval(g, 0, 0, 13, 4.4, null, 'rgba(255,214,140,.9)', 1.3); g.rotate(1.3); oval(g, 0, 0, 13, 4.4, null, 'rgba(255,214,140,.55)', 1.1); g.restore(); }
 export function moss(g, t) { oval(g, 0, 1, 9, 3.6, 'rgba(4,5,12,.35)'); for (let i = 0; i < 7; i++) { const a = -1.2 + i * 0.4 + Math.sin(t * 1.6 + i) * 0.05, l = 10 + (i % 3) * 3, x = Math.sin(a) * l, y = -Math.cos(a) * l; line(g, [[0, 0], [x * 0.6, y * 0.7], [x, y]], '#4fc98a', 1.7); oval(g, x, y, 2, 2, i % 2 ? '#d6ffe9' : '#8ff7b8'); } }
 export function mug(g, t) { oval(g, 0, 1, 9, 3.6, 'rgba(4,5,12,.4)'); const y = -2; oval(g, 8, y - 6, 4, 4, null, '#e8ecfa', 2.2); box(g, -7, y - 13, 14, 14, 3, fade(g, -7, 0, 7, 0, '#ffffff', '#b9c2dc')); oval(g, 0, y - 13, 7, 2.4, '#4a2f2a', '#ffffff', 1.4); heart(g, 0, y - 6, 2.8, '#ff6d5a'); g.globalAlpha = 0.5; for (const x of [-2, 3]) line(g, [[x, y - 17], [x + Math.sin(t * 2 + x) * 2, y - 22], [x, y - 27]], '#dfe6ff', 1.3); g.globalAlpha = 1; }
+const lie = (g, r = 9) => oval(g, 0, 1, r, r * 0.42, 'rgba(4,5,12,.4)');
+/** Eisblock um ein gefrorenes Fundstück */
+export function shell(g, t, left) { poly(g, [[-16, 2], [-18, -14], [-7, -30], [9, -31], [18, -15], [15, 3], [0, 7]], fade(g, -16, -30, 16, 6, 'rgba(236,250,255,.8)', 'rgba(110,190,236,.55)', 'rgba(60,130,190,.75)'), '#dff6ff', 1.6); line(g, [[-7, -30], [-2, -14], [-16, 2]], 'rgba(255,255,255,.7)', 1.2); line(g, [[-2, -14], [18, -15]], 'rgba(255,255,255,.5)', 1); if (left < 2) line(g, [[6, -30], [1, -20], [9, -12], [2, 0]], '#1d4a6e', 2); }
+export const things = {
+  orb: (g, t) => orb(g, t), moss: (g, t) => moss(g, t), mug: (g, t) => mug(g, t),
+  lens(g, t) { lie(g); const y = -20 + Math.sin(t * 2) * 3; g.save(); g.translate(0, y); g.scale(0.35 + 0.65 * Math.abs(Math.cos(t * 0.9)), 1); poly(g, [[0, -15], [11, 0], [0, 15], [-11, 0]], fade(g, -8, -12, 8, 12, '#ffffff', '#8fe6ff', '#4a90d0'), '#eefbff', 1.6); line(g, [[-5, 1], [2, -8]], '#fff', 2); g.restore(); },
+  core(g, t, o) { lie(g); const y = -14 + (o.shell > 0 ? 0 : Math.sin(t * 2.4) * 3); box(g, -8, y - 9, 16, 18, 3, '#12324a', '#5df2d0', 1.8); for (let i = 0; i < 3; i++) line(g, [[-4, y - 4 + i * 4.4], [4 - i * 2, y - 4 + i * 4.4]], '#8ff3e0', 1.6); if (o.shell > 0) shell(g, t, o.shell); },
+  coal(g, t) { lie(g, 10); const y = -7; poly(g, [[-11, y + 6], [-13, y - 3], [-4, y - 11], [7, y - 9], [13, y], [8, y + 7]], '#2a1512', '#ff8a3c', 1.4); const k = 0.7 + 0.3 * Math.sin(t * 4); line(g, [[-8, y], [-2, y - 4], [1, y + 2], [8, y - 2]], `rgba(255,190,90,${k.toFixed(2)})`, 2.6); line(g, [[-2, y - 4], [1, y - 9]], '#ff7a2c', 2); },
+  module(g, t) { lie(g); const y = -20 + Math.sin(t * 2.2) * 3; g.save(); g.translate(0, y); box(g, -10, -8, 20, 16, 4, fade(g, 0, -8, 0, 8, '#e6ebfa', '#6a739a'), '#2b3048', 1.3); g.rotate(t); oval(g, 0, 0, 5.6, 5.6, null, '#ff5d4a', 1.6); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; line(g, [[Math.cos(a) * 3, Math.sin(a) * 3], [Math.cos(a) * 8.4, Math.sin(a) * 8.4]], '#ff5d4a', 1.6); } g.restore(); },
+};
 export { heart };

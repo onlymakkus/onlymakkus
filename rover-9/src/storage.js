@@ -1,38 +1,58 @@
 // Spielstand im Browser. Ohne Speicherzugriff (privater Modus) läuft das Spiel trotzdem.
 const KEY = 'om_rover9_stand', MUTE = 'om_rover9_stumm';
-const VERSION = 1;
+const VERSION = 2;
+/** Höchste Ausbaustufe je Werkzeug */
+export const TIERS = { pulse: 3, emp: 3, magnet: 3, cell: 3, dash: 3, frost: 2, hammer: 2, gun: 2 };
+export const TOOLS = ['emp', 'frost', 'hammer', 'gun'];
+export const CELLS = 3;
 
+const zeros = (keys, v = 0) => Object.fromEntries(keys.map((k) => [k, v]));
 export const fresh = () => ({
-  v: VERSION, x: null, y: null, hp: 6, scrap: 0,
-  up: { pulse: 0, emp: 0, magnet: 0, cell: 0 },
-  relays: [false, false, false], orbs: [], moss: [], scans: [],
-  intro: false,
-  mug: 0, // 0 offen, 1 gesucht, 2 gefunden, 3 zurückgebracht
-  garden: 0, // 0 offen, 1 läuft, 2 belohnt
-  bed: false, // Beet ist schleimfrei
-  piep: 0, // 0 verirrt, 1 um Hilfe gebeten, 2 begleitet dich
-  met: false, boss: false, done: false,
+  v: VERSION, x: null, y: null, hp: CELLS * 2, scrap: 0,
+  currentSector: 1, unlockedSectors: 1,
+  upgradeTiers: zeros(Object.keys(TIERS)),
+  tools: zeros(TOOLS, false), // gefundene oder verdiente Werkzeuge
+  parts: { kryo: 0, alloy: 0 },
+  flags: {}, // Aufgaben, Tore, Bosse, Leuchttürme
+  got: [], // eingesammelte Fundstücke und geöffnete Kisten
+  logs: [],
   time: 0, kills: 0, beams: 0,
 });
 
 const count = (v, max) => (Number.isFinite(v) ? Math.min(max, Math.max(0, Math.floor(v))) : 0);
-const ids = (v, max) => (Array.isArray(v) ? [...new Set(v)].filter((n) => Number.isInteger(n) && n >= 0 && n < max) : []);
+const names = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((n) => typeof n === 'string' && n.length < 40))].slice(0, max) : []);
+
+/** Stand der ersten Fassung (nur der Mond) in das neue Format übertragen */
+export function migrate(old) {
+  const s = fresh(), up = old.up || {}, relays = [0, 1, 2].map((i) => old.relays?.[i] === true);
+  for (const k of ['x', 'y', 'hp', 'scrap', 'time', 'kills', 'beams']) s[k] = old[k];
+  // Den Blaster gab es früher zu kaufen: Stufe 1 war das Freischalten, Stufe 2 ist heute die erste Verbesserung.
+  s.tools.emp = count(up.emp, 2) > 0 || count(old.garden, 2) === 2 || (relays[0] && relays[1]);
+  Object.assign(s.upgradeTiers, { pulse: count(up.pulse, 2), emp: Math.max(0, count(up.emp, 2) - 1), magnet: count(up.magnet, 1), cell: count(up.cell, 2) });
+  const list = (v) => (Array.isArray(v) ? v : []);
+  s.got = [...list(old.orbs).map((i) => `orb${i}`), ...list(old.moss).map((i) => `moss${i}`), ...list(old.scans).map((id) => `scan:${id}`), ...(count(old.mug, 3) >= 2 ? ['mug'] : [])];
+  s.flags = { intro: +(old.intro === true), mug: count(old.mug, 3), garden: count(old.garden, 2), bed: +(old.bed === true), piep: count(old.piep, 2), met1: +(old.met === true), boss1: +(old.boss === true), lit1: +(old.done === true) };
+  relays.forEach((on, i) => { s.flags[`relay${i}`] = +on; });
+  if (old.done === true) s.unlockedSectors = 2;
+  return s;
+}
 
 /** Prüft jeden Wert einzeln, damit ein beschädigter Stand nie das Spiel blockiert. */
 export function clean(raw) {
-  if (!raw || typeof raw !== 'object' || raw.v !== VERSION) return null;
-  const s = fresh(), up = raw.up || {};
-  s.up = { pulse: count(up.pulse, 2), emp: count(up.emp, 2), magnet: count(up.magnet, 1), cell: count(up.cell, 2) };
-  s.hp = Math.max(1, count(raw.hp, 6 + s.up.cell * 2));
-  s.scrap = count(raw.scrap, 9999);
-  s.relays = [0, 1, 2].map((i) => raw.relays?.[i] === true);
-  s.orbs = ids(raw.orbs, 6);
-  s.moss = ids(raw.moss, 7);
-  s.scans = Array.isArray(raw.scans) ? raw.scans.filter((n) => typeof n === 'string').slice(0, 20) : [];
-  s.mug = count(raw.mug, 3);
-  s.garden = count(raw.garden, 2);
-  s.piep = count(raw.piep, 2);
-  for (const k of ['intro', 'bed', 'met', 'boss', 'done']) s[k] = raw[k] === true;
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.v === 1) raw = migrate(raw);
+  if (raw.v !== VERSION) return null;
+  const s = fresh();
+  for (const k in TIERS) s.upgradeTiers[k] = count(raw.upgradeTiers?.[k], TIERS[k]);
+  for (const k of TOOLS) s.tools[k] = raw.tools?.[k] === true;
+  for (const k in s.parts) s.parts[k] = count(raw.parts?.[k], 99);
+  s.hp = Math.max(1, count(raw.hp, (CELLS + s.upgradeTiers.cell) * 2));
+  s.scrap = count(raw.scrap, 99999);
+  s.unlockedSectors = Math.max(1, count(raw.unlockedSectors, 4));
+  s.currentSector = Math.min(s.unlockedSectors, Math.max(1, count(raw.currentSector, 4)));
+  if (raw.flags && typeof raw.flags === 'object') for (const [k, v] of Object.entries(raw.flags).slice(0, 80)) if (k.length < 30 && Number.isFinite(v)) s.flags[k] = count(v, 99);
+  s.got = names(raw.got, 200);
+  s.logs = names(raw.logs, 40);
   s.time = Math.max(0, Number(raw.time) || 0);
   s.kills = count(raw.kills, 1e6);
   s.beams = count(raw.beams, 1e6);

@@ -1,11 +1,15 @@
 // Glas-Oberfläche: Akku, Aufgaben, Dialogkarte, Werkbank, Meldungen und Menüs.
-import { UPGRADES, maxHp } from './combat.js';
-import { CAST } from './story.js';
+import { UPGRADES, PARTS, maxHp, offer, cooldown } from './combat.js';
+import { CAST, LOGS } from './story.js';
+import { SECTORS } from './sectors/index.js';
+import { Minimap } from './minimap.js';
+import { INK } from './sprites.js';
 import { portrait } from './renderer.js';
 
 const $ = (id) => document.getElementById(id);
 const CPS = 46; // Buchstaben pro Sekunde
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class Ui {
@@ -15,6 +19,7 @@ export class Ui {
     this.notes = [];
     this.noteT = 0;
     this.last = {};
+    this.map = new Minimap($('map'));
   }
 
   // ---------- HUD ----------
@@ -35,27 +40,29 @@ export class Ui {
       set($('goal'), main);
       const key = side.join('|');
       if (l.side !== key) { l.side = key; $('side').replaceChildren(...side.map((t) => make('li', '', t))); }
-      const lit = s.relays.map(Number).join('');
-      if (l.lit !== lit) { l.lit = lit; $('relays').replaceChildren(...s.relays.map((on) => make('i', on ? 'on' : ''))); $('relays').setAttribute('aria-label', `${game.power} von 3 Relais laufen`); }
+      const { text, on } = game.def.status(game), lit = `${game.def.id}${on.map(Number).join('')}`;
+      if (l.lit !== lit) { l.lit = lit; $('relays').replaceChildren(...on.map((v) => make('i', v ? 'on' : ''))); $('relays').setAttribute('aria-label', `${text}: ${on.filter(Boolean).length} von ${on.length}`); $('relays').title = text; }
       const label = game.mode === 'play' ? game.spot()?.label || '' : '';
       if (l.label !== label) { l.label = label; set($('act').lastElementChild, label); $('act').hidden = !label; }
-      if (l.emp !== s.up.emp) { l.emp = s.up.emp; for (const e of document.querySelectorAll('[data-act="emp"], #skillEmp')) e.hidden = !s.up.emp; }
+      for (const id of ['emp', 'frost', 'hammer']) if (l[id] !== s.tools[id]) { l[id] = s.tools[id]; for (const e of document.querySelectorAll(`[data-act="${id}"], #skill${id[0].toUpperCase()}${id.slice(1)}`)) e.hidden = !s.tools[id]; }
+      this.map.draw(game);
     }
     // Abklingzeiten als Füllstand
     const p = game.player;
-    for (const [id, v] of [['skillDash', p.dashWait / 0.75], ['skillEmp', p.empWait / 0.7]]) {
+    for (const [id, v] of [['skillDash', p.dashWait / cooldown(s, 'dash')], ['skillEmp', p.empWait / cooldown(s, 'emp')], ['skillFrost', p.frostWait / cooldown(s, 'frost')], ['skillHammer', p.hammerWait / cooldown(s, 'hammer')]]) {
       const n = Math.round(v * 20) / 20;
-      if (l[id] !== n) { l[id] = n; $(id).style.setProperty('--wait', n); }
+      if (l[id] !== n) { l[id] = n; $(id).style.setProperty('--wait', n); document.querySelector(`[data-act="${id.slice(5).toLowerCase()}"]`).style.setProperty('--wait', n); }
     }
-    const b = game.boss, fight = !b.calm && !s.boss;
-    if (l.fight !== fight) { l.fight = fight; $('boss').hidden = !fight; }
+    const b = game.boss, fight = !b.calm;
+    if (l.fight !== fight) { l.fight = fight; $('boss').hidden = !fight; set($('bossName'), CAST[b.kind].name); }
     if (fight) {
-      const key = `${b.hp}/${b.shield}`;
+      const key = `${b.hp}/${b.shield}/${b.phase}/${b.mode === 'broken'}`;
       if (l.boss !== key) {
         l.boss = key;
         $('bossBar').style.transform = `scaleX(${Math.max(0, b.hp / b.max)})`;
         $('bossShield').replaceChildren(...Array.from({ length: b.full }, (_, i) => make('i', i < b.shield ? 'on' : '')));
-        set($('bossText'), b.shield ? 'Schild aktiv' : 'Schild gebrochen. Jetzt!');
+        $('bossShield').style.setProperty('--shield', b.phase ? [INK.violet, INK.ice, INK.magma][b.phase - 1] : INK[b.glow]);
+        set($('bossText'), `${b.phase ? `Phase ${b.phase} von 3. ` : ''}${b.shield ? 'Schild aktiv' : b.mode === 'broken' ? 'Schild gebrochen. Jetzt!' : 'Ohne Schild'}`);
       }
     }
     this.flow(dt);
@@ -81,7 +88,7 @@ export class Ui {
     const who = CAST[talk.who], text = talk.pages[talk.i];
     this.typed = { text, n: 0, shown: -1, who: talk.who, pitch: who.pitch, t: 0 };
     set($('talkName'), who.name);
-    set($('talkRole'), who.role);
+    set($('talkRole'), talk.title || who.role);
     $('talkNext').textContent = talk.i < talk.pages.length - 1 ? 'Weiter' : 'Schließen';
     $('talkRest').textContent = text;
     $('talkText').textContent = '';
@@ -117,25 +124,62 @@ export class Ui {
   bench(game, onBuy) {
     const s = game.save;
     set($('benchScrap'), String(s.scrap));
+    $('parts').replaceChildren(...Object.entries(PARTS).map(([id, name]) => { const e = make('span', '', `${name}: `); e.append(make('b', '', String(s.parts[id]))); return e; }));
     $('upgrades').replaceChildren(...UPGRADES.map((u) => {
-      const level = s.up[u.id], cost = u.costs[level], full = cost === undefined, li = make('li'), info = make('div'), b = make('button', 'btn', full ? 'Fertig' : `${cost} Teile`);
-      const head = make('h3', '', u.name), pips = make('span', 'pips');
-      pips.append(...u.costs.map((_, i) => make('i', i < level ? 'on' : '')));
+      const o = offer(s, u), li = make('li'), info = make('div'), head = make('h3', '', u.name), pips = make('span', 'pips');
+      pips.append(...u.costs.map((_, i) => make('i', i < o.tier ? 'on' : '')));
+      pips.setAttribute('aria-label', `Stufe ${o.tier} von ${u.costs.length}`);
+      pips.setAttribute('role', 'img');
+      const slot = () => { const e = make('div', 'slot'); e.innerHTML = LOCK; return e; };
+      if (o.locked) { li.className = 'locked'; info.append(head, make('p', '', o.locked)); li.append(info, slot()); return li; }
       head.append(pips);
-      info.append(head, make('p', '', full ? 'Voll ausgebaut' : u.text[level]));
+      const text = make('p', '', o.full ? 'Voll ausgebaut' : u.text[o.tier]);
+      if (o.part) text.append(make('span', 'need', o.missing || `Verbraucht: 1× ${PARTS[o.part]}`));
+      info.append(head, text);
+      if (o.missing) { li.className = 'locked'; li.append(info, slot()); return li; }
+      const b = make('button', 'btn', o.full ? 'Fertig' : `${o.cost} Teile`);
       b.type = 'button';
       b.dataset.id = u.id;
-      b.disabled = full || s.scrap < cost;
-      b.setAttribute('aria-label', full ? `${u.name}: fertig` : `${u.name} für ${cost} Schrottteile bauen`);
-      if (!b.disabled) b.classList.add('primary');
+      b.disabled = !o.ok;
+      b.setAttribute('aria-label', o.full ? `${u.name}: fertig` : `${u.name} für ${o.cost} Schrottteile ausbauen`);
+      if (o.ok) b.classList.add('primary');
       b.addEventListener('click', () => onBuy(u.id));
       li.append(info, b);
       return li;
     }));
   }
 
+  // ---------- Raumschiff und Kodex ----------
+  ship(game, onFly) {
+    const s = game.save, tones = ['#8d7cff', '#4fc4ff', '#ff7a3c', '#ffd27a'];
+    $('sectors').replaceChildren(...SECTORS.map((d) => {
+      const open = d.id <= s.unlockedSectors, here = d.id === game.def.id, done = s.flags[`lit${d.id}`] > 0, li = make('li'), b = make('button', open ? '' : 'shut');
+      b.type = 'button';
+      b.style.setProperty('--tone', tones[d.id - 1]);
+      b.disabled = !open || here;
+      const found = d.logs.filter((l) => s.logs.includes(l.id)).length;
+      b.append(
+        make('span', 'state', !open ? 'Kein Signal' : here ? 'Du bist hier' : done ? 'Leuchtturm brennt' : s.flags[`seen${d.id}`] ? 'Leuchtturm dunkel' : 'Neues Signal'),
+        make('b', '', open ? d.name : `Sektor ${d.id}`),
+        make('small', '', open ? `${d.teaser} Logs ${found}/${d.logs.length}` : `Gesperrt – Entzünde erst den Leuchtturm in Sektor ${d.id - 1}`),
+      );
+      b.addEventListener('click', () => onFly(d.id));
+      li.append(b);
+      return li;
+    }));
+  }
+  codex(save) {
+    const all = Object.entries(LOGS);
+    set($('codexSum'), `${save.logs.length} von ${all.length} Logs gefunden`);
+    $('logs').replaceChildren(...SECTORS.flatMap((d) => {
+      const known = d.id <= save.unlockedSectors, dl = make('dl');
+      for (const [id, log] of all) if (log.sector === d.id) { const has = save.logs.includes(id); dl.append(make('dt', has ? '' : 'miss', has ? log.title : '??? Noch nicht gefunden')); if (has) dl.append(make('dd', '', log.text)); }
+      return [make('h3', '', known ? d.name : `Sektor ${d.id}`), dl];
+    }));
+  }
+
   // ---------- Fenster ----------
-  /** Zeigt genau ein Fenster: menu, pause, bench, end oder keines */
+  /** Zeigt genau ein Fenster: menu, pause, bench, ship, codex, end oder keines */
   open(name) {
     for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== name;
     $('veil').hidden = !name;
@@ -143,8 +187,8 @@ export class Ui {
     if (name) { const first = $(name).querySelector('[data-first]:not([hidden])') || $(name); first.focus({ preventScroll: true }); $(name).scrollTop = 0; } else document.activeElement?.blur();
   }
   stats(save) {
-    const min = Math.floor(save.time / 60), sec = String(Math.floor(save.time) % 60).padStart(2, '0');
-    const rows = [['Spielzeit', `${min}:${sec} min`], ['Gegner besiegt', save.kills], ['Zurückgebeamt', save.beams], ['Fundstücke gescannt', `${save.scans.length} von 6`]];
+    const min = Math.floor(save.time / 60), sec = String(Math.floor(save.time) % 60).padStart(2, '0'), tiers = Object.values(save.upgradeTiers).reduce((a, b) => a + b, 0), most = UPGRADES.reduce((a, u) => a + u.costs.length, 0);
+    const rows = [['Spielzeit', `${min}:${sec} min`], ['Gefundene Logs', `${save.logs.length} von ${Object.keys(LOGS).length}`], ['Besiegte Gegner', save.kills], ['Upgrades', `${tiers} von ${most}`], ['Zurückgebeamt', save.beams]];
     $('stats').replaceChildren(...rows.map(([a, b]) => { const d = make('div'); d.append(make('dt', '', a), make('dd', '', String(b))); return d; }));
   }
 }
