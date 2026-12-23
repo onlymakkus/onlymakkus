@@ -129,15 +129,16 @@ input::placeholder { color: #85838f; }
 .switch input:checked + span::after { translate: 19px 0; background: #fff; }
 .switch input:focus-visible + span { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-#start { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 6px #12141f; }
+#start { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 6px #12141f, 0 20px 0 6px #12141f; }
+#cancel { position: relative; z-index: 2; }
 #start:disabled { opacity: 1; background: #33303a; color: #aaa9b4; }
 @media (min-width: 820px) {
-  #lobby { width: min(800px, calc(100vw - 60px)); }
+  #lobby { width: min(800px, calc(100vw - 60px)); left: clamp(30px, calc(100vw - 830px), 7vw); }
   #lobby #share { grid-template-columns: auto 1fr; align-items: center; gap: 4px 26px; }
   #share h2 { grid-column: 1 / -1; }
   #share .row { justify-self: start; }
   #tableSetup { grid-template: 'head rules' auto 'seats rules' 1fr 'seats start' auto / 1fr 1fr; gap: 10px 28px; }
-  #seatHead { grid-area: head; } #lobbySeats { grid-area: seats; } #options { grid-area: rules; align-content: start; } #start { grid-area: start; align-self: end; }
+  #seatHead { grid-area: head; } #lobbySeats { grid-area: seats; align-self: start; } #options { grid-area: rules; align-content: start; } #start { grid-area: start; align-self: end; }
   #lobby #cancel { justify-self: start; padding: 0; }
 }
 

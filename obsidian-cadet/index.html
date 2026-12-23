@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Obsidian Cadet — onlymakkus</title>
+  <meta name="description" content="Weltraum-Flipper im Browser: Bumper, Hyperspace-Orbit, Rampe und Multiball. Vom Cadet zum Admiral.">
+  <meta name="theme-color" content="#07080f">
+  <meta property="og:title" content="Obsidian Cadet">
+  <meta property="og:description" content="Weltraum-Flipper. Schaffst du es vom Cadet zum Admiral?">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-sheet="menu">
+  <header class="top">
+    <a class="tool glass" href="../gaming.html" aria-label="Zurück zum Gaming-Hub"><span aria-hidden="true">←</span> <b>OM</b></a>
+    <div class="tools">
+      <button class="tool glass" id="nudge" type="button" title="Tisch anstoßen (Pfeil hoch oder W)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V7M7 11.5L12 6.5l5 5M3.5 8v8M20.5 8v8"/></svg><span>Stoßen</span></button>
+      <button class="tool glass" id="pauseBtn" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+      <button class="tool glass" id="mute" type="button"></button>
+    </div>
+  </header>
+
+  <div class="cabinet" id="cabinet">
+    <canvas id="view" aria-label="Flippertisch"></canvas>
+    <button class="shoot" id="shoot" type="button" hidden>Halten</button>
+  </div>
+
+  <aside class="board" aria-label="Anzeige">
+    <div class="dmd"><canvas id="dmd" role="img" aria-label="Punktestand"></canvas></div>
+    <section class="card glass">
+      <h2>Auftrag</h2>
+      <p id="mission"></p>
+      <div class="pips" id="pips"></div>
+    </section>
+    <section class="card glass">
+      <h2>Rang</h2>
+      <ol class="ranks" id="ranks"></ol>
+    </section>
+    <section class="card glass">
+      <h2>Multiball</h2>
+      <div class="lamps" id="lamps" role="img"></div>
+      <p class="small" id="multiText"></p>
+    </section>
+  </aside>
+  <p class="sr" id="live" role="status"></p>
+
+  <div class="veil" id="veil">
+    <section class="sheet glass" id="menu" role="dialog" aria-labelledby="menuTitle" tabindex="-1">
+      <h1 id="menuTitle">Obsidian <span>Cadet</span></h1>
+      <p>Drei Kugeln, fünf Ränge. Erfüll Aufträge und flipper dich vom Cadet zum Admiral.</p>
+      <button class="btn primary" id="start" type="button" data-first>Spiel starten</button>
+      <div>
+        <h2>Bestenliste</h2>
+        <ol class="best" id="best"></ol>
+        <p class="small" id="bestInfo">Lädt …</p>
+        <p class="small" id="own" hidden></p>
+      </div>
+      <details class="keys">
+        <summary>Steuerung</summary>
+        <dl>
+          <div><dt>Linker Flipper</dt><dd><kbd>←</kbd> <kbd>A</kbd> <kbd>Y</kbd></dd></div>
+          <div><dt>Rechter Flipper</dt><dd><kbd>→</kbd> <kbd>D</kbd> <kbd>M</kbd></dd></div>
+          <div><dt>Abschuss, halten und loslassen</dt><dd><kbd>Leertaste</kbd> <kbd>↓</kbd></dd></div>
+          <div><dt>Tisch anstoßen</dt><dd><kbd>↑</kbd> <kbd>W</kbd></dd></div>
+          <div><dt>Pause</dt><dd><kbd>Esc</kbd> <kbd>P</kbd></dd></div>
+        </dl>
+        <p>Am Handy: linke Bildschirmhälfte linker Flipper, rechte Hälfte rechter Flipper.</p>
+      </details>
+    </section>
+
+    <section class="sheet glass" id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" tabindex="-1" hidden>
+      <h2 class="big" id="pauseTitle">Pause</h2>
+      <button class="btn primary" id="resume" type="button" data-first>Weiterspielen</button>
+      <button class="btn" id="restart" type="button">Neues Spiel</button>
+      <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
+    </section>
+
+    <section class="sheet glass" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1" hidden>
+      <h2 class="big" id="endTitle">Game Over</h2>
+      <p class="total"><b id="endScore"></b> <span id="endInfo"></span></p>
+      <dl class="stats" id="endStats"></dl>
+      <form class="join" id="saveForm">
+        <input id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button class="btn" id="save" type="submit">Eintragen</button>
+      </form>
+      <p class="small" id="saveInfo" role="status" hidden></p>
+      <button class="btn primary" id="again" type="button" data-first>Nochmal spielen</button>
+      <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
+    </section>
+  </div>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>

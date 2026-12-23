@@ -94,8 +94,9 @@ function drawLobby() {
     el('span', {}, s.name),
     el('small', {}, i === me ? (i ? 'du' : 'du, Host') : i === 0 ? 'Host' : s.bot ? 'Bot' : s.online ? '' : 'offline'),
     boss && i ? button('Entfernen', () => host.removeSeat(i), `${s.name} entfernen`) : null));
-  for (let i = n; i < MAX_PLAYERS; i++) {
-    rows.push(el('li', { className: 'free' }, el('span', {}, 'Freier Platz'), boss && i === n ? button('Bot dazu', () => host.addBot()) : null));
+  if (n < MAX_PLAYERS) {
+    const free = MAX_PLAYERS - n;
+    rows.push(el('li', { className: 'free' }, el('span', {}, free === 1 ? 'Noch ein Platz frei' : `Noch ${free} Plätze frei`), boss ? button('Bot dazu', () => host.addBot()) : null));
   }
   $('lobbySeats').replaceChildren(...rows);
 
