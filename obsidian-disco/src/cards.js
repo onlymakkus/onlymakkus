@@ -20,7 +20,6 @@ export function deckOf({ lang, sku }) {
   return keys.find((k) => k === lang) ?? keys.find((k) => k === lang.split('-')[0]) ?? '';
 }
 export const deckName = (key) => DECKS[key] ?? '';
-export const deckNames = () => Object.values(DECKS);
 
 const loaded = new Map();
 async function loadDeck(key) {
