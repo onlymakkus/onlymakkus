@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="stein" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#262b3a"/><stop offset=".45" stop-color="#10131c"/><stop offset="1" stop-color="#0a0c10"/></linearGradient>
+    <radialGradient id="glut" cx=".5" cy="1.02" r=".72"><stop stop-color="#ff4a2e" stop-opacity=".55"/><stop offset="1" stop-color="#ff4a2e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="kante" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e4ebff" stop-opacity=".75"/><stop offset=".4" stop-color="#e4ebff" stop-opacity=".12"/><stop offset="1" stop-color="#ff8a4a" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="om" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb454"/><stop offset=".45" stop-color="#ff6a3c"/><stop offset="1" stop-color="#ff2f34"/></linearGradient>
+    <clipPath id="form"><rect x="12" y="12" width="488" height="488" rx="112" /></clipPath>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#stein)"/>
+  <g clip-path="url(#form)">
+    <rect width="512" height="512" fill="url(#glut)"/>
+    <path d="M0 0H350L130 512H0Z" fill="#dbe4ff" opacity=".05"/>
+  </g>
+  <rect x="15" y="15" width="482" height="482" rx="109" fill="none" stroke="url(#kante)" stroke-width="6"/>
+  <path d="M109.8 154L211.8 154L235.6 177.8L235.6 334.2L211.8 358L109.8 358L86 334.2L86 177.8ZM131.9 196.5L131.9 315.5L189.7 315.5L189.7 196.5ZM259.4 154L303.6 154L342.7 239L381.8 154L426 154L426 358L383.5 358L383.5 247.5L356.3 303.6L329.1 303.6L301.9 247.5L301.9 358L259.4 358Z" fill="#05060a" fill-rule="evenodd" opacity=".55" transform="translate(0 9)" stroke="#05060a" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M109.8 154L211.8 154L235.6 177.8L235.6 334.2L211.8 358L109.8 358L86 334.2L86 177.8ZM131.9 196.5L131.9 315.5L189.7 315.5L189.7 196.5ZM259.4 154L303.6 154L342.7 239L381.8 154L426 154L426 358L383.5 358L383.5 247.5L356.3 303.6L329.1 303.6L301.9 247.5L301.9 358L259.4 358Z" fill="url(#om)" fill-rule="evenodd" stroke="url(#om)" stroke-width="10" stroke-linejoin="round"/>
+</svg>

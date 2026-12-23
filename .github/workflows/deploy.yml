@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'obsidian-imposter/**', 'shard-runner/**', 'signal-jump/**', '.github/workflows/deploy.yml']
+    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'obsidian-imposter/**', 'shard-runner/**', 'signal-jump/**', 'gaming.html', 'manifest.json', 'pwa.js', 'sw.js', 'scripts/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,8 @@ jobs:
             cp -r "$spiel/dist" "_site/$spiel"
             test -s "_site/$spiel/index.html"
           done
+          # Installierbare App: Hub und alle dort verlinkten Spiele, auch neue
+          node scripts/pwa-einbauen.mjs _site
           # Lieber abbrechen als eine unvollständige Seite veröffentlichen
           test -s _site/index.html
           test -s _site/gaming.html

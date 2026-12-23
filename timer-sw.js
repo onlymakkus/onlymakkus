@@ -1,7 +1,7 @@
 // Service Worker NUR für timer.html — registriert mit scope:'/timer.html', greift also für
 // keine andere onlymakkus-Seite. Cached die Timer-Seite + ihr Manifest/Icons, damit sie in
 // der Halle auch mit schlechtem/keinem Empfang neu öffnet, nachdem sie einmal geladen wurde.
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE_NAME = `om-timer-${CACHE_VERSION}`;
 
 const ASSETS = [
@@ -25,7 +25,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      // Nur eigene alte Caches löschen, der Rest gehört der Arcade (sw.js)
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('om-timer-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

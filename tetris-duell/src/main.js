@@ -434,7 +434,7 @@ function onRoom(type, d) {
     case 'down':
       if (!match || match.gone) break;
       match.downAt = Date.now();
-      $('banner').textContent = 'Verbindung unterbrochen, ich verbinde neu …';
+      $('banner').textContent = 'Verbindung wird wiederhergestellt …';
       $('banner').hidden = false;
       input.reset();
       break;
