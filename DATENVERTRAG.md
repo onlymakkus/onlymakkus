@@ -140,6 +140,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `tt_hi` / `tt_name` | wie oben | Tetris (`tt_hi` stammt vom alten Spiel und wird nicht mehr gelesen) |
 | `om_tetris_rekorde` / `om_tetris_stumm` | JSON-Liste / `'0'`\|`'1'` | Tetris |
 | `fb_hi` / `fb_name` | wie oben | Flappy |
+| `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
 | `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
 | `meta:${gameKey}` | JSON (Spiel-Metafortschritt) | Schwarmkern — **Fallback**, wenn `game_meta_progress` nicht erreichbar ist oder kein Profil eingeloggt ist |
@@ -174,7 +175,7 @@ IDs: `acct`, `acctLogin`, `acctChip`, `acctMenu`, `acctName`, `acctMenuName`, `a
 Verschiedene Dateien nennen dieselbe Variable unterschiedlich (`SESS`, `SESSION_KEY`) — das ist eine reine Variablennamens-Inkonsistenz im Code, **nicht** relevant fürs Redesign, da beide denselben `localStorage`-Key `'om_profile_session'` referenzieren.
 
 ### Custom-Cursor-Element `#cursor`
-Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `flappy.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
+Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
 **Nicht** vorhanden in den bereits redesignten „Split-Second"-Seiten (`index`, `kalender`, `uebungen`, `crossfit`, `challenge`, `ranking`, `profile`) — dort wurde der Custom-Cursor im vorherigen Redesign-Durchlauf bereits bewusst entfernt (samt der zugehörigen `document.getElementById('cursor')`-Aufrufe). Funktional: rein dekorativ (folgt der Maus, vergrößert sich über Links/Buttons via `mouseenter`/`mouseleave`), **keine Spiellogik hängt daran** — aber der JS-Zugriff erfolgt ohne Null-Check, d. h. ein fehlendes `#cursor`-Div wirft bei jeder Mausbewegung einen Fehler in der Konsole. Entscheidung pro Seite nötig: Div behalten (auch wenn per CSS ausgeblendet) oder den zugehörigen JS-Block mit entfernen.
 
 ### Canvas- und Spiel-IDs (spielspezifisch, nicht seitenübergreifend)
