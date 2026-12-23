@@ -282,6 +282,7 @@ const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 },
 const BONUS = { points: 3, seconds: 6, warn: 2.2 };
 const GRACE = 0.09;    // s, die man vor einem tödlichen Zug noch abbiegen kann
 const GRACE_FED = 0.18; // dasselbe, wenn im selben Feld gerade ein Orb lag
+const LATE = 0.45;     // so weit darf der Kopf schon im nächsten Feld sein, damit eine Kurve noch sofort gilt
 const GHOSTS = 18;     // so viele verlassene Felder merkt sich die Lichtspur
 const same = (a, b) => a.x === b.x && a.y === b.y;
 
@@ -296,6 +297,7 @@ class Game {
     this.eaten = this.score = this.steps = 0;
     this.grow = 0;          // noch ausstehendes Wachstum
     this.grew = false;      // ist sie mit dem laufenden Schritt gewachsen?
+    this.bent = false;      // hat der laufende Schritt schon eine Kurve gemacht?
     this.tasted = true;     // wurde das aktuelle Feld schon auf Orbs geprüft?
     this.fed = false;       // lag im aktuellen Feld ein Orb?
     this.tempo = this.pace; // tatsächliches Tempo, gleitet weich zum Ziel
@@ -326,8 +328,24 @@ class Game {
     return true;
   }
 
-  ahead(dir) {
-    const h = this.cells[0], x = h.x + dir.x, y = h.y + dir.y;
+  /**
+   * Kommt die Eingabe kurz nach dem Feldwechsel, wird der laufende Schritt noch umgelenkt,
+   * statt bis zum nächsten Feld zu warten. Höchstens einmal pro Schritt, sonst ginge bei
+   * schnellen Folgen eine Kurve verloren. Liefert den Versatz des Kopfs für die Darstellung.
+   */
+  bend(dir) {
+    const old = this.dir;
+    if (this.bent || this.tasted || this.queue.length || this.progress >= LATE || (dir.x === 0) === (old.x === 0)) return null;
+    const c = this.ahead(dir, this.cells[1]);
+    if (c.x < 0 || c.y < 0 || c.x >= N || c.y >= N || this.cells.some((o) => same(o, c))) return null;
+    this.cells[0] = c;
+    this.dir = dir;
+    this.bent = true;
+    return { x: (old.x - dir.x) * this.progress, y: (old.y - dir.y) * this.progress };
+  }
+
+  ahead(dir, h = this.cells[0]) {
+    const x = h.x + dir.x, y = h.y + dir.y;
     return this.wrap ? { x: (x + N) % N, y: (y + N) % N } : { x, y };
   }
 
@@ -349,7 +367,7 @@ class Game {
     this.progress += (dt * 1000 * boost) / this.tempo;
     while (!this.end) {
       // Gegessen wird, sobald der Kopf den Orb sichtbar berührt.
-      if (!this.tasted && this.progress >= 0.45) { this.tasted = true; this.taste(on); }
+      if (!this.tasted && this.progress >= LATE) { this.tasted = true; this.taste(on); }
       if (this.end || this.progress < 1) return;
       const dir = this.queue[0] ?? this.dir, next = this.ahead(dir), hit = this.blocked(next);
       if (hit) {
@@ -364,6 +382,7 @@ class Game {
       this.waited = 0;
       this.fed = false;
       this.queue.shift();
+      this.bent = dir !== this.dir;
       this.dir = dir;
       this.cells.unshift(next);
       this.grew = this.grow > 0;
@@ -766,6 +785,7 @@ const MARGIN = 130;      // so weit dürfen Funken über das Feld hinausfliegen
 let game, state = 'ready'; // ready, run, pause, dead
 let maxPixels = 9e6;
 let shake = 0, clock = 0, headAngle = 0, bite = 0;
+const slip = { x: 0, y: 0 }; // Rest einer späten Kurve, klingt in wenigen Bildern ab
 let pulses = [];         // Leucht-Impulse, Abstand vom Kopf in Feldern
 let deadFor = 0, shattered = 0;
 
@@ -839,12 +859,13 @@ function trace() {
     let dx = c.x - prev.x, dy = c.y - prev.y;
     if (Math.abs(dx) > 1) dx -= Math.sign(dx) * N;
     if (Math.abs(dy) > 1) dy -= Math.sign(dy) * N;
-    if (i === 1) { nx.push(ux + dx * (1 - p)); ny.push(uy + dy * (1 - p)); }
+    if (i === 1) { nx.push(ux + dx * (1 - p) + slip.x); ny.push(uy + dy * (1 - p) + slip.y); }
     ux += dx; uy += dy;
     nx.push(ux); ny.push(uy);
     prev = c;
   }
-  if (p < 0.001) { nx.shift(); ny.shift(); }
+  const atNode = Math.hypot(nx[0] - nx[1], ny[0] - ny[1]) < 0.001; // Kopf steht genau auf einer Feldmitte
+  if (atNode) { nx.shift(); ny.shift(); }
 
   const { x, y, d } = path;
   x.length = y.length = d.length = 0;
@@ -856,7 +877,7 @@ function trace() {
   put(nx[0], ny[0]);
   for (let i = 1; i < nx.length - 1; i++) {
     const ax = nx[i] - nx[i - 1], ay = ny[i] - ny[i - 1], bx = nx[i + 1] - nx[i], by = ny[i + 1] - ny[i];
-    const la = Math.abs(ax) + Math.abs(ay), lb = Math.abs(bx) + Math.abs(by), r = Math.min(0.5, la, lb);
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), r = Math.min(0.5, la, lb);
     const x0 = nx[i] - (ax / la) * r, y0 = ny[i] - (ay / la) * r, x1 = nx[i] + (bx / lb) * r, y1 = ny[i] + (by / lb) * r;
     put(x0, y0);
     if (Math.abs(ax / la - bx / lb) < 0.01 && Math.abs(ay / la - by / lb) < 0.01) put(nx[i], ny[i]);
@@ -869,10 +890,9 @@ function trace() {
   put(nx[nx.length - 1], ny[ny.length - 1]);
   // Kurven sind kürzer als Ecken. Deshalb wird das Schwanzende als Punkt gesucht, nicht über die Länge.
   const back = cells.length - 1 - (game.grew ? 1 - p : 0);
-  let seen = 0, want = back - p, ex = nx[0], ey = ny[0];
-  if (p < 0.001) want = back;
-  else seen = 0;
-  for (let i = p < 0.001 ? 0 : 1; i < nx.length; i++) {
+  const want = back - (atNode ? 0 : p);
+  let seen = 0, ex = nx[0], ey = ny[0];
+  for (let i = atNode ? 0 : 1; i < nx.length; i++) {
     if (seen + 1 >= want || i === nx.length - 1) {
       const k = clamp(want - seen, 0, 1), j = Math.min(i + 1, nx.length - 1);
       ex = nx[i] + (nx[j] - nx[i]) * k; ey = ny[i] + (ny[j] - ny[i]) * k;
@@ -895,6 +915,9 @@ const glowAt = (d) => {
 };
 
 function drawSnake(dt) {
+  const settle = Math.exp(-dt * 38);
+  slip.x *= settle;
+  slip.y *= settle;
   trace();
   const { x, y, d, body: len } = path;
   for (const p of pulses) p.at += dt * Math.max(26, len * 1.5);
@@ -976,8 +999,10 @@ function drawSnake(dt) {
 }
 
 function drawHead(x, y, dt) {
-  const goal = Math.atan2(game.dir.y, game.dir.x), diff = ((goal - headAngle + Math.PI * 3) % TAU) - Math.PI;
-  headAngle += diff * (1 - Math.exp(-dt * 32));
+  // Eine vorgemerkte Kurve sieht man sofort: Der Kopf dreht sich schon hinein.
+  const { dir } = game, next = game.queue[0] ?? dir;
+  const goal = Math.atan2(dir.y + next.y * 1.4, dir.x + next.x * 1.4), diff = ((goal - headAngle + Math.PI * 3) % TAU) - Math.PI;
+  headAngle += diff * (1 - Math.exp(-dt * 40));
   bite *= Math.exp(-dt * 9);
   const lit = Math.round(clamp(bite, 0, 1) * (LIT - 1)), grow = 1 + bite * 0.16; // nur in die Breite, sonst wirkt es wie ein Satz nach vorn
   copies(x, y, 1.6, (cx, cy) => {
@@ -1085,6 +1110,7 @@ function newRound() {
   game = new Game(mode === 'wrap');
   fx.clear();
   pulses = [];
+  slip.x = slip.y = 0;
   shake = bite = headAngle = deadFor = shattered = 0;
   best = bestBefore = parseInt(store.get(BEST[mode]) || '0', 10) || 0;
   recordShown = false;
@@ -1109,7 +1135,7 @@ function showMode() {
 
 function run() {
   if (state === 'ready') sound.start();
-  ramp = 0.35; // läuft in einer halben Sekunde sanft auf volles Tempo
+  ramp = 0.6; // läuft kurz an, gleich danach gilt volles Tempo
   setState('run');
 }
 function pause() { if (state === 'run') setState('pause'); }
@@ -1119,7 +1145,10 @@ function toggle() {
 }
 function steer(dir) {
   if (state === 'ready') run();
-  if (state === 'run' && game.turn(dir)) sound.turn();
+  if (state !== 'run') return;
+  const late = game.bend(dir);
+  if (late) { slip.x += late.x; slip.y += late.y; }
+  if (late || game.turn(dir)) sound.turn();
 }
 
 const events = {
@@ -1204,7 +1233,7 @@ addEventListener('keydown', (e) => {
 
 // Wischen geht auf dem ganzen Bildschirm und ohne Absetzen: Nach jeder erkannten
 // Strecke wandert der Bezugspunkt mit, die nächste Kurve braucht nur wieder SWIPE Pixel.
-const SWIPE = 18;
+const SWIPE = 13;
 let finger = null;
 addEventListener('pointerdown', (e) => {
   if (!e.isPrimary || e.button !== 0 || open() || e.target.closest?.('button, a, .dock')) return;
@@ -1408,7 +1437,7 @@ function frame(ms) {
   if (skyDt > 0.03 && !open()) { sky.draw(skyDt); skyDt = 0; }
 
   if (state === 'run') {
-    ramp = Math.min(1, ramp + dt * 1.4);
+    ramp = Math.min(1, ramp + dt * 1.6);
     game.update(moveDt, ramp, events);
   }
   if (shake > 0) {
