@@ -150,6 +150,7 @@
       box-shadow: 0 0 24px color-mix(in srgb, var(--m) 40%, transparent); animation: mint .7s .15s var(--ease) backwards;
     }
     @keyframes mint { from { transform: scale(.3) rotate(-50deg); opacity: 0; } }
+    a.btn { display: grid; place-items: center; text-decoration: none; }
     .legal { display: flex; gap: 18px; font-size: 13px; }
     .legal a { color: var(--muted); text-underline-offset: 3px; }
     .legal a:hover { color: var(--ink); }
@@ -188,6 +189,7 @@
         <div class="medal" id="medal"><i></i><span id="medalName"></span></div>
       </div>
       <button class="btn primary" id="play" type="button"></button>
+      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
       <form class="save" id="save">
         <input name="name" id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
         <input class="trap" name="website" id="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -1158,6 +1160,7 @@ function openSheet(ended) {
   $('saveName').value = store.get(NAME) || '';
   $('saveBtn').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
   say('');
+  $('hub').hidden = !ended;
   $('play').textContent = ended ? 'Nochmal spielen' : state === 'pause' ? 'Weiterfliegen' : 'Spielen';
   openedAt = performance.now();
   $('veil').hidden = false;
