@@ -110,24 +110,25 @@
     .badges{position:absolute;top:9px;right:9px;z-index:2;display:flex;gap:5px;line-height:1}
     .badges span{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.66rem;letter-spacing:.07em;padding:5px 7px;border-radius:7px;color:#a9afbd;background:linear-gradient(160deg,rgba(200,212,255,.16),rgba(200,212,255,.03) 60%),rgba(12,14,22,.86);border:1px solid rgba(200,212,245,.18)}
     .badges .hot{color:#ffc27a;border-color:rgba(255,180,84,.45)}
+    .badges .mp{color:#241300;background:#ffb454;border-color:#ffd08a;font-weight:600}
 
-    /* Noch nicht veröffentlicht: data-soon steht dort, wo später href steht */
-    .soon,[data-soon] .go{display:none}
-    [data-soon]{cursor:default}
-    [data-soon] .soon{display:inline}
+    /* data-status="soon" an einer Karte: Badge BALD, gedimmter Knopf, kein Klick (den Link nimmt das Skript heraus) */
+    [data-status="soon"]{cursor:default}
+    [data-status="soon"] .badges::before{content:'BALD';font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.66rem;letter-spacing:.07em;padding:5px 7px;border-radius:7px;color:#ffc27a;background:rgba(12,14,22,.9);border:1px dashed rgba(255,180,84,.55)}
+    [data-status="soon"] :is(.feature-arrow,.strip-go,.compact-arrow){opacity:.45}
 
     /* ---------- CAROUSEL / FEATURE ---------- */
     .carousel-wrap{position:relative;padding:0 60px}
     .carousel-track{position:relative;overflow:hidden;border-radius:22px}
     .carousel-slides{display:flex;transition:transform .5s var(--ease-out)}
     .carousel-slide{flex:0 0 100%;min-width:100%;display:grid}
-    .carousel-slide[data-game="funke"]{--tint:#8fdb6a}
+    .carousel-slide[data-game="obsidian-drift"]{--tint:#ff7a3c}
+    .carousel-slide[data-game="shard-runner"]{--tint:#4bc8ff}
     .carousel-slide[data-game="schwarmkern"]{--tint:#ff4e1a}
     .carousel-slide[data-game="rover-9"]{--tint:#ffb454}
     .carousel-slide[data-game="rover-9"] .feature-card{background:radial-gradient(70% 110% at 28% 100%,rgba(255,170,70,.2),transparent 72%),var(--glass)}
     .feature-card{display:grid;grid-template-columns:1.05fr 1fr;border-radius:22px;padding:12px;box-shadow:inset 0 1px 0 var(--shine);transition:border-color .25s var(--ease)}
     .feature-card:hover{border-color:color-mix(in srgb,var(--accent) 70%,var(--amber))}
-    .feature-card[data-soon]:hover{border-color:var(--edge-hi)}
     .feature-visual{display:grid;min-height:330px}
     .feature-content{padding:28px 32px;display:flex;flex-direction:column;justify-content:center;gap:14px}
     .feature-badge{font-family:'IBM Plex Mono',monospace;font-size:.75rem;letter-spacing:.06em;color:var(--accent-text)}
@@ -139,13 +140,6 @@
     .feature-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;border:1px solid var(--line);border-radius:7px;padding:4px 9px;color:var(--faint)}
     .feature-arrow{align-self:flex-start;margin-top:8px;min-height:46px;display:flex;align-items:center;padding:0 20px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:.94rem;transition:filter .2s var(--ease)}
     .feature-card:hover .feature-arrow{filter:brightness(1.1)}
-    [data-soon] .feature-arrow{background:none;border:1px solid var(--line);color:var(--amber);filter:none}
-
-    .crt{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:28px 34px;font:500 1rem/1.6 'IBM Plex Mono',monospace;color:#8fdb6a;text-shadow:0 0 14px rgba(143,219,106,.55)}
-    .crt b{font-weight:400;font-size:4rem;line-height:1.1;letter-spacing:.08em;margin-bottom:12px}
-    .crt p:nth-of-type(3){color:#ffb454;text-shadow:0 0 14px rgba(255,180,84,.45)}
-    .crt i{display:inline-block;width:.6em;height:1.05em;vertical-align:-.18em;background:currentColor;animation:blink 1.1s steps(1) infinite}
-    .crt::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 4px)}
 
     .carousel-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--shine);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.4rem;line-height:1;transition:border-color .18s var(--ease);z-index:10}
     .carousel-nav:hover{border-color:var(--accent)}
@@ -156,33 +150,68 @@
     .carousel-dot::before{content:'';width:8px;height:8px;border-radius:4px;background:var(--faint);opacity:.5;transition:width .3s var(--ease)}
     .carousel-dot.active::before{width:24px;background:var(--accent);opacity:1}
 
-    /* ---------- SPIELE ---------- */
-    .filters{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 22px}
+    /* ---------- WEITERSPIELEN ---------- */
+    .resume{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:20px;padding:0 16px;border-radius:12px;font-size:.88rem;color:var(--muted);transition:border-color .18s var(--ease)}
+    .resume b{font-weight:600;color:var(--ink)}
+    .resume span{color:var(--accent-text);transition:transform .18s var(--ease-out),color .18s var(--ease)}
+    .resume:hover{border-color:var(--accent)}
+    .resume:hover span{transform:translateX(3px);color:var(--amber)}
+    .resume[hidden]{display:none}
+
+    /* ---------- STREIFEN: Wordle des Tages, Der letzte Funke ---------- */
+    .strip-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 22px;padding:10px 22px 10px 10px;border-radius:18px;transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+    .strip-card .art{width:136px;height:84px}
+    .strip-text{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+    .strip-title{font-family:'Big Shoulders Display';font-weight:800;font-size:2.1rem;line-height:.95;text-transform:uppercase}
+    .strip-sub{font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--accent-text)}
+    .strip-text p{flex-basis:100%;font-size:.88rem;line-height:1.5;color:var(--muted)}
+    .strip-go{display:flex;align-items:center;min-height:42px;padding:0 18px;border-radius:11px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent-text);font-weight:600;font-size:.9rem;white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease)}
+    .strip-card[href]:hover .strip-go{background:var(--accent);color:var(--on-accent)}
+    .strip-card .term{display:grid;place-content:center;font:500 .68rem/1.5 'IBM Plex Mono',monospace;color:#8fdb6a;--tint:#8fdb6a}
+    .strip-card .term b{font-weight:400;font-size:1.5rem;line-height:1.2;letter-spacing:.08em}
+    .strip-card .term i{display:inline-block;width:.6em;height:1.05em;vertical-align:-.18em;background:currentColor;animation:blink 1.1s steps(1) infinite}
+    .daily{display:inline-flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;font-weight:500;color:var(--amber)}
+    .daily::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+    .daily.won{color:var(--gut)}
+    .daily.lost{color:var(--faint)}
+
+    /* ---------- THEMEN-REIHEN ---------- */
+    .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0}
     .filters button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--edge);background:var(--glass);box-shadow:inset 0 1px 0 var(--shine);font-size:.86rem;font-weight:500;color:var(--muted);cursor:pointer;transition:border-color .18s var(--ease),color .18s var(--ease),transform .12s var(--ease-out)}
     .filters button:hover{border-color:var(--accent);color:var(--ink)}
     .filters button:active{transform:scale(.96)}
     .filters button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-text);background:color-mix(in srgb,var(--accent) 13%,transparent)}
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
+    .row{padding-top:52px}
+    .row[hidden]{display:none}
+    .row-head{display:flex;align-items:center;gap:6px 16px;margin-bottom:20px}
+    .row-head h2{font-family:'Big Shoulders Display';font-weight:800;font-size:2.5rem;line-height:.95;text-transform:uppercase}
+    .row-head p{font-size:.88rem;color:var(--faint);padding-top:8px}
+    .row-head::after{content:'';flex:1;height:1px;background:var(--line);margin-top:8px}
+
     .compact-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .grid-gross{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .grid-gross>*{grid-column:span 2}
+    .grid-gross>.gross{grid-column:span 3}
+    .grid-gross>.strip-card{grid-column:1/-1}
+    .grid-klein{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
     .compact-card{border-radius:20px;padding:12px;display:grid;grid-template-columns:1fr auto;align-content:start;transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
-    .compact-card[hidden]{display:none}
-    .compact-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 70%,var(--amber));box-shadow:inset 0 1px 0 var(--shine),0 0 22px -8px var(--amber),0 16px 40px -16px var(--accent)}
-    .compact-card[data-soon]:hover{border-color:color-mix(in srgb,var(--amber) 45%,var(--edge));box-shadow:inset 0 1px 0 var(--shine),0 0 20px -10px var(--amber),var(--drop)}
-    .compact-card[href]:active{transform:scale(.985)}
+    .compact-card:hover,.strip-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 70%,var(--amber));box-shadow:inset 0 1px 0 var(--shine),0 0 22px -8px var(--amber),0 16px 40px -16px var(--accent)}
+    .compact-card[href]:active,.strip-card[href]:active{transform:scale(.985)}
     .compact-card .art{grid-column:1/-1;aspect-ratio:240/150;margin-bottom:16px}
     .compact-title,.compact-sub,.compact-desc{grid-column:1;padding-left:8px}
     .compact-title{font-family:'Big Shoulders Display';font-weight:800;font-size:2.1rem;line-height:.95;text-transform:uppercase}
     .compact-sub{font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--accent-text);margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 12px}
-    .daily{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--amber)}
-    .daily::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
-    .daily.won{color:var(--gut)}
-    .daily.lost{color:var(--faint)}
-    .daily[hidden]{display:none}
     .compact-desc{font-size:.88rem;color:var(--muted);line-height:1.55;margin-top:7px;padding-bottom:8px}
     .compact-arrow{grid-column:2;grid-row:2/5;align-self:end;margin:0 6px 8px 10px;font-size:1.3rem;line-height:1;color:var(--accent-text);transition:transform .18s var(--ease-out),color .18s var(--ease)}
     .compact-card[href]:hover .compact-arrow{transform:translateX(4px);color:var(--amber)}
-    .compact-arrow .soon{font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--amber)}
+    .gross .art{aspect-ratio:2/1}
+    .gross .compact-title{font-size:2.6rem}
+    .grid-klein .compact-card{padding:10px;border-radius:18px}
+    .grid-klein .art{margin-bottom:13px}
+    .grid-klein .compact-title{font-size:1.75rem}
+    .grid-klein .compact-desc{font-size:.83rem}
     .hero-coin-v small{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.7rem;color:var(--faint)}
 
     /* ---------- DISCORD ---------- */
@@ -202,7 +231,11 @@
 
     @media(max-width:960px){
       .hero-body{grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px}
-      .compact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .compact-grid{gap:14px}
+      .compact-title{font-size:1.75rem}
+      .gross .compact-title{font-size:2.2rem}
+      .grid-klein .compact-title{font-size:1.5rem}
+      .grid-klein .compact-desc{display:none}
       .feature-content{padding:20px 22px}
     }
     @media(max-width:720px){
@@ -221,22 +254,41 @@
       .feature-visual{min-height:0;height:210px}
       .feature-content{padding:22px 12px 14px;gap:12px;justify-content:start}
       .feature-arrow{margin-top:auto}
-      .crt{padding:16px 22px;font-size:.88rem;gap:0}
-      .crt b{font-size:2.6rem;margin-bottom:8px}
+      .row{padding-top:40px}
+      .row-head{flex-wrap:wrap;margin-bottom:16px}
+      .row-head p{flex-basis:100%;order:3;padding:0}
+      .row-head h2{font-size:2.2rem}
+      .compact-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+      .grid-gross>*,.grid-gross>.gross{grid-column:auto}
+      .grid-klein{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .strip-card{gap:4px 14px;padding:10px;border-radius:18px}
+      .strip-card .art{width:104px;height:88px}
+      .strip-title{font-size:1.7rem}
+      .strip-text p{display:none}
+      .strip-go{padding:0 13px;margin-right:4px}
+
+      /* Liste: Bild links, Text rechts */
+      .liste{grid-template-columns:128px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;padding:10px;border-radius:18px}
+      .liste .art{grid-column:1;grid-row:1/4;aspect-ratio:auto;min-height:112px;margin:0}
+      .liste :is(.compact-title,.compact-sub,.compact-desc){grid-column:2/4;padding-left:14px}
+      .liste .compact-title{font-size:1.7rem;padding-top:4px}
+      .liste .compact-sub{margin-top:5px}
+      .liste .compact-desc{grid-column:2;margin-top:5px;padding-bottom:4px;font-size:.84rem;line-height:1.45}
+      .liste .compact-arrow{grid-column:3;grid-row:3;margin:0 4px 5px 4px}
+      .liste .badges{top:auto;bottom:6px;right:auto;left:6px;gap:4px}
+      .liste .badges span,.liste .badges::before{font-size:.6rem!important;padding:4px 5px!important;border-radius:6px;letter-spacing:.04em}
     }
     @media(max-width:560px){
       .acct-name{display:none}
-      .compact-grid{grid-template-columns:minmax(0,1fr);gap:12px}
-      .compact-card{grid-template-columns:128px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;padding:10px;border-radius:18px}
-      .compact-card .art{grid-column:1;grid-row:1/4;aspect-ratio:auto;min-height:112px;margin:0}
-      .compact-title,.compact-sub,.compact-desc{grid-column:2/4;padding-left:14px}
-      .compact-title{font-size:1.7rem;padding-top:4px}
-      .compact-sub{margin-top:5px}
-      .compact-desc{grid-column:2;margin-top:5px;padding-bottom:4px;font-size:.84rem;line-height:1.45}
-      .compact-arrow{grid-column:3;grid-row:3;margin:0 4px 5px 4px}
-      .compact-card .badges{top:auto;bottom:6px;right:auto;left:6px;gap:4px}
-      .compact-card .badges span{font-size:.6rem;padding:4px 5px;border-radius:6px;letter-spacing:.04em}
+      .strip-card{column-gap:12px}
+      .strip-card .art{width:84px}
+      .strip-go{padding:0 10px}
+      .strip-card .daily{font-size:.72rem;white-space:nowrap}
+      .strip-card.lang .strip-go span{display:none}
+      .grid-klein .compact-arrow{display:none}
+      .grid-klein :is(.compact-title,.compact-sub){grid-column:1/-1;padding-left:5px}
     }
+    @media(max-width:389px){.strip-go span{display:none}}
 
     /* ---------- APP-HINWEIS (pwa.js blendet ihn ein) ---------- */
     .app-hint{position:fixed;z-index:900;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:6px;padding:5px;border-radius:14px;font-size:.84rem;line-height:1.35;background:linear-gradient(160deg,var(--line),transparent 50%),color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:fadeHint .4s var(--ease-out) both}
@@ -275,7 +327,7 @@
     .acct-login[hidden],.acct-chip[hidden],.acct-menu[hidden],.acct-lvl[hidden],.acct-menu-title[hidden],.acct-xp[hidden]{display:none}
 
     @media(max-width:560px){.acct{position:static}.acct-menu{top:calc(100% - 2px);right:16px}}
-    @media(max-width:350px){.acct-lvl{display:none}.acct-chip{padding:0 7px}}
+    @media(max-width:350px){nav{padding:10px 12px}.acct-lvl{display:none}.acct-chip{padding:0 7px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
@@ -320,16 +372,10 @@
     <span>Globale <b>Highscores</b></span>
   </div>
   <div class="tag-strip reveal">
-    <span>snake</span>
-    <span>wordle</span>
-    <span>block blast</span>
-    <span>flappy makkus</span>
-    <span>tetris</span>
-    <span>schiffe versenken</span>
-    <span>obsidian cadet</span>
-    <span>obsidian uno</span>
-    <span>obsidian wizard</span>
-    <span>obsidian imposter</span>
+    <span>party &amp; multiplayer</span>
+    <span>3d &amp; große action</span>
+    <span>arcade &amp; klassiker</span>
+    <span>wordle des tages</span>
     <span>globale highscores</span>
   </div>
 
@@ -338,6 +384,7 @@
       <p class="hero-tag">// skill issue incoming</p>
       <h1 class="hero-title">GAMING <span class="cut">AREA</span></h1>
       <p class="hero-sub">Ein ganzer Spielplatz. Globale Highscores. Keine Ausreden. Klassiker, Puzzles und ein episches Adventure — alles hier.</p>
+      <a class="resume glass" id="resume" hidden>Weiterspielen: <b></b><span aria-hidden="true">→</span></a>
     </div>
     <div class="hero-coin glass">
       <button class="hero-screen" id="heroDrop" type="button" aria-label="OM-Blöcke nochmal fallen lassen"></button>
@@ -355,7 +402,7 @@
     <div class="carousel-track">
       <div class="carousel-slides" id="carouselSlides">
         <div class="carousel-slide" data-game="schwarmkern">
-          <a href="schwarmkern/" class="feature-card glass">
+          <a href="schwarmkern/" class="feature-card glass" data-name="Schwarmkern">
             <div class="feature-visual">
               <!-- Eigener Screenshot: Bild ins Repo legen und den Pfad eintragen, z. B. data-shot="bilder/schwarmkern.jpg".
                    Leer oder nicht ladbar: Dann erscheint die gezeichnete Szene "schwarmkern" aus dem letzten Skript. -->
@@ -366,35 +413,49 @@
               <div class="feature-title">SCHWARM <span>KERN</span></div>
               <p class="feature-desc">Im Exosuit gegen den Schwarm: Drohnen, Jäger und gepanzerte Brüter kommen von allen Seiten, dazwischen riesige Bosse. Sammle Kerne, wähle Upgrades wie Kettenblitz und Railgun, entwickle Waffen weiter und halte durch.</p>
               <div class="feature-tags"><span class="feature-tag">bosse</span><span class="feature-tag">upgrades</span><span class="feature-tag">2.5d</span></div>
-              <div class="feature-arrow">→ Jetzt spielen</div>
+              <div class="feature-arrow">Jetzt spielen →</div>
             </div>
           </a>
         </div>
         <div class="carousel-slide" data-game="rover-9">
-          <a href="rover-9/" class="feature-card glass">
+          <a href="rover-9/" class="feature-card glass" data-name="ROVER-9">
             <div class="feature-visual">
               <div class="art" data-art="rover" data-shot=""><div class="badges"><span class="hot">RPG</span><span>SOLO</span></div></div>
             </div>
             <div class="feature-content">
               <div class="feature-badge">Sci-Fi-RPG-Adventure</div>
               <div class="feature-title">ROVER<span>-9</span><small>Der letzte Leuchtturm</small></div>
-              <p class="feature-desc">Ein kleiner Wartungsroboter, vier dunkle Sektoren und vier Leuchttürme, die wieder leuchten sollen. hilf schrulligen Bots und fliege weiter durch Eisspalte und Schmiede bis zum Orbitalen Kern. Geht der Akku leer, bleibt dein Fortschritt.</p>
+              <p class="feature-desc">Ein kleiner Wartungsroboter, vier dunkle Sektoren und vier Leuchttürme, die wieder leuchten sollen. Hilf schrulligen Bots und fliege weiter durch Eisspalte und Schmiede bis zum Orbitalen Kern. Geht der Akku leer, bleibt dein Fortschritt.</p>
               <div class="feature-tags"><span class="feature-tag">erkundung</span><span class="feature-tag">quests</span><span class="feature-tag">faire kämpfe</span></div>
-              <div class="feature-arrow"><span class="go">→ Jetzt spielen</span><span class="soon">Bald spielbar</span></div>
+              <div class="feature-arrow">Jetzt spielen →</div>
             </div>
           </a>
         </div>
-        <div class="carousel-slide" data-game="funke">
-          <a href="funke.html" class="feature-card glass">
+        <div class="carousel-slide" data-game="obsidian-drift">
+          <a href="obsidian-drift/" class="feature-card glass" data-name="Obsidian Drift">
             <div class="feature-visual">
-              <div class="art" data-art="funke"><div class="crt"><b>▓▒░</b><p>DER LETZTE FUNKE</p><p>&gt; tutorial suchen</p><p>Nicht gefunden.</p><p>&gt; <i></i></p></div><div class="badges"><span>SOLO</span><span>RPG</span></div></div>
+              <div class="art" data-art="drift" data-shot=""><div class="badges"><span>3D</span><span>SOLO</span></div></div>
             </div>
             <div class="feature-content">
-              <div class="feature-badge">Text-Adventure</div>
-              <div class="feature-title">DER LETZTE <span>FUNKE</span></div>
-              <p class="feature-desc">Drei Jahre nach dem großen Absturz. Keine Ausrüstung, kein Tutorial — nur du und das, was du entscheidest. Ein episches Terminal-Adventure mit echten Konsequenzen.</p>
-              <div class="feature-tags"><span class="feature-tag">story</span><span class="feature-tag">entscheidungen</span><span class="feature-tag">mehrere kapitel</span></div>
-              <div class="feature-arrow">→ Jetzt spielen</div>
+              <div class="feature-badge">3D-Antigrav-Racer</div>
+              <div class="feature-title">OBSIDIAN <span>DRIFT</span></div>
+              <p class="feature-desc">Im Antigrav-Gleiter durch die Neonstadt. Drei Kurse, drei Runden und ein Gegner, der jede deiner Kurven kennt: dein eigener Ghost.</p>
+              <div class="feature-tags"><span class="feature-tag">3rd person</span><span class="feature-tag">drift</span><span class="feature-tag">ghost</span></div>
+              <div class="feature-arrow">Jetzt spielen →</div>
+            </div>
+          </a>
+        </div>
+        <div class="carousel-slide" data-game="shard-runner">
+          <a href="shard-runner/" class="feature-card glass" data-name="Shard Runner">
+            <div class="feature-visual">
+              <div class="art" data-art="shard" data-shot=""><div class="badges"><span>3D</span><span>SOLO</span></div></div>
+            </div>
+            <div class="feature-content">
+              <div class="feature-badge">3D-Boss-Rush</div>
+              <div class="feature-title">SHARD <span>RUNNER</span></div>
+              <p class="feature-desc">Du, eine Lichtklinge und drei Kolosse aus Obsidian. Lies ihre Angriffe, weich aus oder pariere im richtigen Moment und schlag zurück.</p>
+              <div class="feature-tags"><span class="feature-tag">3rd person</span><span class="feature-tag">bosse</span><span class="feature-tag">parieren</span></div>
+              <div class="feature-arrow">Jetzt spielen →</div>
             </div>
           </a>
         </div>
@@ -405,109 +466,157 @@
   </div>
 </div>
 
-<div class="section">
-  <p class="section-label"><b>Alle Spiele</b> — sofort loslegen</p>
+<div class="section" style="padding-top:34px;padding-bottom:0">
+  <a href="wordle/" class="strip-card glass reveal" data-name="Wordle">
+    <div class="art" data-art="wordle"></div>
+    <div class="strip-text">
+      <div class="strip-title">Wordle</div>
+      <div class="daily" id="wordleToday">Heute noch offen</div>
+      <p>Daily Challenge: 5 Buchstaben, 6 Versuche, jeden Tag ein neues Wort.</p>
+    </div>
+    <div class="strip-go"><span>Spielen&nbsp;</span>→</div>
+  </a>
+</div>
+
+<!-- Neues Spiel: Kachel (Link mit Klasse compact-card) in die passende Reihe setzen. Zähler, "Weiterspielen",
+     Filter und die App übernehmen es von selbst. Im Aufbau? Dann zusätzlich data-status="soon". -->
+<div class="section" style="padding-top:44px">
   <div class="filters" id="filters" role="group" aria-label="Spiele filtern">
     <button type="button" data-filter="" aria-pressed="true">Alle</button>
-    <button type="button" data-filter="multiplayer" aria-pressed="false">Multiplayer</button>
-    <button type="button" data-filter="daily" aria-pressed="false">Daily</button>
-    <button type="button" data-filter="action" aria-pressed="false">Action</button>
-    <button type="button" data-filter="puzzle" aria-pressed="false">Puzzle / Chill</button>
+    <button type="button" data-filter="party" aria-pressed="false">Party &amp; MP</button>
+    <button type="button" data-filter="action" aria-pressed="false">3D &amp; Action</button>
+    <button type="button" data-filter="arcade" aria-pressed="false">Arcade &amp; Klassiker</button>
   </div>
   <p class="sr" id="filterInfo" role="status"></p>
-  <div class="compact-grid reveal" id="gameGrid">
-    <a href="snake.html" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="snake"><div class="badges"><span>SOLO</span><span>ARCADE</span></div></div>
-      <div class="compact-title">SNAKE</div>
-      <div class="compact-sub">Classic Edition</div>
-      <p class="compact-desc">Nicht gegen die Wand. Nicht in dich selbst.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="wordle.html" class="compact-card glass" data-tags="daily puzzle">
-      <div class="art" data-art="wordle"><div class="badges"><span class="hot">DAILY</span></div></div>
-      <div class="compact-title">WORDLE</div>
-      <div class="compact-sub">Täglich neu <span class="daily" id="wordleToday" hidden></span></div>
-      <p class="compact-desc">5 Buchstaben, 6 Versuche, jeden Tag neu.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="blockblast.html" class="compact-card glass" data-tags="puzzle">
-      <div class="art" data-art="blockblast"><div class="badges"><span>SOLO</span></div></div>
-      <div class="compact-title">BLOCK BLAST</div>
-      <div class="compact-sub">Puzzle Edition</div>
-      <p class="compact-desc">Blöcke platzieren, Reihen löschen, Combos bauen.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="flappy.html" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="flappy"><div class="badges"><span>SOLO</span><span>ARCADE</span></div></div>
-      <div class="compact-title">FLAPPY MAKKUS</div>
-      <div class="compact-sub">Ein Tap. Viel Frust.</div>
-      <p class="compact-desc">Durch die Röhren fliegen ohne zu crashen.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="shard-runner/" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="shard"><div class="badges"><span>SOLO</span><span>BOSS-RUSH</span></div></div>
-      <div class="compact-title">SHARD RUNNER</div>
-      <div class="compact-sub">3D-Bosskämpfe</div>
-      <p class="compact-desc">Drei Kolosse, eine Lichtklinge. Parieren oder ausweichen.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="obsidian-drift/" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="drift"><div class="badges"><span>SOLO</span><span>RACING</span></div></div>
-      <div class="compact-title">OBSIDIAN DRIFT</div>
-      <div class="compact-sub">3D-Antigrav-Rennen</div>
-      <p class="compact-desc">Drei Kurse, drei Runden, gegen deinen eigenen Ghost.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="signal-jump/" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="signal"><div class="badges"><span>SOLO</span><span>SPEEDRUN</span></div></div>
-      <div class="compact-title">SIGNAL JUMP</div>
-      <div class="compact-sub">3D-Parkour auf Zeit</div>
-      <p class="compact-desc">Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="tetris-duell/" class="compact-card glass" data-tags="multiplayer action puzzle">
-      <div class="art" data-art="tetris"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
-      <div class="compact-title">TETRIS</div>
-      <div class="compact-sub">1 gegen 1 · Marathon</div>
-      <p class="compact-desc">Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="schiffeversenken/" class="compact-card glass" data-tags="multiplayer puzzle">
-      <div class="art" data-art="schiffe"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
-      <div class="compact-title">SCHIFFE VERSENKEN</div>
-      <div class="compact-sub">3D · 1 gegen 1</div>
-      <p class="compact-desc">Per Einladungslink gegen Freunde oder gegen die KI.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="obsidian-cadet/" class="compact-card glass" data-tags="action">
-      <div class="art" data-art="cadet"><div class="badges"><span>SOLO</span><span>ARCADE</span></div></div>
-      <div class="compact-title">OBSIDIAN CADET</div>
-      <div class="compact-sub">Space-Cadet-Flipper</div>
-      <p class="compact-desc">Bumper treffen, Kugel retten, Highscore jagen.</p>
-      <div class="compact-arrow"><span class="go">→</span><span class="soon">Bald</span></div>
-    </a>
-    <a href="obsidian-wizard/" class="compact-card glass" data-tags="multiplayer puzzle">
-      <div class="art" data-art="wizard"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
-      <div class="compact-title">OBSIDIAN WIZARD</div>
-      <div class="compact-sub">3 bis 6 Spieler</div>
-      <p class="compact-desc">Sag deine Stiche voraus. Mit Freunden oder gegen Bots.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="obsidian-uno/" class="compact-card glass" data-tags="multiplayer puzzle">
-      <div class="art" data-art="uno"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
-      <div class="compact-title">OBSIDIAN UNO</div>
-      <div class="compact-sub">2 bis 6 Spieler</div>
-      <p class="compact-desc">Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-    <a href="obsidian-imposter/" class="compact-card glass" data-tags="multiplayer puzzle">
-      <div class="art" data-art="imposter"><div class="badges"><span class="hot" title="Multiplayer">MP</span></div></div>
-      <div class="compact-title">OBSIDIAN IMPOSTER</div>
-      <div class="compact-sub">Partyspiel · 3 bis 12 Spieler</div>
-      <p class="compact-desc">QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.</p>
-      <div class="compact-arrow">→</div>
-    </a>
-  </div>
+  <section class="row" id="party" aria-labelledby="party-titel">
+    <div class="row-head"><h2 id="party-titel">Party &amp; Multiplayer</h2><p>Raumcode teilen und loslegen</p></div>
+    <div class="compact-grid reveal">
+      <a href="obsidian-imposter/" class="compact-card glass liste" data-name="Obsidian Imposter">
+        <div class="art" data-art="imposter"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">OBSIDIAN IMPOSTER</div>
+        <div class="compact-sub">3–12 Spieler · QR</div>
+        <p class="compact-desc">QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="obsidian-wizard/" class="compact-card glass liste" data-name="Obsidian Wizard">
+        <div class="art" data-art="wizard"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">OBSIDIAN WIZARD</div>
+        <div class="compact-sub">3–6 Spieler</div>
+        <p class="compact-desc">Sag deine Stiche voraus. Mit Freunden oder gegen Bots.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="obsidian-uno/" class="compact-card glass liste" data-name="Obsidian Uno">
+        <div class="art" data-art="uno"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">OBSIDIAN UNO</div>
+        <div class="compact-sub">2–6 Spieler</div>
+        <p class="compact-desc">Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="obsidian-disco/" class="compact-card glass liste" data-name="Obsidian Disco" data-status="soon">
+        <div class="art" data-art="disco"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">OBSIDIAN DISCO</div>
+        <div class="compact-sub">Companion · Bingo/Klassik</div>
+        <p class="compact-desc">Begleiter für deine Hitster-Karten: scannen, Discokugel drehen, Song raten.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="schiffeversenken/" class="compact-card glass liste" data-name="Schiffe versenken">
+        <div class="art" data-art="schiffe"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">SCHIFFE VERSENKEN</div>
+        <div class="compact-sub">1v1 · 3D</div>
+        <p class="compact-desc">Per Einladungslink gegen Freunde oder gegen die KI.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="tetris-duell/" class="compact-card glass liste" data-name="Tetris">
+        <div class="art" data-art="tetris"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="compact-title">TETRIS</div>
+        <div class="compact-sub">1v1 / Solo</div>
+        <p class="compact-desc">Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+    </div>
+  </section>
+  <section class="row" id="action" aria-labelledby="action-titel">
+    <div class="row-head"><h2 id="action-titel">3D &amp; Große Action</h2><p>Nimm dir etwas Zeit</p></div>
+    <div class="compact-grid grid-gross reveal">
+      <a href="schwarmkern/" class="compact-card glass gross" data-name="Schwarmkern">
+        <div class="art" data-art="schwarmkern"><div class="badges"><span>SURVIVOR</span></div></div>
+        <div class="compact-title">SCHWARMKERN</div>
+        <div class="compact-sub">Horde, Bosse, Upgrades</div>
+        <p class="compact-desc">Im Exosuit gegen den Schwarm. Halte durch, bis der Kern glüht.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="rover-9/" class="compact-card glass gross" data-name="ROVER-9">
+        <div class="art" data-art="rover"><div class="badges"><span>RPG-ADVENTURE</span></div></div>
+        <div class="compact-title">ROVER-9</div>
+        <div class="compact-sub">Der letzte Leuchtturm</div>
+        <p class="compact-desc">Vier Sektoren, vier Leuchttürme, ein kleiner Roboter.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="obsidian-drift/" class="compact-card glass liste" data-name="Obsidian Drift">
+        <div class="art" data-art="drift"><div class="badges"><span>3D-RACER</span></div></div>
+        <div class="compact-title">OBSIDIAN DRIFT</div>
+        <div class="compact-sub">Antigrav-Rennen</div>
+        <p class="compact-desc">Drei Kurse, drei Runden, gegen deinen eigenen Ghost.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="shard-runner/" class="compact-card glass liste" data-name="Shard Runner">
+        <div class="art" data-art="shard"><div class="badges"><span>3D-BOSS-RUSH</span></div></div>
+        <div class="compact-title">SHARD RUNNER</div>
+        <div class="compact-sub">Bosskämpfe</div>
+        <p class="compact-desc">Drei Kolosse, eine Lichtklinge. Parieren oder ausweichen.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="signal-jump/" class="compact-card glass liste" data-name="Signal Jump">
+        <div class="art" data-art="signal"><div class="badges"><span>3D-PLATTFORMER</span></div></div>
+        <div class="compact-title">SIGNAL JUMP</div>
+        <div class="compact-sub">Parkour auf Zeit</div>
+        <p class="compact-desc">Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="funke.html" class="strip-card lang glass" data-name="Der letzte Funke">
+        <div class="art term" aria-hidden="true"><b>▓▒░</b><span>&gt; <i></i></span></div>
+        <div class="strip-text">
+          <div class="strip-title">Der letzte Funke</div>
+          <div class="strip-sub">Text-Adventure</div>
+          <p>Drei Jahre nach dem großen Absturz. Nur du und das, was du entscheidest.</p>
+        </div>
+        <div class="strip-go"><span>Spielen&nbsp;</span>→</div>
+      </a>
+    </div>
+  </section>
+  <section class="row" id="arcade" aria-labelledby="arcade-titel">
+    <div class="row-head"><h2 id="arcade-titel">Arcade &amp; Klassiker</h2><p>Kurz rein, Rekord jagen</p></div>
+    <div class="compact-grid grid-klein reveal">
+      <a href="obsidian-cadet/" class="compact-card glass" data-name="Obsidian Cadet">
+        <div class="art" data-art="cadet"><div class="badges"><span>FLIPPER</span></div></div>
+        <div class="compact-title">OBSIDIAN CADET</div>
+        <div class="compact-sub">Space-Cadet-Style</div>
+        <p class="compact-desc">Bumper treffen, Kugel retten, Highscore jagen.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="blockblast.html" class="compact-card glass" data-name="Block Blast">
+        <div class="art" data-art="blockblast"><div class="badges"><span>PUZZLE</span></div></div>
+        <div class="compact-title">BLOCK BLAST</div>
+        <div class="compact-sub">Puzzle Edition</div>
+        <p class="compact-desc">Blöcke platzieren, Reihen löschen, Combos bauen.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="snake.html" class="compact-card glass" data-name="Snake">
+        <div class="art" data-art="snake"><div class="badges"><span>CLASSIC</span></div></div>
+        <div class="compact-title">SNAKE</div>
+        <div class="compact-sub">Classic Edition</div>
+        <p class="compact-desc">Nicht gegen die Wand. Nicht in dich selbst.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+      <a href="flappy.html" class="compact-card glass" data-name="Flappy Makkus">
+        <div class="art" data-art="flappy"><div class="badges"><span>ARCADE</span></div></div>
+        <div class="compact-title">FLAPPY MAKKUS</div>
+        <div class="compact-sub">Ein Tap. Viel Frust.</div>
+        <p class="compact-desc">Durch die Röhren fliegen ohne zu crashen.</p>
+        <div class="compact-arrow">→</div>
+      </a>
+    </div>
+  </section>
 </div>
 
 <div class="discord-section">
@@ -680,40 +789,64 @@
   })();
 </script>
 <script>
-  // ── SPIELEZÄHLER, FILTER, WORDLE-STATUS ──
+  // ── SPIELEZÄHLER, WEITERSPIELEN, FILTER, WORDLE-STATUS ──
   (function(){
-    // Zählt Highlights + Kacheln. Was noch data-soon trägt, zählt als "bald".
-    var all=document.querySelectorAll('.feature-card,.compact-card').length;
-    var soon=document.querySelectorAll('.feature-card[data-soon],.compact-card[data-soon]').length;
+    // Im Aufbau: Karte bleibt sichtbar, führt aber noch nirgends hin
+    document.querySelectorAll('a[data-status="soon"]').forEach(function(a){a.removeAttribute('href');a.setAttribute('aria-disabled','true');});
+
+    // Zählt alle Kacheln und Streifen. Die Highlights stehen dort noch einmal und zählen nicht extra.
+    var all=document.querySelectorAll('.compact-card,.strip-card').length;
+    var soon=document.querySelectorAll('.compact-card[data-status="soon"],.strip-card[data-status="soon"]').length;
     document.getElementById('gameCount').innerHTML=(all-soon)+(soon?' <small>+'+soon+' bald</small>':'');
 
-    var grid=document.getElementById('gameGrid'),cards=[].slice.call(grid.children);
-    var movers=cards.concat(document.querySelector('.discord-section'),document.querySelector('footer'));
+    // Merkt sich das zuletzt geöffnete Spiel, nur in diesem Browser
+    var LAST='om_zuletzt_gespielt',resume=document.getElementById('resume');
+    var games=[].slice.call(document.querySelectorAll('a[href]')).filter(function(a){return /-card\b/.test(a.className);});
+    games.forEach(function(a){a.addEventListener('click',function(){
+      var title=a.querySelector('.compact-title,.strip-title,.feature-title');
+      try{localStorage.setItem(LAST,JSON.stringify({name:a.dataset.name||title.textContent,url:a.getAttribute('href')}));}catch(e){}
+    });});
+    function paintResume(){
+      var last=read(LAST);
+      // Nur Adressen anbieten, die es im Hub noch gibt
+      var ok=!!last&&games.some(function(a){return a.getAttribute('href')===last.url;});
+      resume.hidden=!ok;
+      if(ok){resume.href=last.url;resume.querySelector('b').textContent=last.name;}
+    }
+
+    var rows=[].slice.call(document.querySelectorAll('.row'));
+    var movers=rows.concat(document.querySelector('.discord-section'),document.querySelector('footer'));
     var buttons=document.querySelectorAll('#filters button'),info=document.getElementById('filterInfo');
     var calm=window.matchMedia('(prefers-reduced-motion: reduce)');
-    var running=[];
-    function place(el){return el.hidden?null:el.getBoundingClientRect();}
+    var running=[],turn=0;
+    function place(el){return el.hidden?null:el.getBoundingClientRect().top;}
+    function play(el,frames,ms){var a=el.animate(frames,{duration:ms,easing:'cubic-bezier(.23,1,.32,1)',fill:'forwards'});running.push(a);return a;}
     function filter(btn){
-      var want=btn.dataset.filter,n=0,before=movers.map(place);
-      running.forEach(function(a){a.cancel();});running=[];
+      var want=btn.dataset.filter,me=++turn,n=0,move=!calm.matches&&!!btn.animate;
+      function keep(row){return !want||row.id===want;}
       buttons.forEach(function(b){b.setAttribute('aria-pressed',b===btn);});
-      cards.forEach(function(c){
-        c.hidden=!!want&&c.dataset.tags.split(' ').indexOf(want)<0;
-        if(!c.hidden)n++;
-      });
-      info.textContent=n+(n===1?' Spiel':' Spiele');
-      if(calm.matches||!grid.animate)return;
-      // Karten gleiten von ihrem alten Platz zum neuen, neue blenden ein
-      movers.map(place).forEach(function(now,i){
-        var old=before[i],frames;
-        if(!now)return;
-        if(old){
-          var dx=old.left-now.left,dy=old.top-now.top;
-          if(!dx&&!dy)return;
-          frames=[{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}];
-        }else frames=[{opacity:0,transform:'scale(.95)'},{opacity:1,transform:'none'}];
-        running.push(movers[i].animate(frames,{duration:360,easing:'cubic-bezier(.23,1,.32,1)'}));
-      });
+      rows.forEach(function(row){if(keep(row))n+=row.querySelectorAll('.compact-card,.strip-card').length;});
+      info.textContent=n+' Spiele';
+      function swap(){
+        if(me!==turn)return; // inzwischen wurde ein anderer Filter gewählt
+        var before=movers.map(place);
+        running.forEach(function(a){a.cancel();});running=[];
+        rows.forEach(function(row){row.hidden=!keep(row);});
+        if(!move)return;
+        movers.forEach(function(el,i){
+          var now=place(el);
+          if(now===null)return;
+          if(before[i]===null)play(el,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],380);
+          else if(before[i]!==now)play(el,[{transform:'translateY('+(before[i]-now)+'px)'},{transform:'none'}],380);
+        });
+        // Fertige Animationen loslassen, damit keine Ebene stehen bleibt
+        running.forEach(function(a){a.onfinish=function(){a.cancel();};});
+      }
+      var leaving=rows.filter(function(row){return !row.hidden&&!keep(row);});
+      if(!move||!leaving.length)return swap();
+      // Erst ausblenden, dann rücken die übrigen Reihen nach
+      leaving.forEach(function(row){play(row,[{opacity:getComputedStyle(row).opacity},{opacity:0}],140);});
+      setTimeout(swap,140);
     }
     buttons.forEach(function(b){b.addEventListener('click',function(){filter(b);});});
 
@@ -732,17 +865,16 @@
       }
       // gleiche Tagesnummer wie dayIdx() im alten Spiel
       var st=read('wl_state_'+Math.floor((day-new Date('2026-01-01'))/86400000)),stats=read('wl_stats');
-      var played=(stats&&stats.played)||Object.keys(localStorage).some(function(k){return k.indexOf('om_wordle_')===0;});
-      if(!st)return played?['Heute noch offen','']:null;
+      if(!st)return ['Heute noch offen',''];
       if(!st.over)return st.curR?['Angefangen · '+st.curR+'/6','']:['Heute noch offen',''];
       // Im 6. Versuch ist beides möglich: Eine Niederlage setzt die Serie auf 0
       if(st.curR<6||(stats&&stats.streak>0))return ['Gelöst · '+st.curR+'/6','won'];
       return ['Nicht gelöst · X/6','lost'];
     }
     function paint(){
-      var s=null;try{s=wordleToday();}catch(e){}
-      chip.hidden=!s;
-      if(s){chip.textContent=s[0];chip.className='daily '+s[1];}
+      paintResume();
+      var s=['Heute noch offen',''];try{s=wordleToday();}catch(e){}
+      chip.textContent=s[0];chip.className='daily '+s[1];
     }
     paint();
     window.addEventListener('pageshow',paint);
@@ -808,6 +940,25 @@
     function line(d,color,w,o){return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w*3.4+'" opacity="'+(o||1)*.16+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" opacity="'+(o||1)+'" stroke-linecap="round" stroke-linejoin="round"/>';}
 
     var scenes={
+      disco:function(){
+        // Discokugel aus Glasfacetten, darum der Runden-Timer als Ring
+        var o='<defs><radialGradient id="dcLicht" cx=".34" cy=".28" r=".85"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#05060b" stop-opacity=".75"/></radialGradient></defs>';
+        var f=[C.marke,'#ffb454',C.eis,C.lila,'#ffb454',C.marke,C.eis],R=38,cx=120,cy=74,i,j;
+        [[-62,-6,C.eis],[-34,150,C.lila],[28,-4,'#ffb454'],[64,140,C.marke]].forEach(function(s){var x=cx+s[0]*2.4;o+='<path d="M'+cx+' '+cy+'L'+(x-17)+' '+s[1]+'L'+(x+17)+' '+s[1]+'Z" fill="'+s[2]+'" opacity=".12"/>';});
+        [[20,40,C.eis],[38,112,C.lila],[212,96,C.marke],[196,56,'#ffb454'],[62,24,'#ffb454'],[176,132,C.eis],[72,136,C.marke]].forEach(function(p){o+='<rect x="'+p[0]+'" y="'+p[1]+'" width="7" height="5" rx="1.500" fill="'+p[2]+'" opacity=".6" transform="skewX(-8)"/>';});
+        o+='<path d="M120-4V34" stroke="#aab3cc" stroke-width="1.6"/><rect x="114" y="31" width="12" height="6" rx="2" fill="#525a72"/>';
+        o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#0b0e18"/>';
+        for(i=-4;i<4;i++){
+          var a=i*Math.PI/8,b=(i+1)*Math.PI/8,y1=cy+Math.sin(a)*R,y2=cy+Math.sin(b)*R,r1=Math.cos(a)*R,r2=Math.cos(b)*R;
+          for(j=-5;j<5;j++){
+            var u=Math.sin(j*Math.PI/10),v=Math.sin((j+1)*Math.PI/10);
+            o+='<path d="M'+(cx+u*r1).toFixed(1)+' '+y1.toFixed(1)+'L'+(cx+v*r1).toFixed(1)+' '+y1.toFixed(1)+'L'+(cx+v*r2).toFixed(1)+' '+y2.toFixed(1)+'L'+(cx+u*r2).toFixed(1)+' '+y2.toFixed(1)+'Z" fill="'+f[(i*3+j*2+49)%7]+'" fill-opacity="'+(.22+((i*7+j*5+60)%4)*.18).toFixed(2)+'" stroke="#0b0e18" stroke-width="1.2"/>';
+          }
+        }
+        o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="url(#dcLicht)"/><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#e6ecfa" stroke-opacity=".55" stroke-width="1.4"/>';
+        o+='<circle cx="'+cx+'" cy="'+cy+'" r="52" fill="none" stroke="#c8d4f5" stroke-opacity=".14" stroke-width="3"/>'+line('M120 22A52 52 0 1 1 71 91.800','#ffb454',3);
+        return o+'<path d="M104 50l1.800 5.200 5.200 1.800-5.200 1.800-1.800 5.200-1.800-5.200-5.200-1.800 5.200-1.800Z" fill="#fff"/>';
+      },
       signal:function(){
         var o='',i;
         // Signalkurve am Horizont
@@ -1025,7 +1176,7 @@
         return o;
       }
     };
-    var tint={shard:'orange',drift:'orange',signal:'eis',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
+    var tint={disco:'marke',shard:'orange',drift:'orange',signal:'eis',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila',imposter:'orange'};
     document.querySelectorAll('[data-art]').forEach(function(el){
       var n=el.dataset.art;
       var big=n==='schwarmkern'||n==='rover';
@@ -1035,7 +1186,7 @@
         var img=new Image();img.alt='';img.onerror=function(){img.remove();draw();};
         img.src=el.dataset.shot;el.insertBefore(img,el.firstChild);
       }else draw();
-      if(tint[n])el.parentNode.style.setProperty('--tint',C[tint[n]]);
+      if(tint[n]&&!el.closest('.carousel-slide'))el.parentNode.style.setProperty('--tint',C[tint[n]]);
     });
 
     // OM aus fallenden Steinen: links O in Weiß, rechts M in onlymakkus-Rot
