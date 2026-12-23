@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OBSIDIAN DRIFT — onlymakkus</title>
+  <meta name="description" content="Antigrav-Rennen über einer nächtlichen Skyline. Drei Kurse, drei Runden, gegen den eigenen Ghost.">
+  <meta name="theme-color" content="#0a0b10">
+  <meta property="og:title" content="OBSIDIAN DRIFT">
+  <meta property="og:description" content="Antigrav-Rennen über einer nächtlichen Skyline, gegen den eigenen Ghost.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="load">
+  <canvas id="view" aria-label="Rennstrecke"></canvas>
+  <div class="shade" id="shade"></div>
+
+  <div class="hud" id="hud">
+    <section class="clock shard" aria-label="Rennen">
+      <p class="lap">Runde <b id="lap">1/3</b></p>
+      <p class="time" id="time">0:00.00</p>
+      <p class="delta" id="delta"></p>
+    </section>
+    <section class="speed shard" aria-label="Tempo">
+      <p><b id="speed">0</b><span>KM/H</span></p>
+      <div class="energy" id="energy"><i></i></div>
+    </section>
+    <div class="split" id="split" role="status"></div>
+    <div class="start" id="start" aria-live="assertive"><div class="lamps"><i></i><i></i><i></i></div><b id="count"></b></div>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="pauseBtn" type="button" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button>
+    <button class="tool" id="restartBtn" type="button" aria-label="Neu starten" title="Neu starten (R)"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.200-5.100M19.500 3.500v4.200h-4.200"/></svg></button>
+    <button class="tool" id="muteBtn" type="button" title="Ton (M)"></button>
+  </div>
+
+  <div class="touchpad">
+    <div class="steer" id="steer"><button type="button" tabindex="-1" aria-label="Links"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><button type="button" tabindex="-1" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+    <div class="right">
+      <button type="button" tabindex="-1" class="gas" id="gasBtn">Gas</button>
+      <button type="button" tabindex="-1" class="drift" id="driftBtn">Drift</button>
+    </div>
+  </div>
+
+  <main class="menu" id="menu">
+    <header>
+      <a class="back" href="../gaming.html"><span aria-hidden="true">←</span> <b>OM</b> / gaming</a>
+      <h1>Obsidian <em>Drift</em></h1>
+      <p>Drei Runden gegen deine eigene Bestzeit.</p>
+    </header>
+    <div class="dock">
+      <div class="courses" id="courses" role="group" aria-label="Kurs wählen"></div>
+      <div class="launch">
+        <button class="btn primary" id="go" type="button">Rennen starten</button>
+        <button class="btn" id="autoGas" type="button" aria-pressed="false">Auto-Gas <b></b></button>
+        <button class="btn" id="quality" type="button">Grafik <b></b></button>
+      </div>
+      <p class="keys"><span><kbd>A</kbd> <kbd>D</kbd> lenken</span><span id="gasHint"><kbd>W</kbd> Gas</span><span><kbd>S</kbd> bremsen</span><span><kbd>Leertaste</kbd> halten: Drift, loslassen: Turbo</span><span><kbd>R</kbd> neu starten</span></p>
+    </div>
+  </main>
+
+  <section class="sheet shard" id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" tabindex="-1" hidden>
+    <h2 id="pauseTitle">Pause</h2>
+    <button class="btn primary" id="resume" type="button">Weiterfahren</button>
+    <button class="btn" data-do="restart" type="button">Neu starten</button>
+    <button class="btn" data-do="menu" type="button">Kurs wählen</button>
+    <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
+  </section>
+
+  <section class="sheet shard" id="result" role="dialog" aria-labelledby="resultTitle" tabindex="-1" hidden>
+    <h2 id="resultTitle"></h2>
+    <p class="final"><b id="finalTime"></b> <span id="finalDelta"></span></p>
+    <table><thead><tr><th scope="col">Runde</th><th scope="col">Zeit</th><th scope="col">zum Rekord</th></tr></thead><tbody id="laps"></tbody></table>
+    <button class="btn primary" id="again" data-do="restart" type="button">Nochmal fahren</button>
+    <button class="btn" data-do="menu" type="button">Kurs wählen</button>
+    <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
+  </section>
+
+  <section class="sheet shard" id="broken" role="alert" hidden>
+    <h2>Kein 3D</h2>
+    <p>Dein Browser stellt gerade kein WebGL bereit. Schalte die Hardwarebeschleunigung in den Browser-Einstellungen ein und lade die Seite neu.</p>
+    <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
+  </section>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
