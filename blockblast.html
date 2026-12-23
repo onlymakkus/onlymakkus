@@ -42,8 +42,7 @@
     #view { z-index: 3; }
     /* Eigene Ebenen: Beim Screen Shake wird nur verschoben, nicht neu gemalt. */
     #view, #stage { will-change: translate; }
-    /* Auf langsamen Geräten entfällt der Weichzeichner, dahinter liegt ohnehin nur Nebel. */
-    body.lean #stage .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
     ::selection { background: var(--ice); color: #0a0f1c; }
     :focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 
@@ -53,6 +52,10 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .35);
       -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3); backdrop-filter: blur(var(--blur)) saturate(1.3);
     }
+
+    /* Hinter dem Spielfeld liegt nur der ohnehin weiche Nebel. Ihn dort in jedem Bild
+       neu weichzuzeichnen ist nicht zu sehen, lässt aber große Clears ruckeln. */
+    #stage .glass, .top .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
     /* ---------- Kopfzeile ---------- */
     .top {
@@ -225,7 +228,6 @@ const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (t) => 1 - (1 - t) ** 3;
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const NUMBER = new Intl.NumberFormat('de-DE');
 const fmt = (n) => NUMBER.format(Math.round(n));
 
@@ -238,18 +240,27 @@ const store = {
 // ═════════ Spiellogik ═════════
 const SIZE = 8;
 const COLORS = ['#5feaff', '#ffd45e', '#c583ff', '#66f7a0', '#ff5f78', '#6c98ff', '#ff9f55'];
-const SHAPES = [
-  [[1, 1], [1, 1]],
-  [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
-  [[1, 1, 1]], [[1], [1], [1]],
-  [[1, 1]], [[1], [1]],
-  [[1, 1, 1, 1]], [[1], [1], [1], [1]],
-  [[1, 1, 1], [0, 1, 0], [0, 1, 0]],
-  [[1, 0], [1, 0], [1, 1]], [[0, 1], [0, 1], [1, 1]],
-  [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]],
-  [[1, 1], [1, 0]], [[1, 1], [0, 1]],
-  [[1]],
-  [[1, 1, 1], [1, 0, 0], [1, 0, 0]], [[1, 1, 1], [0, 0, 1], [0, 0, 1]],
+// Familien von Teilen mit ihrer Häufigkeit. Gezogen wird erst die Familie, dann eine
+// ihrer Lagen: so bleiben viele Drehungen einer Form nicht automatisch häufiger.
+const FAMILIES = [
+  [6, ['#']],
+  [8, ['##', '#/#']],
+  [9, ['###', '#/#/#']],
+  [8, ['####', '#/#/#/#']],
+  [5, ['#####', '#/#/#/#/#']],
+  [7, ['##/##']],
+  [6, ['###/###', '##/##/##']],
+  [4, ['###/###/###']],
+  [9, ['##/#.', '##/.#', '#./##', '.#/##']],
+  [9, ['#./#./##', '.#/.#/##', '##/#./#.', '##/.#/.#', '###/#..', '###/..#', '#../###', '..#/###']],
+  [7, ['##./.##', '.##/##.', '#./##/.#', '.#/##/#.']],
+  [7, ['###/.#.', '.#./###', '#./##/#.', '.#/##/.#']],
+  [5, ['###/#../#..', '###/..#/..#', '#../#../###', '..#/..#/###']],
+  [3, ['###/.#./.#.', '.#./.#./###', '#../###/#..', '..#/###/..#']],
+  [3, ['###/#.#', '#.#/###', '##/#./##', '##/.#/##']],
+  [2, ['.#./###/.#.']],
+  [4, ['#./.#', '.#/#.']],
+  [3, ['#../.#./..#', '..#/.#./#..']],
 ];
 
 // Die Maske merkt sich, an welchen Seiten derselbe Stein weitergeht. So läuft
@@ -257,7 +268,8 @@ const SHAPES = [
 const UP = 1, RIGHT = 2, DOWN = 4, LEFT = 8;
 const SIDES = [[UP, 0, -1, DOWN], [RIGHT, 1, 0, LEFT], [DOWN, 0, 1, UP], [LEFT, -1, 0, RIGHT]];
 
-const FORMS = SHAPES.map((rows, id) => {
+const FORMS = FAMILIES.flatMap(([weight, list], family) => list.map((text) => ({ text, family, weight: weight / list.length }))).map(({ text, family, weight }, id) => {
+  const rows = text.split('/').map((row) => [...row].map((c) => c === '#'));
   const cells = [];
   rows.forEach((row, y) => row.forEach((on, x) => {
     if (!on) return;
@@ -265,8 +277,13 @@ const FORMS = SHAPES.map((rows, id) => {
     for (const [bit, dx, dy] of SIDES) if (rows[y + dy]?.[x + dx]) mask |= bit;
     cells.push({ x, y, mask });
   }));
-  return { id, cells, w: rows[0].length, h: rows.length };
+  return { id, family, weight, cells, w: rows[0].length, h: rows.length };
 });
+
+function draws(forms) {
+  let n = Math.random() * forms.reduce((sum, f) => sum + f.weight, 0);
+  return forms.find((f) => (n -= f.weight) < 0) || forms[forms.length - 1];
+}
 
 class Game {
   constructor() {
@@ -293,9 +310,13 @@ class Game {
   /** Drei neue Teile. Mindestens eines passt immer, sonst wäre die Runde reines Pech. */
   refill() {
     const colors = [...COLORS.keys()].sort(() => Math.random() - 0.5);
-    this.pieces = [0, 1, 2].map((i) => ({ form: pick(FORMS), color: colors[i] }));
+    this.pieces = [];
+    for (let i = 0; i < 3; i++) { // jede Familie höchstens einmal je Runde, das bringt Abwechslung
+      const left = FORMS.filter((f) => !this.pieces.some((p) => p.form.family === f.family));
+      this.pieces.push({ form: draws(left), color: colors[i] });
+    }
     if (!this.pieces.some((p) => this.fitsAnywhere(p.form))) {
-      this.pieces[Math.floor(Math.random() * 3)].form = pick(FORMS.filter((f) => this.fitsAnywhere(f)));
+      this.pieces[Math.floor(Math.random() * 3)].form = draws(FORMS.filter((f) => this.fitsAnywhere(f)));
     }
   }
 
@@ -481,7 +502,7 @@ const sky = (() => {
   return {
     calm: false,
     resize(width, height, dpr) {
-      w = width; h = height; k = Math.min(dpr, 2);
+      w = width; h = height; k = Math.min(dpr, 1.5);
       canvas.width = Math.round(w * k);
       canvas.height = Math.round(h * k);
       const f = 160 / Math.max(w, h);
@@ -517,7 +538,12 @@ const sky = (() => {
         fctx.fillStyle = g;
         fctx.fillRect(0, 0, fw, fh);
       });
+      if (flash > 0.01) { // auf dem kleinen Nebelbild kostet der Blitz fast nichts
+        fctx.fillStyle = `hsla(${hue}, 70%, 70%, ${flash})`;
+        fctx.fillRect(0, 0, fw, fh);
+      }
       ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = `hsl(${hue + 10}, 80%, 82%)`;
       const R = Math.max(w, h) * 0.62;
@@ -527,11 +553,6 @@ const sky = (() => {
         const d = (m.d + m.push * 0.09) * R, s = m.s * (1 + m.push * 0.8);
         ctx.globalAlpha = Math.min(0.9, 0.13 + 0.13 * Math.sin(t * 0.9 + m.p) + m.push * 0.35);
         ctx.fillRect(w / 2 + Math.cos(m.a) * d - s / 2, h / 2 + Math.sin(m.a) * d * 0.72 - s / 2, s, s);
-      }
-      if (flash > 0.01) {
-        ctx.globalAlpha = flash;
-        ctx.fillStyle = `hsl(${hue}, 70%, 70%)`;
-        ctx.fillRect(0, 0, w, h);
       }
     },
   };
@@ -558,7 +579,15 @@ function roundedPath(x0, y0, x1, y1, [tl, tr, br, bl]) {
 
 const sprites = {
   cache: new Map(),
-  clear() { this.cache.clear(); },
+  clear() { this.cache.clear(); this.todo = []; },
+
+  // Blöcke, die gleich gebraucht werden, entstehen nach und nach in ruhigen Bildern
+  // und nicht erst mitten in der Räum-Animation.
+  todo: [],
+  plan(list) { this.todo.push(...list); },
+  warm(n, s) {
+    while (n-- > 0 && this.todo.length) this.block(...this.todo.shift(), s);
+  },
 
   /** kind: glass, ghost (Vorschau) oder rim (nur aufblitzende Kante) */
   block(kind, color, mask, s) {
@@ -753,7 +782,7 @@ const fx = {
 
   /** Ein geräumtes Feld zerspringt in Splitter und Funken. */
   shatter(x, y, size, color, dx, dy) {
-    const n = this.calm ? 2 : Math.round(8 * this.density);
+    const n = this.calm ? 2 : Math.round(6 * this.density);
     for (let i = 0; i < n; i++) {
       if (this.bits.length > 900) return;
       const life = rand(0.5, 1.15);
@@ -839,7 +868,7 @@ const SETTLE = 0.08;  // s, bis ein losgelassenes Teil sitzt
 const SWEEP = 0.3;    // s, bis die Lichtwelle eine Linie durchquert hat
 const FLOAT = 1.07;   // Vergrößerung beim Ziehen
 
-const stage = $('stage'), canvas = $('view'), ctx = canvas.getContext('2d');
+const stage = $('stage'), canvas = $('view'), ctx = canvas.getContext('2d'), view = ctx;
 const slots = [...document.querySelectorAll('.slot')];
 const layout = { w: 0, h: 0, dpr: 1, cell: 40, x: 0, y: 0, mini: 20, slots: [] };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -852,7 +881,9 @@ let flashes = [];    // aufblitzende Kanten
 let sweeps = [];     // laufende Lichtwellen
 let pops = [1, 1, 1]; // Einblenden neuer Teile, 1 = fertig
 let usable = [true, true, true];
-let maxPixels = 9e6;
+let maxPixels = 6e6;
+const rest = document.createElement('canvas'); // Raster und ruhende Blöcke, fertig gemalt
+let restDirty = true;
 let shake = 0, dirty = true, overAt = -1, sheetTimer = 0;
 
 const cellX = (x) => layout.x + x * layout.cell;
@@ -886,17 +917,18 @@ function resize() {
   const snap = (v) => Math.round(v * dpr) / dpr;
   Object.assign(layout, { w, h, dpr, cell, x: snap(b.left + 1), y: snap(b.top + 1), slots: slots.map((s) => s.getBoundingClientRect()) });
   const s = layout.slots[0];
-  layout.mini = Math.floor(Math.min(s.width / 4.5, s.height / 4.5, cell * 0.72) * dpr) / dpr;
+  layout.mini = Math.floor(Math.min(s.width / 5.5, s.height / 5.5, cell * 0.72) * dpr) / dpr;
 
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   sprites.clear();
   fx.clear();
+  syncDock();
   sky.resize(w, h, dpr);
   dirty = true;
 }
 
-const drawBlock = (kind, color, mask, x, y) => {
+const drawBlock = (kind, color, mask, x, y, ctx = view) => {
   const { dpr, cell } = layout, img = sprites.block(kind, color, mask, Math.round(cell * dpr));
   ctx.drawImage(img, x - img.pad / dpr, y - img.pad / dpr, img.width / dpr, img.height / dpr);
 };
@@ -912,6 +944,31 @@ function slotSpot(index, form, size = layout.mini) {
   return { x: r.left + (r.width - form.w * size) / 2, y: r.top + (r.height - form.h * size) / 2 };
 }
 
+/** Solange sich auf dem Feld nichts ändert, reicht ein fertiges Bild statt bis zu 64 Blöcken. */
+function paintRest(hidden) {
+  restDirty = false;
+  const { dpr, cell } = layout, board = cell * SIZE, g = rest.getContext('2d'), size = Math.round((board + cell * 2) * dpr);
+  if (rest.width !== size) rest.width = rest.height = size;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, size, size);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.translate(cell - layout.x, cell - layout.y);
+  g.fillStyle = 'rgba(180,205,255,.06)'; // hauchdünnes Raster
+  const hair = 1 / Math.min(dpr, 2);
+  for (let i = 1; i < SIZE; i++) {
+    g.fillRect(cellX(i) - hair / 2, layout.y, hair, board);
+    g.fillRect(layout.x, cellY(i) - hair / 2, board, hair);
+  }
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const c = game.grid[y * SIZE + x];
+    if (!c || hidden.has(y * SIZE + x)) continue;
+    // Am Ende erlöschen die Felder von unten nach oben.
+    g.globalAlpha = overAt < 0 ? 1 : 1 - 0.8 * clamp((overAt - 0.25 - (SIZE - 1 - y) * 0.07 - x * 0.012) / 0.25, 0, 1);
+    drawBlock('glass', c.color, c.mask, cellX(x), cellY(y), g);
+  }
+}
+
 function draw(dt) {
   const { dpr, cell, w, h } = layout, board = cell * SIZE;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -920,28 +977,14 @@ function draw(dt) {
   ctx.clearRect(0, 0, w, h);
   fx.update(dt);
 
-  // Hauchdünnes Raster
-  ctx.fillStyle = 'rgba(180,205,255,.06)';
-  const hair = 1 / Math.min(dpr, 2);
-  for (let i = 1; i < SIZE; i++) {
-    ctx.fillRect(cellX(i) - hair / 2, layout.y, hair, board);
-    ctx.fillRect(layout.x, cellY(i) - hair / 2, board, hair);
-  }
-
   const now = performance.now() / 1000;
   const target = drag?.target;
 
-  // Blöcke; ein Teil, das noch einrastet, zeichnet sich selbst
+  // Ein Teil, das noch einrastet, zeichnet sich selbst.
   const hidden = new Set(settling.flatMap((s) => s.cells));
   if (overAt >= 0) overAt += dt;
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const c = game.grid[y * SIZE + x];
-    if (!c || hidden.has(y * SIZE + x)) continue;
-    // Am Ende erlöschen die Felder von unten nach oben.
-    ctx.globalAlpha = overAt < 0 ? 1 : 1 - 0.8 * clamp((overAt - 0.25 - (SIZE - 1 - y) * 0.07 - x * 0.012) / 0.25, 0, 1);
-    drawBlock('glass', c.color, c.mask, cellX(x), cellY(y));
-  }
-  ctx.globalAlpha = 1;
+  if (restDirty || (overAt >= 0 && overAt < 1.6)) paintRest(hidden);
+  ctx.drawImage(rest, layout.x - cell, layout.y - cell, rest.width / dpr, rest.height / dpr);
 
   if (target) {
     drawLines(target, now);
@@ -961,6 +1004,7 @@ function draw(dt) {
       return true;
     }
     drawPiece(s.piece, cellX(s.tx), cellY(s.ty), cell);
+    restDirty = true;
     for (const c of s.piece.form.cells) {
       flashes.push({ x: s.tx + c.x, y: s.ty + c.y, color: s.piece.color, mask: c.mask, t: 0 });
       fx.sparks(cellX(s.tx + c.x), cellY(s.ty + c.y), cell, COLORS[s.piece.color]);
@@ -1085,7 +1129,24 @@ function aim(e) {
   const next = findTarget(form, (drag.px - layout.x) / cell, (drag.py - layout.y) / cell);
   if (next?.x !== drag.target?.x || next?.y !== drag.target?.y) {
     drag.target = next && { ...next, lines: game.linesWith(form, next.x, next.y) };
+    if (next) sprites.plan(cutEdges(drag.piece, drag.target));
   }
+}
+
+/** Blöcke, die nach diesem Zug mit neuer Bruchkante übrig bleiben */
+function cutEdges({ form, color }, { x, y, lines: { rows, cols } }) {
+  const list = [];
+  if (!rows.length && !cols.length) return list;
+  const gone = (cx, cy) => rows.includes(cy) || cols.includes(cx);
+  const check = (cx, cy, c) => {
+    if (gone(cx, cy)) return;
+    let { mask } = c;
+    for (const [bit, dx, dy] of SIDES) if (gone(cx + dx, cy + dy)) mask &= ~bit;
+    if (mask !== c.mask) list.push(['glass', c.color, mask]);
+  };
+  game.grid.forEach((c, i) => { if (c) check(i % SIZE, Math.floor(i / SIZE), c); });
+  for (const c of form.cells) check(x + c.x, y + c.y, { color, mask: c.mask });
+  return list;
 }
 
 /** Nächste freie Stelle, die weniger als ein Feld entfernt ist (leichter Magnet) */
@@ -1157,7 +1218,7 @@ document.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); },
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#stage')) e.preventDefault(); });
 
 // ═════════ Ablauf ═════════
-const BEST = 'bb_hi'; // derselbe Schlüssel wie im alten Spiel, Rekorde bleiben also erhalten
+const BEST = 'om_blockblast_rekord'; // Neustart im Dezember 2026, der alte Rekord (bb_hi) zählt nicht mehr
 const CLEARS = ['', '', 'DOUBLE CLEAR', 'TRIPLE CLEAR', 'QUAD CLEAR'];
 let best = parseInt(store.get(BEST) || '0', 10) || 0;
 let bestBefore = best, recordShown = false, shownScore = 0, milestone = 0;
@@ -1184,6 +1245,9 @@ function newGame() {
 function dealt() { pops = [0, -0.25, -0.5]; }
 
 function syncDock() {
+  restDirty = true;
+  const need = new Set(game.pieces.flatMap((p) => (p ? p.form.cells.map((c) => `${p.color}|${c.mask}`) : [])));
+  sprites.plan([...need].flatMap((k) => ['glass', 'ghost', 'rim'].map((kind) => [kind, ...k.split('|').map(Number)])));
   usable = game.pieces.map((p) => !!p && game.fitsAnywhere(p.form));
   slots.forEach((el, i) => el.classList.toggle('empty', !game.pieces[i]));
   dirty = true;
@@ -1260,6 +1324,9 @@ function played(e) {
 // am Präfix „BB:“. Ist sie nicht erreichbar, läuft das Spiel normal weiter.
 const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
 const API_KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
+// Neustart der Liste mit den neuen Klötzen: Ältere Einträge bleiben gespeichert,
+// werden hier aber nicht mehr gezeigt.
+const SINCE = '2026-12-23T08:58:54Z';
 const PREFIX = 'BB:', NAME = 'bb_name', MAX_SCORE = 100000, MIN_SECONDS = 3;
 
 async function request(query, options = {}) {
@@ -1286,7 +1353,7 @@ function profile() {
 async function showList() {
   const info = $('listInfo');
   try {
-    const rows = await request(`?name=like.${PREFIX}*&select=name,score&order=score.desc&limit=10`);
+    const rows = await request(`?name=like.${PREFIX}*&created_at=gte.${SINCE}&select=name,score&order=score.desc&limit=10`);
     $('list').replaceChildren(...rows.map((r, i) => {
       const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
       name.textContent = String(r.name).slice(PREFIX.length);
@@ -1380,21 +1447,22 @@ addEventListener('keydown', (e) => {
 });
 
 // ═════════ Hauptschleife ═════════
-// Schafft das Gerät dauerhaft keine 45 Bilder pro Sekunde, wird die Darstellung in
-// zwei Stufen sparsamer. Das bleibt bis zum Neuladen so.
-const speed = { avg: 16, bad: 0, step: 0 };
-function watchSpeed(ms) {
-  if (ms > 250 || speed.step >= 2) return;
-  speed.avg += (ms - speed.avg) * 0.05;
-  speed.bad = speed.avg > 22 ? speed.bad + ms : 0;
-  if (speed.bad < 2000 || drag) return;
-  speed.bad = 0;
-  speed.avg = 16;
-  if (++speed.step === 1) {
-    body.classList.add('lean');
-    fx.density = 0.5;
-  } else {
-    maxPixels = 2.1e6;
+// Ruckelt es während der Effekte, wird die Darstellung in zwei Stufen sparsamer: erst
+// weniger Partikel, dann weniger Pixel. Das bleibt bis zum Neuladen so.
+const speed = { ms: 0, frames: 0, step: 0 };
+function watchSpeed(ms, effects) {
+  if (effects && ms < 250) {
+    speed.ms += ms;
+    speed.frames++;
+    return;
+  }
+  if (effects || drag || speed.frames < 20) return;
+  const slow = speed.ms / speed.frames > 20;
+  speed.ms = speed.frames = 0;
+  if (!slow || speed.step >= 2) return;
+  if (++speed.step === 1) fx.density = 0.5;
+  else {
+    maxPixels = 1.8e6;
     resize();
   }
 }
@@ -1402,7 +1470,8 @@ function watchSpeed(ms) {
 let last = 0, skyDt = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
-  watchSpeed(ms - last);
+  watchSpeed(ms - last, sweeps.length > 0 || fx.busy);
+  sprites.warm(3, Math.round(layout.cell * layout.dpr));
   const dt = Math.min(0.05, (ms - last) / 1000 || 0);
   last = ms;
 
@@ -1420,7 +1489,9 @@ function frame(ms) {
     shake *= Math.exp(-dt * 8);
     const a = fx.calm || shake < 0.08 ? 0 : shake * shake * 9;
     if (!a) shake = 0;
-    stage.style.translate = canvas.style.translate = a ? `${rand(-0.5, 0.5) * a}px ${rand(-0.5, 0.5) * a}px` : '';
+    // Nur um ganze Gerätepixel: Bei krummen Werten rechnet der Browser jede Ebene neu um.
+    const jolt = () => `${Math.round(rand(-0.5, 0.5) * a * devicePixelRatio) / devicePixelRatio}px`;
+    stage.style.translate = canvas.style.translate = a ? `${jolt()} ${jolt()}` : '';
   }
 
   // Steht alles still, muss die Spielfläche nicht neu gezeichnet werden.
@@ -1435,6 +1506,7 @@ function frame(ms) {
 const setCalm = () => { sky.calm = fx.calm = calm.matches; };
 calm.addEventListener?.('change', setCalm);
 setCalm();
+COLORS.forEach((c) => { fx.dot(c); fx.halo(c); });
 showMute();
 newGame();
 resize();

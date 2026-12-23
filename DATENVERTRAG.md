@@ -101,6 +101,7 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 - Spalten: `id` (implizit), `name`, `score`, `profile_id` (nullable).
 - **Geteilte Highscore-Tabelle für ALLE Arcade-Spiele**, nicht separate Tabellen pro Spiel (Projektnotizen-Vermutung „scores“ war falsch — es ist tatsächlich `snake_scores`, historisch benannt, aber von 5 Spielen genutzt). Präfix-Konvention im `name`-Feld unterscheidet Spiele bei gemeinsamer Abfrage: `BB:` (Blockblast), `TT:` (Tetris), `FB:` (Flappy), `PB:` (Pinball), kein Präfix (Snake selbst). Snake filtert beim Laden explizit `name=not.like.BB:*` etc. heraus, um nur eigene Scores zu zeigen — **wird bei jedem neuen Spiel-Präfix erweitert, siehe unstaged Diff für `PB:`**.
 - Verwendet in: `snake.html`, `tetris-duell/`, `flappy.html`, `blockblast.html`, `pinball.html`.
+- Blockblast zählt ebenfalls nur Einträge ab dem Neustart seiner Liste (Dezember 2026, `SINCE` in `blockblast.html`), ältere `BB:`-Einträge bleiben gespeichert.
 - Tetris zählt nur Einträge ab dem Neustart der Liste (Dezember 2026, `SINCE` in `tetris-duell/src/scores.js`), ältere `TT:`-Einträge bleiben gespeichert. `tetris.html` ist nur noch eine Weiterleitung.
 
 ### `game_meta_progress`
@@ -131,6 +132,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_profile_session` | `{id, name, discriminator, displayName, avatarUrl}` (+ optional zukünftig `level`, `xp`, `xpNext`, `title` — siehe Abschnitt 4) | **Global**, seitenübergreifend — das ist die eigentliche Session. Gesetzt/gelesen in praktisch jeder Seite. |
 | `om_cf_theme` | `'dark'` \| `'light'` (String) | Global, Theme-Toggle. Auf manchen Seiten `THEME_KEY`, auf `admin.html`/`zuletzt-freigeschaltet.html` `KEY` genannt — **derselbe String-Wert** `'om_cf_theme'`. |
 | `bb_hi` / `bb_name` | Zahl (String) / String | Blockblast, nur ohne Login-Session relevant (Highscore/Name-Fallback) |
+| `om_blockblast_rekord` | Zahl (String) | Blockblast, eigener Rekord seit dem Neustart (`bb_hi` wird nicht mehr gelesen) |
 | `om_blockblast_stumm` | `'0'`\|`'1'` | Blockblast, Ton aus |
 | `sn_hi` / `sn_name` | wie oben | Snake, Rekord im Modus „Wände tödlich“ |
 | `sn_hi_wrap` | Zahl (String) | Snake, Rekord im Modus „Durch Wände“ (nur lokal, nie in `snake_scores`) |
