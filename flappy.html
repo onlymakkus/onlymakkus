@@ -217,7 +217,7 @@ const store = {
 // statt pro Bild (0,45 / 8 / 2,6 bei 60 Bildern). So bleiben alte Punkte vergleichbar.
 const FLOOR = 500, GRAVITY = 1620, FLAP = -480, MAX_FALL = 760, SPEED = 156;
 const GAP = 150, GATE_W = 60, SPACING = 286, FIRST = 450;
-const HIT_R = 11;      // Trefferkreis; der sichtbare Glider ist rund 40 lang und 24 hoch
+const HIT_R = 11;      // Trefferkreis; der sichtbare Vogel ist rund 48 lang und 26 hoch
 const CORNER = 8;      // die Pfeilerkanten sind auch für die Kollision abgerundet
 const NEAR = 7;        // so knapp muss es für das Bernstein-Blitzen sein
 const STEP = 1 / 240;  // feinster Prüfabstand für Kollisionen
@@ -235,7 +235,7 @@ class Flight {
 
   flap() { this.vy = FLAP; }
 
-  /** Freier Raum zwischen Glider und einer Pfeilerkante. side: -1 oben, 1 unten. */
+  /** Freier Raum zwischen Vogel und einer Pfeilerkante. side: -1 oben, 1 unten. */
   clearance(gate, side) {
     const dx = Math.max(gate.x + CORNER - this.dist, 0, this.dist - (gate.x + GATE_W - CORNER));
     const edge = side < 0 ? gate.top - CORNER : gate.top + GAP + CORNER;
@@ -251,7 +251,7 @@ class Flight {
     this.dist += SPEED * dt;
   }
 
-  /** ceiling: oberer Bildrand, bremst nur. ahead/behind: so weit reicht das Bild vor und hinter dem Glider. */
+  /** ceiling: oberer Bildrand, bremst nur. ahead/behind: so weit reicht das Bild vor und hinter dem Vogel. */
   update(dt, { ceiling, ahead, behind }, on) {
     while (this.next < this.dist + ahead) {
       this.gates.push({ x: this.next, top: rand(60, FLOOR - GAP - 60), tint: this.count++ % 3, passed: false, near: [99, 99], glow: 0, spark: [0, 0] });
@@ -562,7 +562,7 @@ const scenery = (() => {
 // ═════════ Vorgemalte Bilder ═════════
 // Jeder Schein wird nur hier berechnet. shadowBlur in jedem Bild wäre zu teuer.
 const CYAN = [96, 232, 255], BLUE = [104, 150, 255], VIOLET = [168, 112, 255];
-const EMERALD = [92, 255, 190], AMBER = [255, 205, 112], WHITE = [255, 255, 255];
+const EMERALD = [92, 255, 190], AMBER = [255, 205, 112], GOLD = [255, 190, 92];
 const PAD = 26; // Platz für den Schein um einen Pfeiler
 
 function pillar(color, k, len) {
@@ -679,9 +679,9 @@ function orb(color, core) {
   g.fillRect(0, 0, 64, 64);
   return c;
 }
-const SPARK = { cyan: orb(CYAN, true), violet: orb(VIOLET, true), emerald: orb(EMERALD, true), amber: orb(AMBER, true) };
+const SPARK = { cyan: orb(CYAN, true), violet: orb(VIOLET, true), emerald: orb(EMERALD, true), amber: orb(AMBER, true), gold: orb(GOLD, true), ember: orb([255, 122, 60], true) };
 const HALO = [CYAN, BLUE, VIOLET].map((c) => orb(c, false));
-const EMERALD_HALO = orb(EMERALD, false);
+const EMERALD_HALO = orb(EMERALD, false), GOLD_HALO = orb(GOLD, false);
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -720,7 +720,7 @@ const fx = {
   flap(x, y) {
     const n = Math.round((this.calm ? 4 : 11) * this.density);
     for (let i = 0; i < n; i++) {
-      this.spark(Math.random() < 0.7 ? SPARK.cyan : SPARK.violet, x - 10 + rand(-5, 5), y + 6 + rand(-2, 4), rand(-70, 60) + SPEED * 0.35, rand(70, 230), rand(5, 13), rand(0.25, 0.6), 120);
+      this.spark(Math.random() < 0.7 ? SPARK.gold : SPARK.ember, x - 10 + rand(-5, 5), y + 6 + rand(-2, 4), rand(-70, 60) + SPEED * 0.35, rand(70, 230), rand(5, 13), rand(0.25, 0.6), 120);
     }
   },
   pass(gate) {
@@ -737,7 +737,7 @@ const fx = {
     const n = Math.round((this.calm ? 12 : 54) * this.density);
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU), v = 40 + Math.random() ** 1.5 * 360;
-      this.spark(i % 4 ? SPARK.cyan : SPARK.violet, x, y, Math.cos(a) * v, Math.sin(a) * v, rand(6, 18), rand(0.45, 1.2), 320);
+      this.spark(i % 4 ? SPARK.gold : SPARK.ember, x, y, Math.cos(a) * v, Math.sin(a) * v, rand(6, 18), rand(0.45, 1.2), 320);
     }
     for (let i = 0; i < 15; i++) {
       const a = rand(0, TAU), v = rand(50, 270), s = rand(4, 10);
@@ -776,7 +776,7 @@ const fx = {
     for (const r of this.rings) {
       const t = r.age / r.life;
       ctx.globalAlpha = (1 - t) ** 2 * 0.8;
-      ctx.strokeStyle = `rgb(${CYAN})`;
+      ctx.strokeStyle = `rgb(${GOLD})`;
       ctx.lineWidth = 3 * (1 - t) + 0.5;
       ctx.beginPath();
       ctx.arc(r.x, r.y, 14 + (1 - (1 - t) ** 3) * 95, 0, TAU);
@@ -784,8 +784,8 @@ const fx = {
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.lineWidth = 1.1;
-    ctx.fillStyle = 'rgba(70, 190, 225, .5)';
-    ctx.strokeStyle = '#d3f8ff';
+    ctx.fillStyle = 'rgba(247, 160, 62, .55)';
+    ctx.strokeStyle = '#ffe9c2';
     for (const s of this.shards) {
       const [a, b, c, d, e, f] = s.pts;
       ctx.save();
@@ -806,7 +806,7 @@ const fx = {
 let clock = 0, tilt = 0, heat = 0, shake = 0, flash = 0;
 let trail = [];
 
-/** Lichtband hinter dem Glider. Es läuft immer nach links, ein waagerechter Verlauf reicht also. */
+/** Lichtband hinter dem Vogel. Es läuft immer nach links, ein waagerechter Verlauf reicht also. */
 function drawTrail() {
   const n = trail.length;
   if (n < 3) return;
@@ -817,7 +817,7 @@ function drawTrail() {
   const every = Math.max(1, Math.floor(n / 14));
   for (let i = 0; i < n; i += every) {
     const p = trail[i], k = clamp(life(p), 0, 1), hot = p.heat * k;
-    paint.addColorStop(clamp((p.x - a.x) / span, 0, 1), `rgba(${Math.round(mix(120, 190, hot))}, ${Math.round(mix(150, 250, Math.max(hot, k * 0.7)))}, 255, ${(k ** 1.4 * (0.5 + hot * 0.5)).toFixed(3)})`);
+    paint.addColorStop(clamp((p.x - a.x) / span, 0, 1), `rgba(255, ${Math.round(mix(120, 225, Math.max(hot, k * 0.6)))}, ${Math.round(mix(60, 170, hot))}, ${(k ** 1.4 * (0.5 + hot * 0.5)).toFixed(3)})`);
   }
   ctx.globalCompositeOperation = 'lighter';
   ctx.fillStyle = paint;
@@ -834,44 +834,56 @@ function drawTrail() {
 }
 const TRAIL_TIME = 0.62;
 
-// Papierflieger aus Glas: obere Schwinge, Kiel im Schatten, untere Schwinge
-const NOSE = [23, 1];
-const FACES = [
-  { pts: [NOSE, [-19, -13], [-10, 0]], from: '#eafdff', to: '#43c9ec' },
-  { pts: [NOSE, [-10, 0], [-12, 6.5]], from: '#2a6fa0', to: '#123a66' },
-  { pts: [NOSE, [-12, 6.5], [-17, 11.5]], from: '#c9f4ff', to: '#6d7dff' },
-].map((f) => {
-  const g = ctx.createLinearGradient(NOSE[0], NOSE[1], f.pts[1][0], f.pts[2][1]);
-  g.addColorStop(0, f.from);
-  g.addColorStop(1, f.to);
-  const path = new Path2D();
-  f.pts.forEach(([x, y]) => path.lineTo(x, y));
-  path.closePath();
-  return { paint: g, path };
-});
+// Vogel aus goldenem Glas. Farben und Umrisse entstehen einmal, gezeichnet werden nur fertige Teile.
+const BIRD = (() => {
+  const fade = (g, ...stops) => { stops.forEach(([at, color]) => g.addColorStop(at, color)); return g; };
+  const line = (x0, x1, ...stops) => fade(ctx.createLinearGradient(x0, 0, x1, 0), ...stops);
+  return {
+    parts: [
+      { path: 'M-11 -3L-23 -8L-20 -1L-24 5L-10 5Z', fill: line(-24, -8, [0, '#ff7a3c'], [1, '#a33a16']), rim: '#ffc590', width: 0.9 },
+      { path: 'M16 -2C15 -10 7 -13.5 -1 -13C-10 -12.5 -15 -6 -15 1C-15 9 -7 13 1 13C10 13 17 7 16 -2Z', fill: fade(ctx.createRadialGradient(2, -6, 0, 2, -6, 24), [0, '#ffe9b0'], [0.4, '#f7ae45'], [1, '#8a3d12']), rim: '#ffe6b8', width: 1.3 },
+      { path: 'M14 4C11 11 3 12.5 -3 11.5C1 6 8 3 14 4Z', fill: 'rgba(255, 244, 214, .4)' },
+      { path: 'M-10 -5C-8 -10 -2 -11.8 4 -11C-1 -9.5 -6 -8 -10 -5Z', fill: 'rgba(255, 255, 255, .5)' },
+      { path: 'M14.5 -3.5L25 1L14.5 5Z', fill: line(14, 25, [0, '#ff6a3a'], [1, '#ffb27a']), rim: '#ffd9b8', width: 0.8 },
+    ].map((part) => ({ ...part, path: new Path2D(part.path) })),
+    wing: { path: new Path2D('M3 -1C-2 -5 -11 -6 -17 -2C-14 0 -14 2 -15 5C-7 8 1 6 3 -1Z'), fill: line(-17, 3, [0, '#ff8a42'], [1, '#fff0c9']), rim: '#fff3d8', width: 1 },
+  };
+})();
 
-function drawGlider(x, y) {
-  const pulse = 1 + Math.sin(clock * 5) * 0.05 + heat * 0.3, r = 44 * pulse;
+function drawPart({ path, fill, rim, width }) {
+  ctx.fillStyle = fill;
+  ctx.fill(path);
+  if (!rim) return;
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = width;
+  ctx.stroke(path);
+}
+function dot(x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+}
+
+function drawBird(x, y) {
+  const pulse = 1 + Math.sin(clock * 5) * 0.05 + heat * 0.3, r = 46 * pulse;
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.6 + heat * 0.4;
-  ctx.drawImage(HALO[0], x - r, y - r, r * 2, r * 2);
+  ctx.drawImage(GOLD_HALO, x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 0.9;
-  ctx.strokeStyle = '#f2feff';
-  for (const f of FACES) {
-    ctx.fillStyle = f.paint;
-    ctx.fill(f.path);
-    ctx.stroke(f.path);
-  }
-  // Antriebskern am Heck
-  const s = 17 + heat * 17;
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(SPARK.cyan, -12 - s / 2, 1 - s / 2, s, s);
+  BIRD.parts.forEach(drawPart);
+  dot(8.5, -4.5, 4.1, '#fff');
+  dot(9.8, -4.3, 2.1, '#14141a');
+  dot(10.5, -5.1, 0.7, '#fff');
+  // Der Flügel schlägt beim Schub und federt dann aus.
+  ctx.translate(-2, 0);
+  ctx.rotate(heat * (0.35 + Math.sin(clock * 34) * 0.5) - 0.08);
+  drawPart(BIRD.wing);
   ctx.restore();
 }
 
@@ -941,7 +953,7 @@ function draw() {
   for (const g of flight.gates) drawGate(g, ox, oy);
   drawFloor(left);
   drawTrail();
-  if (!flight.end || state === 'hit') drawGlider(flight.dist, flight.y);
+  if (!flight.end || state === 'hit') drawBird(flight.dist, flight.y);
   fx.draw();
   if (flash > 0.01) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
