@@ -271,7 +271,9 @@ export class Renderer {
   /** Versatz für den Screen Shake, gilt für Canvas und HUD zugleich. */
   get offset() {
     const a = this.shake * this.shake * 7;
-    return a < 0.1 ? [0, 0] : [(Math.random() - 0.5) * a, a * 0.8 * Math.random()];
+    // Ganze Gerätepixel: Bei Bruchteilen müsste der Browser jede Ebene neu abtasten.
+    const px = devicePixelRatio || 1, snap = (v) => Math.round(v * px) / px;
+    return a < 0.1 ? [0, 0] : [snap((Math.random() - 0.5) * a), snap(a * 0.8 * Math.random())];
   }
 
   #menu(dt) {
