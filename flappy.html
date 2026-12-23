@@ -34,18 +34,9 @@
     }
     [hidden] { display: none !important; }
 
-    /* ---------- Welt ----------
-       Himmel und Skyline werden einmal gemalt und danach nur noch verschoben.
-       Neu gezeichnet wird pro Bild allein #view mit Pfeilern, Glider und Funken. */
-    #world { position: fixed; inset: 0; overflow: hidden; }
-    #world canvas, .aura { position: absolute; display: block; pointer-events: none; }
-    #sky { inset: 0; width: 100%; height: 100%; }
-    .city { left: 0; will-change: transform; }
-    .aura { will-change: opacity; border-radius: 50%; animation: breathe 9s ease-in-out infinite alternate; }
-    .aura.a { left: -15%; bottom: -22%; width: 80%; height: 85%; background: radial-gradient(closest-side, rgba(48, 128, 205, .4), rgba(48, 110, 200, .13) 55%, transparent); }
-    .aura.b { right: -18%; bottom: -20%; width: 85%; height: 95%; background: radial-gradient(closest-side, rgba(118, 74, 224, .4), rgba(104, 66, 210, .13) 55%, transparent); animation-duration: 13s; animation-delay: -6s; }
-    @keyframes breathe { from { opacity: .5; } to { opacity: 1; } }
-    #view { will-change: translate; }
+    /* Eine einzige, undurchsichtige Zeichenfläche. Mehrere fenstergroße Ebenen
+       übereinander musste der Browser in jedem Bild neu mischen, das hat geruckelt. */
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
     /* Echter Weichzeichner nur im Menü, wo das Spiel dahinter stillsteht.
        Über bewegtem Bild müsste er ständig neu gerechnet werden und würde ruckeln. */
@@ -161,12 +152,7 @@
   </style>
 </head>
 <body>
-  <div id="world" aria-hidden="true">
-    <canvas id="sky"></canvas>
-    <div class="aura a"></div><div class="aura b"></div>
-    <canvas class="city"></canvas><canvas class="city"></canvas><canvas class="city"></canvas>
-    <canvas id="view"></canvas>
-  </div>
+  <canvas id="view" aria-hidden="true"></canvas>
 
   <div class="hud glass" id="hud"><b id="score">0</b><span id="best"></span></div>
   <div id="note" role="status"><strong id="noteTitle"></strong><span id="noteText"></span></div>
@@ -406,13 +392,11 @@ const buzz = (pattern) => { if (!sound.muted && !calm.matches) navigator.vibrate
 
 // ═════════ Bild: Maße ═════════
 // Hochformat zeigt 360 Einheiten Breite wie das alte Feld, Querformat die volle Höhe.
-const EDGE = 16; // Überstand der Zeichenfläche in px, damit beim Wackeln kein Rand aufreißt
-const canvas = $('view'), ctx = canvas.getContext('2d');
+const EDGE = 16; // Überstand der Bilder in px, damit beim Wackeln kein Rand aufreißt
+const canvas = $('view'), ctx = canvas.getContext('2d', { alpha: false });
 const view = { w: 360, h: 540, scale: 1, dpr: 1, ceiling: 0, ahead: 300, behind: 100, x: 80 };
-let maxPixels = 7e6, sprites = null, floorPaint = null;
+let maxPixels = 6e6, crisp = false, sprites = null, floorPaint = null;
 
-/** Auf ganze Gerätepixel runden, sonst rechnet der Browser jede verschobene Ebene neu um. */
-const snap = (px) => Math.round(px * devicePixelRatio) / devicePixelRatio;
 const surface = (w, h) => {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(w));
@@ -436,8 +420,8 @@ const scenery = (() => {
     { pace: 0.29, low: 26, high: 104, wide: [48, 104], top: '#070c1b', foot: '#0a1227', lights: 0.1, glow: [255, 204, 140], seed: 47 },
   ];
   const TILE = 1300; // Einheiten, danach wiederholt sich eine Ebene
-  const nodes = [...document.querySelectorAll('.city')];
-  let stars = [];
+  let stars = [], plain = null, back = null, glow = null, strip = 0;
+  const STRIPS = 30;
 
   function building(c, r, L, x, w, h, base) {
     const y = base - h, kind = r();
@@ -463,11 +447,10 @@ const scenery = (() => {
     }
   }
 
-  function city(node, L, ratio) {
-    const r = seeded(L.seed), high = L.high + 24, k = view.scale * ratio;
+  function city(L) {
+    const r = seeded(L.seed), high = L.high + 24, k = view.scale * view.dpr;
     const [tile, c] = surface(TILE * k, high * k);
-    const sx = tile.width / TILE;
-    c.scale(sx, k);
+    c.scale(tile.width / TILE, k);
     let x = 0;
     while (x < TILE) {
       let w = mix(L.wide[0], L.wide[1], r());
@@ -476,19 +459,29 @@ const scenery = (() => {
       building(c, r, L, x, w - (r() < 0.3 ? 5 : 0), h, high);
       x += w;
     }
-    const span = tile.width / ratio;
-    node.width = Math.ceil(innerWidth * ratio) + tile.width;
-    node.height = tile.height;
-    node.style.width = `${node.width / ratio}px`;
-    node.style.height = `${node.height / ratio}px`;
-    node.style.top = `${(FLOOR - view.ceiling - high) * view.scale}px`;
-    const n = node.getContext('2d');
-    for (let px = 0; px < node.width; px += tile.width) n.drawImage(tile, px, 0);
-    L.span = span;
+    L.tile = tile;
+    L.y = Math.round((FLOOR - view.ceiling) * k) - tile.height;
   }
 
-  function sky(ratio) {
-    const node = $('sky'), w = innerWidth, h = innerHeight, r = seeded(5);
+  /** Zwei Lichtinseln am Horizont */
+  function horizon(c, w, h, strength) {
+    for (const [x, y, rx, ry, color] of [[0.25, 0.8, 0.4, 0.43, '48, 124, 205'], [0.755, 0.72, 0.43, 0.48, '116, 74, 224']]) {
+      c.save();
+      c.translate(w * x, h * y);
+      c.scale(w * rx, h * ry);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(${color}, ${strength})`);
+      g.addColorStop(0.55, `rgba(${color}, ${strength * 0.3})`);
+      g.addColorStop(1, `rgba(${color}, 0)`);
+      c.fillStyle = g;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+    }
+  }
+
+  function sky() {
+    const ratio = view.dpr, w = innerWidth + EDGE * 2, h = innerHeight + EDGE * 2, r = seeded(5);
+    const node = document.createElement('canvas');
     node.width = Math.ceil(w * ratio);
     node.height = Math.ceil(h * ratio);
     const c = node.getContext('2d', { alpha: false });
@@ -499,6 +492,7 @@ const scenery = (() => {
     g.addColorStop(1, '#101c3c');
     c.fillStyle = g;
     c.fillRect(0, 0, node.width, node.height);
+    horizon(c, node.width, node.height, 0.26);
     // Hauchfeines Korn verhindert sichtbare Stufen im dunklen Verlauf.
     const [grain, gc] = surface(128, 128), data = gc.createImageData(128, 128);
     for (let i = 0; i < data.data.length; i += 4) {
@@ -515,18 +509,52 @@ const scenery = (() => {
       c.fillStyle = `rgba(205, 222, 255, ${((0.12 + r() * 0.5) * (1 - y / h)).toFixed(2)})`;
       c.fillRect(r() * w, y, s, s);
     }
+    plain = node;
+    [back] = surface(node.width, node.height);
+    back.getContext('2d', { alpha: false }).drawImage(plain, 0, 0);
+    const [small, sc] = surface(96, 54);
+    horizon(sc, 96, 54, 0.16);
+    glow = small;
     stars = Array.from({ length: 16 }, () => ({ x: r() * view.w, y: view.ceiling + r() * view.h * 0.38, s: 4 + r() * 6, v: 0.5 + r() * 1.3, p: r() * TAU }));
   }
 
   return {
-    get stars() { return stars; },
-    paint() {
-      const ratio = Math.min(view.dpr, 1.5);
-      sky(Math.min(view.dpr, 2));
-      LAYERS.forEach((L, i) => city(nodes[i], L, ratio));
+    /** Lässt den Horizont atmen. Pro Bild wird nur ein schmaler Streifen erneuert, das kostet fast nichts. */
+    breathe() {
+      strip = (strip + 1) % STRIPS;
+      const c = back.getContext('2d'), w = back.width, h = back.height, x = Math.floor((w * strip) / STRIPS), sw = Math.ceil(w / STRIPS) + 1;
+      c.save();
+      c.beginPath();
+      c.rect(x, 0, sw, h);
+      c.clip();
+      c.globalAlpha = 1;
+      c.drawImage(plain, 0, 0);
+      c.globalAlpha = 0.5 + 0.5 * Math.sin(clock * 0.7);
+      c.drawImage(glow, 0, 0, w, h);
+      c.restore();
     },
-    move(dist) {
-      LAYERS.forEach((L, i) => { nodes[i].style.transform = `translate3d(${-snap((dist * L.pace * view.scale) % L.span)}px, 0, 0)`; });
+    paint() {
+      sky();
+      LAYERS.forEach(city);
+    },
+    /** Zeichnet in Gerätepixeln: Himmel, Atmen, Sterne, Häuser */
+    draw(dist, dx, dy) {
+      const k = view.scale * view.dpr, m = Math.round(EDGE * view.dpr);
+      ctx.drawImage(back, dx - m, dy - m);
+      for (const s of stars) {
+        const x = (s.x) * k + dx, y = (s.y - view.ceiling) * k + dy, r = s.s * k, d = Math.max(1, 1.2 * k);
+        ctx.globalAlpha = 0.28 + 0.28 * Math.sin(clock * s.v + s.p);
+        ctx.drawImage(HALO[1], x - r, y - r, r * 2, r * 2);
+        ctx.fillStyle = '#e6eeff';
+        ctx.fillRect(x - d / 2, y - d / 2, d, d);
+      }
+      ctx.globalAlpha = 1;
+      for (const L of LAYERS) {
+        const w = L.tile.width;
+        let x = -((dist * L.pace * k + m) % w) + dx;
+        if (crisp) x = Math.round(x);
+        for (; x < canvas.width; x += w) ctx.drawImage(L.tile, x, L.y + dy);
+      }
     },
   };
 })();
@@ -598,7 +626,18 @@ function pillar(color, k, len) {
   g.moveTo(CORNER, len - 1.4);
   g.lineTo(GATE_W - CORNER, len - 1.4);
   g.stroke();
-  return c;
+  return pair(c, k, len);
+}
+
+/** Ein Bild für oben und das gespiegelte für unten. Maße in ganzen Gerätepixeln. */
+function pair(image, k, len) {
+  const high = Math.round(len * k), h = high + Math.round(PAD * k);
+  const [hang, a] = surface(image.width, h), [stand, b] = surface(image.width, h);
+  a.drawImage(image, 0, 0);
+  b.translate(0, h);
+  b.scale(1, -1);
+  b.drawImage(image, 0, 0);
+  return { hang, stand, high };
 }
 
 /** Heller Überzug, der beim Durchflug kurz aufleuchtet */
@@ -627,7 +666,7 @@ function flare(color, k) {
   p.addColorStop(0.75, '#000');
   g.fillStyle = p;
   g.fillRect(-PAD, 0, GATE_W + PAD * 2, len + PAD);
-  return { image: c, len };
+  return pair(c, k, len);
 }
 
 function orb(color, core) {
@@ -655,15 +694,13 @@ function resize() {
   view.x = clamp(view.w * 0.28, 80, 300);
   view.ahead = view.w - view.x + PAD + 10;
   view.behind = view.x + PAD + 10;
-  const cw = w + EDGE * 2, ch = h + EDGE * 2;
-  view.dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(maxPixels / (cw * ch)));
-  canvas.width = Math.round(cw * view.dpr);
-  canvas.height = Math.round(ch * view.dpr);
-  Object.assign(canvas.style, { left: `${-EDGE}px`, top: `${-EDGE}px`, width: `${cw}px`, height: `${ch}px` });
+  view.dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(maxPixels / (w * h)));
+  canvas.width = Math.round(w * view.dpr);
+  canvas.height = Math.round(h * view.dpr);
 
   const k = view.scale * view.dpr, len = FLOOR - GAP - 60 - view.ceiling + EDGE / view.scale + 2;
   sprites = {
-    k, len,
+    k,
     pillars: [CYAN, BLUE, VIOLET].map((c) => pillar(c, k, len)),
     pass: flare(EMERALD, k), near: flare(AMBER, k),
   };
@@ -838,36 +875,35 @@ function drawGlider(x, y) {
   ctx.restore();
 }
 
-/** Zeichnet ein Pfeilerpaar. Der untere ist der gespiegelte obere. */
-function drawGate(g) {
-  const { k, len, pillars, pass, near } = sprites, x = g.x - PAD, w = GATE_W + PAD * 2;
-  const put = (image, high, edge, flip) => {
-    ctx.save();
-    ctx.translate(0, edge);
-    if (flip) ctx.scale(1, -1);
-    // Nur das sichtbare Stück ab der Durchflugkante
-    ctx.drawImage(image, 0, 0, image.width, image.height, x, -high, w, image.height / k);
-    ctx.restore();
+/** Zeichnet ein Pfeilerpaar, in Gerätepixeln und ohne Umrechnen der Bildgröße. Der untere ist der gespiegelte obere. */
+function drawGate(g, ox, oy) {
+  const { k, pillars, pass, near } = sprites, body = pillars[g.tint];
+  let x = (g.x - PAD) * k + ox;
+  if (crisp) x = Math.round(x);
+  const top = Math.round(g.top * k + oy), low = Math.round((g.top + GAP) * k + oy), pad = Math.round(PAD * k);
+  const put = (s, side) => {
+    if (side < 0) {
+      // Nur das sichtbare Stück ab der Durchflugkante
+      const skip = Math.max(0, s.high - top);
+      ctx.drawImage(s.hang, 0, skip, s.hang.width, s.hang.height - skip, x, top - s.high + skip, s.hang.width, s.hang.height - skip);
+    } else {
+      const h = Math.min(s.stand.height, Math.round(FLOOR * k + oy) - low + pad);
+      ctx.drawImage(s.stand, 0, 0, s.stand.width, h, x, low - pad, s.stand.width, h);
+    }
   };
-  const low = g.top + GAP;
-  const body = pillars[g.tint];
-  put(body, len, g.top, false);
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, low - PAD, w, FLOOR - low + PAD);
-  ctx.clip();
-  put(body, len, low, true);
-  ctx.restore();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  put(body, -1);
+  put(body, 1);
   // Smaragd für den Durchflug, Bernstein für die Kante, an der es knapp war
+  ctx.globalCompositeOperation = 'lighter';
   for (const i of [0, 1]) {
-    const light = g.spark[i] > 0 ? g.spark[i] : g.glow, flare = g.spark[i] > 0 ? near : pass;
+    const light = g.spark[i] > 0 ? g.spark[i] : g.glow;
     if (light < 0.01) continue;
     ctx.globalAlpha = light;
-    put(flare.image, flare.len, i ? low : g.top, !!i);
+    put(g.spark[i] > 0 ? near : pass, i ? 1 : -1);
   }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 }
 
 function drawFloor(left) {
@@ -895,19 +931,14 @@ function drawFloor(left) {
 
 function draw() {
   const k = view.scale * view.dpr, left = flight.dist - view.x;
+  // Beim Wackeln nur ganze Pixel, sonst muss jedes Bild neu abgetastet werden.
+  const a = shake * EDGE * view.dpr, dx = Math.round(rand(-a, a)), dy = Math.round(rand(-a, a));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const m = EDGE * view.dpr;
-  ctx.setTransform(k, 0, 0, k, m, m - view.ceiling * k);
-  for (const s of scenery.stars) {
-    ctx.globalAlpha = 0.28 + 0.28 * Math.sin(clock * s.v + s.p);
-    ctx.drawImage(HALO[1], s.x - s.s, s.y - s.s, s.s * 2, s.s * 2);
-    ctx.fillStyle = '#e6eeff';
-    ctx.fillRect(s.x - 0.6, s.y - 0.6, 1.2, 1.2);
-  }
-  ctx.globalAlpha = 1;
-  ctx.setTransform(k, 0, 0, k, m - left * k, m - view.ceiling * k);
-  for (const g of flight.gates) drawGate(g);
+  scenery.breathe();
+  scenery.draw(flight.dist, dx, dy);
+  ctx.setTransform(k, 0, 0, k, dx - left * k, dy - view.ceiling * k);
+  const ox = dx - left * k, oy = dy - view.ceiling * k;
+  for (const g of flight.gates) drawGate(g, ox, oy);
   drawFloor(left);
   drawTrail();
   if (!flight.end || state === 'hit') drawGlider(flight.dist, flight.y);
@@ -921,7 +952,8 @@ function draw() {
 
 // ═════════ Ablauf ═════════
 // ready → run → hit (Standbild) → fall (Splitter) → over. Aus run geht es auch nach pause.
-const BEST = 'fb_hi', NAME = 'fb_name', HIT_STOP = 0.07;
+const BEST = 'om_flappy_rekord'; // Neustart im Dezember 2026, der alte Rekord (fb_hi) zählt nicht mehr
+const NAME = 'fb_name', HIT_STOP = 0.07;
 const MEDALS = [[40, 'Platin', '#c9f3ff'], [30, 'Gold', '#ffcf52'], [20, 'Silber', '#c3cddd'], [10, 'Bronze', '#de8f5c']];
 let state = 'ready', wait = 0, openedAt = 0;
 let best = parseInt(store.get(BEST) || '0', 10) || 0, bestBefore = best;
@@ -1075,6 +1107,7 @@ addEventListener('blur', pause);
 const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
 const API_KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
 const PREFIX = 'FB:', MAX_SCORE = 2000;
+const SINCE = '2026-12-23T09:26:02Z'; // Neustart der Liste, ältere Einträge bleiben gespeichert, zählen aber nicht mehr
 
 async function request(query, options = {}) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
@@ -1100,7 +1133,7 @@ function profile() {
 async function showList() {
   const info = $('listInfo');
   try {
-    const rows = await request(`?name=like.${PREFIX}*&select=name,score&order=score.desc&limit=10`);
+    const rows = await request(`?name=like.${PREFIX}*&created_at=gte.${SINCE}&select=name,score&order=score.desc&limit=10`);
     $('list').replaceChildren(...rows.map((r, i) => {
       const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
       name.textContent = r.name.slice(PREFIX.length);
@@ -1192,26 +1225,46 @@ function toggleMute() { sound.toggle(); showMute(); }
 $('mute').addEventListener('click', (e) => { toggleMute(); if (e.detail) $('mute').blur(); });
 
 // ═════════ Hauptschleife ═════════
-// Schafft das Gerät dauerhaft keine 45 Bilder pro Sekunde, wird die Darstellung in
-// zwei Stufen sparsamer. Das bleibt bis zum Neuladen so.
-const speed = { avg: 16, bad: 0, step: 0 };
+// Kommt das Gerät nicht hinterher, wird die Darstellung stufenweise sparsamer: erst rücken
+// die Häuser nur noch um ganze Pixel weiter, dann sinkt die Auflösung. Gemessen wird schon
+// auf dem Startbild. Die Stufe gilt, bis der Tab geschlossen wird.
+const LEVELS = [6e6, 6e6, 2.2e6, 1.2e6];
+const speed = { avg: 16, bad: 0, level: 0 };
+function setLevel(level) {
+  speed.level = level;
+  crisp = level > 0;
+  fx.density = level > 1 ? 0.5 : 1;
+  if (maxPixels !== LEVELS[level]) { maxPixels = LEVELS[level]; if (sprites) resize(); }
+  try { sessionStorage.setItem('om_flappy_stufe', level); } catch { /* gesperrt */ }
+}
 function watchSpeed(ms) {
-  if (ms > 250 || speed.step >= 2 || open()) return;
+  if (ms > 250 || speed.level >= LEVELS.length - 1 || open()) return;
   speed.avg += (ms - speed.avg) * 0.08;
-  speed.bad = speed.avg > 22 ? speed.bad + ms : 0;
-  if (speed.bad < 900) return;
+  speed.bad = speed.avg > (speed.level ? 20.5 : 17.7) ? speed.bad + ms : 0;
+  if (speed.bad < 700) return;
+  // Neu malen dauert einen Moment. Mitten im Flug nur, wenn es wirklich stockt.
+  if (state === 'run' && speed.level > 0 && speed.avg < 28) return;
   speed.bad = 0;
   speed.avg = 16;
-  fx.density = 0.5;
-  maxPixels = ++speed.step === 1 ? 2.6e6 : 1.1e6;
-  resize();
+  setLevel(speed.level + 1);
+}
+
+/** Gleicht Schwankungen zwischen den Bildern aus: Ein verspätetes Bild wird über die nächsten aufgeholt. */
+const pace = { avg: 1 / 60, owed: 0 };
+function smooth(raw) {
+  if (raw <= 0) return 0;
+  pace.avg += (Math.min(raw, 0.05) - pace.avg) * 0.1;
+  pace.owed = Math.min(pace.owed + raw, 0.1);
+  const dt = clamp(pace.avg + (pace.owed - pace.avg) * 0.25, 0, Math.min(pace.owed, 0.05));
+  pace.owed -= dt;
+  return dt;
 }
 
 let last = 0, still = false;
 function frame(ms) {
   requestAnimationFrame(frame);
   watchSpeed(ms - last);
-  const dt = clamp((ms - last) / 1000 || 0, 0, 0.05);
+  const dt = smooth((ms - last) / 1000);
   last = ms;
   // Hinter dem Menü steht das Bild, sobald die letzten Funken verglüht sind.
   if (open() && !fx.busy) { if (still) return; still = true; } else still = false;
@@ -1219,16 +1272,14 @@ function frame(ms) {
   if (shake > 0) {
     shake *= Math.exp(-dt * 8);
     if (shake < 0.04) shake = 0;
-    const a = shake * EDGE;
-    canvas.style.translate = shake ? `${snap(rand(-a, a))}px ${snap(rand(-a, a))}px` : '';
   }
-  scenery.move(flight.dist);
   draw();
 }
 
 const setCalm = () => { fx.calm = calm.matches; };
 calm.addEventListener?.('change', setCalm);
 setCalm();
+try { setLevel(clamp(parseInt(sessionStorage.getItem('om_flappy_stufe') || '0', 10) || 0, 0, LEVELS.length - 1)); } catch { /* gesperrt */ }
 showMute();
 showScore();
 setState('ready');
