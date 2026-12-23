@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Obsidian Uno — onlymakkus</title>
+  <meta name="description" content="Uno im Browser für 2 bis 6 Spieler: Raumcode teilen, mit Freunden oder gegen Bots spielen.">
+  <meta name="theme-color" content="#080b14">
+  <meta property="og:title" content="Obsidian Uno">
+  <meta property="og:description" content="Du bist eingeladen. Link öffnen, Namen eintragen und mitspielen.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body data-screen="menu">
+  <svg class="defs" aria-hidden="true">
+    <defs>
+      <linearGradient id="stone" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#232a3f"/><stop offset=".45" stop-color="#0d111d"/><stop offset="1" stop-color="#070911"/></linearGradient>
+      <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+      <linearGradient id="prism" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35d0ff"/><stop offset=".34" stop-color="#2ff0a0"/><stop offset=".67" stop-color="#ffbf47"/><stop offset="1" stop-color="#ff4a94"/></linearGradient>
+    </defs>
+  </svg>
+
+  <div id="game" data-c="b">
+    <div class="auras" aria-hidden="true"><i data-c="b"></i><i data-c="g"></i><i data-c="y"></i><i data-c="r"></i></div>
+    <div id="table" aria-hidden="true"></div>
+    <div id="ring" aria-hidden="true"></div>
+    <div id="center">
+      <button id="deck" type="button" aria-label="Karte ziehen"></button>
+      <div id="pile"></div>
+      <b id="stack" hidden></b>
+    </div>
+    <div id="foes"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="actions">
+      <button class="btn" id="take" type="button" hidden></button>
+      <button class="btn" id="keep" type="button" hidden>Behalten</button>
+      <button class="call" id="uno" type="button" hidden>UNO!</button>
+      <button class="call catch" id="catch" type="button" hidden>Erwischt!</button>
+    </div>
+    <div id="hand" role="group" aria-label="Deine Karten"></div>
+    <div id="fx" aria-hidden="true"></div>
+  </div>
+
+  <div id="show" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html"><span aria-hidden="true">←</span> <b>OM</b><span class="wide">/ obsidian uno</span></a>
+    <div class="tools">
+      <button class="tool glass" id="mute" type="button"></button>
+      <button class="tool glass" id="leave" type="button">Verlassen</button>
+    </div>
+  </header>
+  <div class="banner glass" id="banner" role="alert" hidden></div>
+
+  <main>
+    <section class="panel glass" id="menu">
+      <h1>Obsidian <br>Uno</h1>
+      <p class="notice" id="notice" role="alert" hidden></p>
+      <label class="field"><span>Dein Name</span>
+        <input id="name" maxlength="14" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      </label>
+      <div class="group" id="invited" hidden>
+        <button class="btn primary" id="accept" type="button"></button>
+      </div>
+      <div class="group">
+        <button class="btn primary" id="create" type="button">Raum erstellen</button>
+        <form class="join" id="joinForm">
+          <input id="code" maxlength="10" placeholder="UNO-4829" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn" type="submit">Beitreten</button>
+        </form>
+        <button class="btn" id="solo" type="button">Allein gegen Bots</button>
+      </div>
+      <details class="rules">
+        <summary>So wird gespielt</summary>
+        <ul>
+          <li>Lege eine Karte mit gleicher Farbe oder gleichem Zeichen. Joker passen immer.</li>
+          <li>Passt nichts, tippe auf den Stapel und zieh.</li>
+          <li>Bleibt dir eine Karte, ruf schnell UNO. Sonst können dich die anderen erwischen, das kostet zwei Karten.</li>
+          <li>Wer zuerst keine Karten mehr hat, bekommt die Punkte aller übrigen Karten.</li>
+        </ul>
+        <dl>
+          <div><dt>Karte wählen, legen</dt><dd><kbd>Tab</kbd> <kbd>Enter</kbd></dd></div>
+          <div><dt>Ziehen, behalten</dt><dd><kbd>Z</kbd></dd></div>
+          <div><dt>UNO rufen</dt><dd><kbd>U</kbd></dd></div>
+          <div><dt>Erwischen</dt><dd><kbd>E</kbd></dd></div>
+          <div><dt>Ton</dt><dd><kbd>M</kbd></dd></div>
+        </dl>
+      </details>
+    </section>
+
+    <section class="panel glass" id="lobby">
+      <div class="room" id="room">
+        <h2>Raumcode</h2>
+        <output class="code" id="roomCode"></output>
+        <div class="row" id="shareRow">
+          <button class="btn primary" id="copy" type="button">Link kopieren</button>
+          <button class="btn" id="share" type="button" hidden>Teilen</button>
+        </div>
+      </div>
+      <div>
+        <h2 id="seatsHead"></h2>
+        <ul class="seats" id="seats"></ul>
+      </div>
+      <fieldset class="options" id="options">
+        <legend>Regeln</legend>
+        <label class="switch"><input type="checkbox" data-opt="stack"><i></i><span><b>Stapeln</b>+2 auf +2 und +4 auf +4 weitergeben</span></label>
+        <label class="switch"><input type="checkbox" data-opt="until"><i></i><span><b>Ziehen bis spielbar</b>sonst nur eine Karte pro Zug</span></label>
+        <label class="switch"><input type="checkbox" data-opt="uno"><i></i><span><b>UNO automatisch prüfen</b>sonst müssen dich die anderen erwischen</span></label>
+      </fieldset>
+      <button class="btn primary" id="start" type="button">Runde starten</button>
+      <p class="wait" id="wait"><i></i><span id="waitText"></span></p>
+    </section>
+  </main>
+
+  <div class="veil" id="colors" hidden>
+    <div class="wheel" role="dialog" aria-modal="true" aria-label="Farbe wählen"></div>
+  </div>
+  <div class="veil" id="result" hidden>
+    <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+      <table>
+        <thead><tr><th>Spieler</th><th>Rest</th><th>Siege</th><th>Punkte</th></tr></thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+      <div class="row" id="resultHost">
+        <button class="btn" id="toLobby" type="button">Zur Lobby</button>
+        <button class="btn primary" id="again" type="button">Nochmal spielen</button>
+      </div>
+      <p class="wait" id="resultWait"><i></i><span>Der Host startet die nächste Runde.</span></p>
+      <a class="btn" id="hub" href="../gaming.html">Zurück zum Gaming-Hub</a>
+    </section>
+  </div>
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+</body>
+</html>
