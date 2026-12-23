@@ -1,7 +1,9 @@
 // 1v1-Raum über PeerJS (WebRTC). Der Host ist unter seinem Raumcode erreichbar.
 // Nachrichten sind durchnummeriert: Nach einem Verbindungsabbruch wird alles
 // Fehlende nachgeliefert, die Partie läuft ohne Verlust weiter.
+// Kommt keine Direktverbindung zustande, übernimmt der Ausweichweg aus relay.js.
 import { Peer } from 'peerjs';
+import { Relay } from './relay.js';
 
 const PREFIX = 'onlymakkus-schiffe-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne I, O, 0, 1
@@ -10,6 +12,9 @@ export const CODE_LENGTH = 5;
 const BEAT = 2000;
 const TIMEOUT = 9000;
 const RETRY = 3000;
+const DIAL_LIMIT = { direct: 5000, relay: 4000 };
+// Die TURN-Server aus der PeerJS-Voreinstellung sind abgeschaltet, daher nur STUN.
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 export const cleanCode = (s) =>
   String(s ?? '').toUpperCase().split('').filter((c) => ALPHABET.includes(c)).join('').slice(0, CODE_LENGTH);
@@ -49,7 +54,11 @@ export class Room {
     addEventListener('online', this.onVisible);
     addEventListener('pagehide', this.onHide);
     this.timer = setInterval(() => this.#beat(), BEAT);
+    this.via = 'direct';
+    this.fails = 0;
+    this.nextDial = Date.now() + 4000; // so lange hat die Vermittlung Vorrang
     this.#open();
+    this.#openRelay();
   }
 
   #resetStream() {
@@ -57,17 +66,33 @@ export class Room {
     this.received = 0;
   }
 
+  #openRelay() {
+    this.relay?.close();
+    this.relay = new Relay({
+      code: this.code,
+      id: this.host ? 'host' : this.token,
+      onConnection: this.host ? (conn) => this.#wire(conn) : null,
+      onReady: () => this.host && this.#announce(),
+    });
+  }
+
+  #announce() {
+    if (this.announced || this.closed) return;
+    this.announced = true;
+    this.emit('code', this.code);
+  }
+
   #open() {
     this.peer?.destroy();
-    const peer = new Peer(this.host ? PREFIX + this.code : undefined, { debug: 0, ...serverOptions });
+    const peer = new Peer(this.host ? PREFIX + this.code : undefined, { debug: 0, config: ICE, ...serverOptions });
     this.peer = peer;
     const mine = (fn) => (...a) => { if (!this.closed && this.peer === peer) fn(...a); };
 
     peer.on('open', mine(() => {
-      if (this.host) { this.announced = true; this.emit('code', this.code); }
+      if (this.host) this.#announce();
       else this.#dial();
     }));
-    peer.on('connection', mine((conn) => this.host && this.#accept(conn)));
+    peer.on('connection', mine((conn) => this.host && this.#wire(conn)));
     // Handys kappen die Vermittlung, sobald man z. B. zu WhatsApp wechselt.
     peer.on('disconnected', mine(() => { this.lostBroker = true; }));
     peer.on('error', mine((err) => {
@@ -76,23 +101,23 @@ export class Room {
         // Code schon vergeben: neuen würfeln, solange ihn noch niemand kennt.
         if (this.announced) { this.lostBroker = true; return; }
         this.code = randomText(CODE_LENGTH);
-        return this.#open();
+        this.#open();
+        return this.#openRelay();
       }
       if (err.type === 'peer-unavailable') {
-        this.dialing = null;
-        this.nextDial = Date.now() + RETRY;
-        if (!this.partner) this.emit('searching');
+        if (this.dialing && this.via === 'direct') this.#failed();
         return;
       }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
         this.lostBroker = true;
-        if (!this.live) this.emit('error', 'network');
+        if (!this.live && !this.relay.ready) this.emit('error', 'network');
       }
     }));
   }
 
   #wake() {
     if (this.closed) return;
+    this.relay.wake();
     if (this.peer.destroyed) {
       this.#open();
     } else if (this.peer.disconnected) {
@@ -103,18 +128,43 @@ export class Room {
 
   // ---------- Gast ----------
   #dial() {
-    if (this.dialing || this.live || this.peer.disconnected || this.peer.destroyed) return;
-    const conn = this.peer.connect(PREFIX + this.code, { reliable: true, serialization: 'json' });
-    if (!conn) return;
+    if (this.dialing || this.live) return;
+    const direct = this.peer.open && !this.peer.disconnected;
+    if (this.via === 'direct' && !direct) this.via = 'relay';
+    if (this.via === 'relay' && !this.relay.ready) {
+      // Lief die Partie schon hierüber, kommt der Kanal meist gleich wieder.
+      if (this.partner && Date.now() - this.downAt < 6000) return;
+      this.via = 'direct';
+      if (!direct) return; // beide Wege noch nicht bereit
+    }
+    const hello = { k: 'hi', token: this.token, got: this.received };
+    let conn;
+    if (this.via === 'direct') {
+      conn = this.peer.connect(PREFIX + this.code, { reliable: true, serialization: 'json' });
+      if (!conn) return;
+      conn.on('open', () => { if (this.dialing === conn) conn.send(hello); });
+    } else conn = this.relay.connect('host');
     this.dialing = conn;
     this.dialStart = Date.now();
     this.#wire(conn);
-    conn.on('open', () => conn.send({ k: 'hi', token: this.token, got: this.received }));
+    if (this.via === 'relay') conn.send(hello);
   }
 
-  // ---------- Host ----------
-  #accept(conn) {
-    this.#wire(conn);
+  /** Versuch gescheitert: beim nächsten Mal den anderen Weg nehmen. */
+  #failed() {
+    const { dialing } = this;
+    this.dialing = null;
+    this.via = this.via === 'direct' ? 'relay' : 'direct';
+    this.fails++;
+    // Erst wenn beide Wege durch sind, kurz warten
+    this.nextDial = Date.now() + (this.fails % 2 ? 0 : RETRY);
+    dialing?.close();
+    if (!this.partner && this.fails > 1) this.emit('searching');
+    this.#dialSoon();
+  }
+
+  #dialSoon() {
+    setTimeout(() => { if (!this.closed && Date.now() >= this.nextDial) this.#dial(); }, 50);
   }
 
   #wire(conn) {
@@ -132,6 +182,8 @@ export class Room {
     }
     if (conn !== this.conn) return;
     this.seen = Date.now();
+    // Lücke im Strom: Leitung neu aufbauen, dabei wird alles Fehlende nachgeliefert.
+    if ((d.k === 'm' && d.s > this.received + 1) || (d.k === 'p' && d.s > this.received)) return conn.close();
     if (d.k === 'm' && d.s === this.received + 1) {
       this.received++;
       this.emit('msg', d.d);
@@ -164,14 +216,13 @@ export class Room {
   }
 
   #drop(conn) {
-    if (conn === this.dialing) {
-      this.dialing = null;
-      this.nextDial = Date.now() + RETRY;
-    }
+    if (conn === this.dialing) this.#failed();
     if (conn !== this.conn) return;
     this.conn = null;
     if (this.live) {
       this.live = false;
+      this.nextDial = 0;
+      this.downAt = Date.now();
       this.emit('down');
     }
   }
@@ -194,15 +245,10 @@ export class Room {
         const { conn } = this;
         this.#drop(conn);
         conn.close();
-      } else this.conn.send({ k: 'p' });
+      } else this.conn.send({ k: 'p', s: this.sent.length });
     } else if (!this.host) {
-      if (this.dialing && Date.now() - this.dialStart > 12000) {
-        const { dialing } = this;
-        this.dialing = null;
-        dialing.close();
-        if (!this.partner) this.emit('searching');
-      }
-      if (!this.dialing && Date.now() > (this.nextDial ?? 0)) this.#dial();
+      if (this.dialing && Date.now() - this.dialStart > DIAL_LIMIT[this.via]) this.#failed();
+      else if (!this.dialing && Date.now() >= this.nextDial) this.#dial();
     }
   }
 
@@ -227,10 +273,10 @@ export class Room {
     document.removeEventListener('visibilitychange', this.onVisible);
     removeEventListener('online', this.onVisible);
     removeEventListener('pagehide', this.onHide);
-    const { peer, conn } = this;
+    const { peer, conn, relay } = this;
     if (this.live) {
       try { conn.send({ k: 'bye' }); } catch { /* Leitung schon tot */ }
-      setTimeout(() => peer.destroy(), 300);
-    } else peer.destroy();
+      setTimeout(() => { peer.destroy(); relay.close(); }, 300);
+    } else { peer.destroy(); relay.close(); }
   }
 }
