@@ -16,7 +16,7 @@ export class Particles {
   ring(x, y, color, from, to, life = 0.4) { if (this.rings.length < 24) this.rings.push({ x, y, color, from, to, t: 0, life }); }
   /** Licht auf dem Spielfeld */
   flash(x, y, color, size = 'mid', life = 0.28) { if (this.flashes.length < 18) this.flashes.push({ x, y, color, size, t: 0, life }); }
-  text(x, y, text, big) { if (this.texts.length > 9) this.texts.shift(); this.texts.push({ x, y, text, big, t: 0, life: big ? 1.3 : 0.75 }); }
+  text(x, y, text, big, small) { if (this.texts.length > 9) this.texts.shift(); this.texts.push({ x, y, text, big, small, t: 0, life: big ? 1.3 : 0.75 }); }
 
   update(dt) {
     const drag = Math.exp(-2.6 * dt);

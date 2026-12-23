@@ -31,8 +31,11 @@ npm run preview  # den fertigen Build ansehen
 | `src/physics.js` | Kugel, Flipperfinger, Kollisionen in festen Schritten von 1/600 s |
 | `src/game.js` | Regeln: Kugeln, Punkte, Multiball, Kugelretter, Tilt |
 | `src/missions.js` | Ränge und Aufträge |
-| `src/renderer.js`, `src/particles.js` | Tisch zeichnen, Lichtblitze, Funken |
-| `src/dmd.js` | Punktmatrix-Anzeige mit eigener 5×7-Schrift |
+| `src/artwork.js` | alles Unbewegte: Nebel, Leiterbahnen, Schatten, Wände, Apron, Schiene, Glas |
+| `src/inserts.js` | Leuchteinsätze: Orte, Lauflichter, Zielhinweise |
+| `src/renderer.js`, `src/particles.js` | bewegte Teile, Licht, Kugel, Funken |
+| `src/palette.js` | Farben und Zeichenhelfer |
+| `src/dmd.js` | Punktmatrix-Anzeige mit eigener 5×7-Schrift und kleinen Trickfilmen |
 | `src/audio.js`, `src/input.js`, `src/scores.js` | Töne, Eingabe, Rekord und Bestenliste |
 | `test/bot.js` | spielt das Spiel ohne Grafik durch |
 
@@ -42,5 +45,6 @@ npm run preview  # den fertigen Build ansehen
 - Die Kugel legt je Rechenschritt höchstens rund 4 Einheiten zurück, ihr Radius ist 10,5. Darum kann sie nicht durch Wände tunneln. Wer `VMAX`, `STEP` oder `BALL` ändert, sollte `npm test` laufen lassen.
 - Der Rang ist der Punktefaktor (×1 bis ×5). Im Multiball zählt alles doppelt.
 - Bumper und Slingshots streuen leicht. Ohne die Streuung pendelt die Kugel manchmal endlos zwischen den Slingshots.
+- `shadowBlur` nur in `artwork.js` und beim Vorzeichnen von Sprites (`sprite()`), nie direkt im laufenden Bild.
 - Kein `backdrop-filter`, nur eine bewegte Zeichenfläche. Unter 50 Bildern pro Sekunde sinkt die Auflösung in bis zu drei Schritten.
 - Bestenliste: Tabelle `snake_scores` mit Präfix `PB:`.
