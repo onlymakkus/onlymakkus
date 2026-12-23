@@ -131,6 +131,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_profile_session` | `{id, name, discriminator, displayName, avatarUrl}` (+ optional zukünftig `level`, `xp`, `xpNext`, `title` — siehe Abschnitt 4) | **Global**, seitenübergreifend — das ist die eigentliche Session. Gesetzt/gelesen in praktisch jeder Seite. |
 | `om_cf_theme` | `'dark'` \| `'light'` (String) | Global, Theme-Toggle. Auf manchen Seiten `THEME_KEY`, auf `admin.html`/`zuletzt-freigeschaltet.html` `KEY` genannt — **derselbe String-Wert** `'om_cf_theme'`. |
 | `bb_hi` / `bb_name` | Zahl (String) / String | Blockblast, nur ohne Login-Session relevant (Highscore/Name-Fallback) |
+| `om_blockblast_stumm` | `'0'`\|`'1'` | Blockblast, Ton aus |
 | `sn_hi` / `sn_name` | wie oben | Snake |
 | `tt_hi` / `tt_name` | wie oben | Tetris (`tt_hi` stammt vom alten Spiel und wird nicht mehr gelesen) |
 | `om_tetris_rekorde` / `om_tetris_stumm` | JSON-Liste / `'0'`\|`'1'` | Tetris |
@@ -169,7 +170,7 @@ IDs: `acct`, `acctLogin`, `acctChip`, `acctMenu`, `acctName`, `acctMenuName`, `a
 Verschiedene Dateien nennen dieselbe Variable unterschiedlich (`SESS`, `SESSION_KEY`) — das ist eine reine Variablennamens-Inkonsistenz im Code, **nicht** relevant fürs Redesign, da beide denselben `localStorage`-Key `'om_profile_session'` referenzieren.
 
 ### Custom-Cursor-Element `#cursor`
-Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `flappy.html`, `blockblast.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
+Vorhanden (mit `class="cursor"`) in: `datenschutz.html`, `impressum.html`, `flappy.html`, `pinball.html`, `schwarmkern.html`, `snake.html`, `wordle.html`.
 **Nicht** vorhanden in den bereits redesignten „Split-Second"-Seiten (`index`, `kalender`, `uebungen`, `crossfit`, `challenge`, `ranking`, `profile`) — dort wurde der Custom-Cursor im vorherigen Redesign-Durchlauf bereits bewusst entfernt (samt der zugehörigen `document.getElementById('cursor')`-Aufrufe). Funktional: rein dekorativ (folgt der Maus, vergrößert sich über Links/Buttons via `mouseenter`/`mouseleave`), **keine Spiellogik hängt daran** — aber der JS-Zugriff erfolgt ohne Null-Check, d. h. ein fehlendes `#cursor`-Div wirft bei jeder Mausbewegung einen Fehler in der Konsole. Entscheidung pro Seite nötig: Div behalten (auch wenn per CSS ausgeblendet) oder den zugehörigen JS-Block mit entfernen.
 
 ### Canvas- und Spiel-IDs (spielspezifisch, nicht seitenübergreifend)
