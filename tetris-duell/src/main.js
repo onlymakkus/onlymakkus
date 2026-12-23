@@ -18,7 +18,7 @@ import { Room, cleanCode, CODE_LENGTH } from './network.js';
 const $ = (id) => document.getElementById(id);
 const { body } = document;
 const sound = createSound();
-const sky = new Background($('sky'));
+const sky = new Background($('fog'), $('sky'));
 const renderer = new Renderer($('view'));
 const mine = new BoardView(), theirs = new BoardView();
 
@@ -160,6 +160,7 @@ function layout() {
   $('count').style.left = `${mine.x + mine.w / 2}px`;
   $('count').style.top = `${mine.y + mine.h * 0.42}px`;
   stage.style.transform = old;
+  renderer.prepare(duel ? [foe, mini, cell] : [mini, cell]);
 }
 addEventListener('resize', () => { sky.resize(); renderer.resize(); layout(); });
 
@@ -659,9 +660,24 @@ function step(ms, now) {
   if (m.duel && room && !m.result) castState(now);
 }
 
+// Schafft der Rechner dauerhaft keine 45 Bilder pro Sekunde, werden die Effekte
+// in zwei Stufen sparsamer. Das bleibt bis zum Neuladen so.
+const speed = { avg: 16, bad: 0, step: 0 };
+function watchSpeed(ms) {
+  if (screen !== 'play' || match?.paused || ms > 250 || speed.step >= 2) return;
+  speed.avg += (ms - speed.avg) * 0.05;
+  speed.bad = speed.avg > 22 ? speed.bad + ms : 0;
+  if (speed.bad < 2500) return;
+  speed.bad = 0;
+  speed.avg = 16;
+  renderer.relax(++speed.step);
+  layout();
+}
+
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  watchSpeed(now - last);
   const ms = Math.min(now - last, match?.duel ? 5000 : 100);
   last = now;
   if (ms <= 0) return;

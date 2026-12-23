@@ -24,6 +24,8 @@ body {
 [hidden] { display: none !important; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #view { z-index: 2; pointer-events: none; }
+/* Eigene Ebenen: Beim Screen Shake wird nur verschoben, nicht neu gemalt. */
+#view, #stage { will-change: transform; }
 :focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
 
 .glass {
@@ -32,6 +34,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .35);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3); backdrop-filter: blur(var(--blur)) saturate(1.3);
 }
+
+/* Hinter den Spielfeldern liegt nur der ohnehin weiche Nebel. Ihn dort in jedem
+   Bild neu weichzuzeichnen kostet viel und ist nicht zu sehen. */
+#stage .glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---------- Kopfzeile ---------- */
 .top {

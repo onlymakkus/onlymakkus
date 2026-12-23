@@ -23,9 +23,55 @@ function dot(color) {
   return c;
 }
 
+const rings = new Map();
+function ringImage(color) {
+  let c = rings.get(color);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d'), r = g.createRadialGradient(256, 256, 205, 256, 256, 256);
+    r.addColorStop(0, color + '00');
+    r.addColorStop(0.85, color + '66');
+    r.addColorStop(1, color + '00');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 512, 512);
+    rings.set(color, c);
+  }
+  return c;
+}
+
+/** Schriftzug samt Schein als fertiges Bild; der weiche Schein ist pro Bild sonst zu teuer. */
+function wordImage({ text, small, size, color }, dpr) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const font = `800 ${size}px 'Big Shoulders Display', sans-serif`, fontSmall = `600 ${size * 0.42}px 'Work Sans', sans-serif`;
+  g.font = font;
+  let w = g.measureText(text).width;
+  g.font = fontSmall;
+  w = Math.max(w, g.measureText(small).width) + size * 2.4;
+  const h = size * 3.6;
+  c.width = Math.ceil(w * dpr);
+  c.height = Math.ceil(h * dpr);
+  g.scale(dpr, dpr);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.shadowColor = color;
+  g.shadowBlur = size * 0.6 * dpr;
+  g.fillStyle = '#fff';
+  g.font = font;
+  g.fillText(text, w / 2, h / 2);
+  if (small) {
+    g.font = fontSmall;
+    g.fillStyle = color;
+    g.fillText(small, w / 2, h / 2 + size * 0.78);
+  }
+  return { c, w, h };
+}
+
 export class Particles {
   constructor() {
     this.calm = false; // „Bewegung reduzieren“
+    this.density = 1;  // sinkt automatisch auf langsamen Rechnern
+    this.dpr = 1;
     this.clear();
   }
 
@@ -43,7 +89,7 @@ export class Particles {
 
   /** Ein geräumtes Feld zerspringt in Splitter und Funken. */
   shatter(x, y, size, color, push = 0) {
-    const n = this.calm ? 1 : 7;
+    const n = this.calm ? 1 : Math.round(7 * this.density);
     for (let i = 0; i < n; i++) {
       const life = rand(0.5, 1.15);
       this.#bit({
@@ -75,7 +121,7 @@ export class Particles {
 
   /** Leuchtende Energie fliegt in einem Bogen von einem Feld ins andere. */
   flight(from, to, n, size, color, arrive) {
-    const count = this.calm ? 1 : Math.min(60, 10 + n * 7);
+    const count = this.calm ? 1 : Math.round(Math.min(60, 10 + n * 7) * this.density);
     const lift = Math.hypot(to.x - from.x, to.y - from.y) * 0.32 + 40;
     let left = count;
     for (let i = 0; i < count; i++) {
@@ -91,7 +137,9 @@ export class Particles {
   word(text, x, y, size, color, small = '') {
     // Mehrere Meldungen auf einmal rutschen untereinander.
     for (const w of this.words) if (w.x === x) w.y -= size * 1.15;
-    this.words.push({ text, small, x, y, size, color, t: 0, max: 1.15 });
+    const p = { text, small, x, y, size, color, t: 0, max: 1.15 };
+    p.img = wordImage(p, this.dpr);
+    this.words.push(p);
   }
 
   update(dt) {
@@ -136,16 +184,9 @@ export class Particles {
     }
 
     for (const p of this.rings) {
-      const r = p.radius * ease(p.t), w = p.radius * 0.16 * (1 - p.t) + 1;
-      const g = ctx.createRadialGradient(p.x, p.y, Math.max(0, r - w), p.x, p.y, r + 1);
-      g.addColorStop(0, p.color + '00');
-      g.addColorStop(0.85, p.color + '66');
-      g.addColorStop(1, p.color + '00');
+      const r = p.radius * ease(p.t) + 1;
       ctx.globalAlpha = (1 - p.t) ** 1.4;
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r + 1, 0, TAU);
-      ctx.fill();
+      ctx.drawImage(ringImage(p.color), p.x - r, p.y - r, r * 2, r * 2);
     }
 
     for (const p of this.bits) {
@@ -180,22 +221,12 @@ export class Particles {
     ctx.restore();
 
     ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     for (const p of this.words) {
       const inn = ease(Math.min(1, p.t / 0.16)), out = Math.min(1, (1 - p.t) / 0.4);
       const y = p.y - p.t * p.size * 0.9;
       ctx.globalAlpha = inn * out;
-      ctx.font = `800 ${p.size * (1.25 - 0.25 * inn)}px 'Big Shoulders Display', sans-serif`;
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = p.size * 0.6;
-      ctx.fillStyle = '#fff';
-      ctx.fillText(p.text, p.x, y);
-      if (p.small) {
-        ctx.font = `600 ${p.size * 0.42}px 'Work Sans', sans-serif`;
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.small, p.x, y + p.size * 0.78);
-      }
+      const k = 1.25 - 0.25 * inn, w = p.img.w * k, h = p.img.h * k;
+      ctx.drawImage(p.img.c, p.x - w / 2, y - h / 2, w, h);
     }
     ctx.restore();
   }
