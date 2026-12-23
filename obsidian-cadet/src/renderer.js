@@ -1,28 +1,18 @@
 // Zeichnet den Tisch auf genau eine Fläche. Alles Unbewegte und jeder Lichtschein ist
 // einmal je Auflösung vorgezeichnet und wird danach nur noch kopiert, nie skaliert.
 // 2.5D: Wände haben eine Höhe. Ihr Fuß steht am physikalischen Ort, die Oberkante liegt darüber.
-import { ARCH, ARCS, BALL, BUMPERS, FLIPPER, GATES, H, LANE, LANES, MID, POSTS, RAIL, RAMP, ROLLOVERS, SLINGS, SPINNER, TARGETS, W, WALLS } from './table.js';
+import { BALL, BUMPERS, FLIPPER, GATES, H, LANE, SLINGS, SPINNER, W } from './table.js';
 import { Particles } from './particles.js';
 import { RANKS } from './missions.js';
+import { INSERTS, PLANET, level } from './inserts.js';
+import { arrow, paintFloor, paintGlass, paintRail, paintWalls } from './artwork.js';
+import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, WHITE, rgba, trace } from './palette.js';
 
-export const CYAN = '#4fe3ff', MAGENTA = '#ff3fa8', AMBER = '#ffb43c', WHITE = '#eef6ff';
 const POWER = [MAGENTA, AMBER, CYAN]; // Farbe der Bumper je Stufe
-const LIFT = 8, TAU = Math.PI * 2;
-const DISPLAY = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
-const PLANET = { x: MID, y: 552, r: 76 };
 const FLASH = { small: 60, mid: 105, big: 190 };
-
-const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`;
-/** Fester Zufall, damit die Sterne nach jedem Größenwechsel am selben Platz stehen */
-const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-
-const trace = (g, pts, close) => { pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); };
-/** Innenraum: linke Wand, großer Bogen, rechte Wand der Abschussbahn */
-function field(g) {
-  g.moveTo(20, H); g.lineTo(20, 650); g.lineTo(52, 610); g.lineTo(52, 510); g.lineTo(20, 470); g.lineTo(20, 270);
-  g.arc(ARCH.x, ARCH.y, ARCH.outer, Math.PI, 0);
-  g.lineTo(520, H); g.closePath();
-}
+const POP = [1, 1.05, 1.1, 1.16, 1.22]; // Größenstufen beim Treffer, je Stufe ein eigenes Bild
+const RAIL_BOX = { x: 44, y: 108, w: 420, h: 570 };
+const TAIL = 0.2; // Länge des Schweifs in Sekunden
 
 export class Renderer {
   constructor(canvas) {
@@ -36,6 +26,9 @@ export class Renderer {
     this.pop = [0, 0, 0];
     this.slap = [0, 0];
     this.flap = [0, 0];
+    this.hitGlow = [0, 0, 0, 0, 0, 0]; // Ziele
+    this.party = 0; // alle Inserts an
+    this.glowing = INSERTS.map(() => 0);
     this.bright = { color: WHITE, t: 0 };
     this.trails = new WeakMap();
     this.sprites = new Map();
@@ -47,9 +40,10 @@ export class Renderer {
     this.canvas.width = Math.round(W * this.s);
     this.canvas.height = Math.round(H * this.s);
     this.sprites.clear();
-    this.floor = this.bake(W, H, (g) => this.paintFloor(g));
-    this.walls = this.bake(W, H, (g) => this.paintWalls(g));
-    this.over = this.bake(W, H, (g) => this.paintRail(g));
+    this.floor = this.bake(W, H, (g) => paintFloor(g, this.s));
+    this.walls = this.bake(W, H, (g) => { paintWalls(g, this.s); paintGlass(g); });
+    // Die Schiene braucht nur ihren Ausschnitt, das spart in jedem Bild eine halbe Tischfläche.
+    this.over = this.bake(RAIL_BOX.w, RAIL_BOX.h, (g) => { g.translate(-RAIL_BOX.x, -RAIL_BOX.y); paintRail(g, this.s); });
   }
   /** Weniger Pixel für langsame Rechner */
   relax() { this.quality *= 0.8; this.resize(this.css); }
@@ -92,196 +86,19 @@ export class Renderer {
     this.g.globalCompositeOperation = 'source-over';
   }
 
-  paintFloor(g) {
-    const random = seeded(4711);
-    g.fillStyle = '#05060c';
-    g.fillRect(0, 0, W, H);
-    g.save();
-    g.beginPath(); field(g); g.clip();
-    const base = g.createLinearGradient(0, 0, 0, H);
-    base.addColorStop(0, '#111830'); base.addColorStop(0.5, '#0a0e1c'); base.addColorStop(1, '#070910');
-    g.fillStyle = base;
-    g.fillRect(0, 0, W, H);
-    const haze = (x, y, r, color, a) => { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, rgba(color, a)); f.addColorStop(1, rgba(color, 0)); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); };
-    haze(265, 235, 260, '#7a2ea8', 0.3);
-    haze(110, 480, 230, '#1c6fa8', 0.22);
-    haze(400, 700, 230, '#a83a4e', 0.13);
-    for (let i = 0; i < 230; i++) {
-      g.fillStyle = `rgba(220,232,255,${0.12 + random() ** 4 * 0.75})`;
-      const r = 0.4 + random() ** 3 * 1.1;
-      g.beginPath(); g.arc(random() * W, random() * H, r, 0, TAU); g.fill();
-    }
-    // Schliffkanten im Obsidian
-    for (let i = 0; i < 9; i++) {
-      const x = random() * 480, y = 80 + random() * 820, w = 90 + random() * 150;
-      const f = g.createLinearGradient(x, y, x + w, y + w * 0.7);
-      f.addColorStop(0, 'rgba(170,200,255,.045)'); f.addColorStop(1, 'rgba(170,200,255,0)');
-      g.fillStyle = f;
-      g.beginPath(); trace(g, [[x, y], [x + w, y + 14 + random() * 40], [x + w * 0.55, y + w * 0.75]], true); g.fill();
-    }
-
-    // Planet mit Lichtsichel, darauf steht später der Rang
-    const { x, y, r } = PLANET;
-    haze(x - 26, y - 34, r * 1.9, '#3b7bd6', 0.24);
-    const body = g.createRadialGradient(x - 30, y - 38, 8, x, y, r);
-    body.addColorStop(0, '#2a4673'); body.addColorStop(0.5, '#121c36'); body.addColorStop(1, '#070a14');
-    g.fillStyle = body;
-    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    g.save();
-    g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip();
-    g.strokeStyle = 'rgba(130,190,255,.09)';
-    for (let i = -4; i < 5; i++) { g.lineWidth = 3 + (i & 1) * 5; g.beginPath(); g.ellipse(x, y + i * 19, r * 1.25, 13, -0.24, 0, TAU); g.stroke(); }
-    g.restore();
-    g.strokeStyle = 'rgba(150,215,255,.75)';
-    g.lineWidth = 1.6;
-    g.beginPath(); g.arc(x, y, r - 0.8, Math.PI * 0.86, Math.PI * 1.7); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.1)';
-    g.lineWidth = 5;
-    g.beginPath(); g.arc(x, y, r + 13, 0, TAU); g.stroke();
-
-    // Fahrspuren der drei Schüsse
-    const lane = (pts, color) => { g.strokeStyle = rgba(color, 0.12); g.lineWidth = 20; g.lineCap = 'round'; g.beginPath(); g.moveTo(...pts[0]); g.quadraticCurveTo(...pts[1], ...pts[2]); g.stroke(); };
-    lane([[120, 492], [44, 390], [41, 300]], CYAN);
-    lane([[370, 508], [392, 460], [404, 425]], CYAN);
-    g.fillStyle = 'rgba(255,255,255,.035)';
-    g.fillRect(LANE.left, 270, LANE.right - LANE.left, H);
-    // Markierungen der Abschussbahn
-    for (let i = 0; i < 7; i++) { g.strokeStyle = rgba(CYAN, 0.1 + i * 0.03); g.lineWidth = 2; g.beginPath(); trace(g, [[489, 800 - i * 70], [499, 790 - i * 70], [509, 800 - i * 70]]); g.stroke(); }
-
-    // Unbeleuchtete Einsätze
-    const dark = (px, py, rr, color) => { g.fillStyle = 'rgba(3,5,10,.8)'; g.strokeStyle = rgba(color, 0.4); g.lineWidth = 1.2; g.beginPath(); g.arc(px, py, rr, 0, TAU); g.fill(); g.stroke(); };
-    this.lamps().forEach((l) => dark(l.x, l.y, l.r, l.color));
-    for (const a of this.arrows()) { g.fillStyle = 'rgba(3,5,10,.8)'; g.strokeStyle = rgba(a.color, 0.4); g.lineWidth = 1.2; g.beginPath(); trace(g, this.arrow(a), true); g.fill(); g.stroke(); }
-    // Weiche Schlagschatten der Wände
-    g.shadowColor = 'rgba(0,0,0,.85)';
-    g.shadowBlur = 11 * this.s;
-    g.shadowOffsetY = 7 * this.s;
-    g.strokeStyle = '#05070d';
-    g.lineCap = g.lineJoin = 'round';
-    this.eachWall((path, r) => { g.lineWidth = r * 2 + 2; g.beginPath(); path(g); g.stroke(); });
-    for (const b of BUMPERS) { g.beginPath(); g.arc(b.x, b.y + 4, b.r, 0, TAU); g.fillStyle = '#05070d'; g.fill(); }
-    g.restore();
-  }
-
-  lamps() {
-    return [
-      ...TARGETS.map((t, i) => ({ kind: 'target', i, x: t.side === 'drop' ? 108 : 2 * MID - 108, y: t.y, r: 6.5, color: AMBER })),
-      ...RANKS.map((_, i) => { const a = Math.PI * (0.83 - i * 0.165); return { kind: 'rank', i, x: PLANET.x + Math.cos(a) * 118, y: PLANET.y + Math.sin(a) * 118, r: 8, color: CYAN }; }),
-      ...ROLLOVERS.map((p, i) => ({ kind: 'roll', i, x: p.x, y: p.y, r: 6.5, color: CYAN })),
-      ...LANES.map((p, i) => ({ kind: 'lane', i, x: p.x, y: p.y, r: 5.5, color: p.kind === 'in' ? CYAN : MAGENTA })),
-      { kind: 'saver', i: 0, x: MID, y: 916, r: 9, color: AMBER },
-    ];
-  }
-  arrows() {
-    return [
-      { lamp: 'loop', x: 113, y: 474, a: -2.05, color: CYAN }, { lamp: 'loop', x: 385, y: 466, a: -1.21, color: CYAN },
-      { lamp: 'drop', x: 136, y: 560, a: Math.PI, color: AMBER }, { lamp: 'stand', x: 2 * MID - 136, y: 560, a: 0, color: AMBER },
-      { lamp: 'bumper', x: 262, y: 398, a: -Math.PI / 2, color: MAGENTA },
-    ];
-  }
-  arrow({ x, y, a }) {
-    const c = Math.cos(a), s = Math.sin(a);
-    return [[13, 0], [-7, -9], [-3, 0], [-7, 9]].map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
-  }
-
-  /** Alle Wände als Pfade, mit halber Dicke und Leuchtfarbe */
-  eachWall(each) {
-    WALLS.forEach((w, i) => each((g) => trace(g, w.pts), w.r, i === 2 ? '#7f9dff' : CYAN));
-    for (const a of ARCS) each((g) => { g.moveTo(a.x + Math.cos(a.a0) * a.R, a.y + Math.sin(a.a0) * a.R); g.arc(a.x, a.y, a.R, a.a0, a.a1); }, a.r, CYAN);
-    for (const p of POSTS) each((g) => { g.moveTo(p.x, p.y0); g.lineTo(p.x, p.y1); }, p.r, WHITE);
-    each((g) => trace(g, RAMP.wall.pts), RAMP.wall.r, CYAN);
-    for (const s of SLINGS) each((g) => trace(g, [s.a, s.b, s.c], true), s.r, MAGENTA);
-  }
-
-  paintWalls(g) {
-    g.lineCap = g.lineJoin = 'round';
-    // Rahmen aus Obsidianglas außerhalb des Spielfelds, zwei Bögen als Schliff
-    g.save();
-    g.translate(0, -LIFT);
-    g.beginPath(); g.rect(-5, -5, W + 10, H + 30); field(g);
-    const slab = g.createLinearGradient(0, 0, W, 420);
-    slab.addColorStop(0, '#1b2338'); slab.addColorStop(0.35, '#0c101d'); slab.addColorStop(0.7, '#0a0d18'); slab.addColorStop(1, '#1a1430');
-    g.fillStyle = slab;
-    g.fill('evenodd');
-    g.lineWidth = 1;
-    for (const k of [14, 22]) { g.strokeStyle = `rgba(190,215,255,${0.2 - k * 0.006})`; g.beginPath(); g.arc(ARCH.x, ARCH.y, ARCH.outer + k, -Math.PI * 0.86, -Math.PI * 0.14); g.stroke(); }
-    g.restore();
-
-    // Glaskörper: Füße, Flanke, Oberkante
-    const glass = (pts, color) => {
-      g.beginPath(); trace(g, pts.map(([x, y]) => [x, y - LIFT]), true);
-      const ys = pts.map((p) => p[1]), f = g.createLinearGradient(0, Math.min(...ys) - LIFT, 0, Math.max(...ys));
-      f.addColorStop(0, rgba(color, 0.34)); f.addColorStop(0.5, rgba(color, 0.09)); f.addColorStop(1, 'rgba(8,11,20,.72)');
-      g.fillStyle = 'rgba(8,11,20,.86)'; g.fill();
-      g.fillStyle = f; g.fill();
-    };
-    this.eachWall((path, r, color) => {
-      for (let k = 2; k >= -LIFT + 1; k--) {
-        const t = (2 - k) / (LIFT + 1);
-        g.strokeStyle = `rgb(${10 + 16 * t},${14 + 26 * t},${26 + 44 * t})`;
-        g.lineWidth = r * 2;
-        g.save(); g.translate(0, k); g.beginPath(); path(g); g.stroke(); g.restore();
-      }
-    });
-    for (const s of SLINGS) glass([s.a, s.b, s.c], MAGENTA);
-    glass(RAMP.wall.pts, CYAN);
-    this.eachWall((path, r, color) => {
-      g.save();
-      g.translate(0, -LIFT);
-      g.strokeStyle = rgba(color, 0.22); g.lineWidth = r * 2 + 2; g.beginPath(); path(g); g.stroke();
-      g.shadowColor = color; g.shadowBlur = 9 * this.s;
-      g.strokeStyle = color; g.lineWidth = 1.7; g.beginPath(); path(g); g.stroke();
-      g.shadowBlur = 0;
-      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.6; g.beginPath(); path(g); g.stroke();
-      g.restore();
-    });
-
-    // Blenden unten, unter denen die verlorene Kugel verschwindet
-    for (const m of [1, -1]) {
-      const X = (x) => (m > 0 ? x : 2 * MID - x), pts = [[20, 884], [66, 884], [150, 914], [204, 962], [20, 962]].map(([x, y]) => [X(x), y]);
-      g.beginPath(); trace(g, pts, true);
-      const f = g.createLinearGradient(0, 880, 0, 960);
-      f.addColorStop(0, '#1c2540'); f.addColorStop(1, '#090c16');
-      g.fillStyle = f; g.fill();
-      g.strokeStyle = CYAN; g.lineWidth = 1.5; g.shadowColor = CYAN; g.shadowBlur = 8 * this.s;
-      g.beginPath(); trace(g, pts.slice(0, 4)); g.stroke();
-      g.shadowBlur = 0;
-      g.fillStyle = 'rgba(225,238,255,.8)';
-      g.font = `800 21px ${DISPLAY}`;
-      g.textAlign = 'center';
-      g.fillText(m > 0 ? 'OBSIDIAN' : 'CADET', X(m > 0 ? 86 : 78), 940);
-    }
-  }
-
-  /** Glasschiene der Rampe: zwei Drähte, dazwischen ein Hauch Glas */
-  paintRail(g) {
-    const pts = RAIL.pts.slice(7).map(([x, y]) => [x, y - LIFT * 1.5]);
-    g.lineCap = 'butt'; g.lineJoin = 'round';
-    const offset = (d) => pts.map(([x, y], i) => { const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay); return [x - (by - ay) / l * d, y + (bx - ax) / l * d]; });
-    g.strokeStyle = 'rgba(120,205,255,.07)'; g.lineWidth = 22; g.beginPath(); trace(g, pts); g.stroke();
-    for (const d of [-11, 11]) {
-      const side = offset(d);
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3;
-      g.save(); g.translate(3, 12); g.beginPath(); trace(g, side); g.stroke(); g.restore();
-      g.strokeStyle = rgba(CYAN, 0.2); g.lineWidth = 5; g.beginPath(); trace(g, side); g.stroke();
-      g.strokeStyle = '#bff3ff'; g.lineWidth = 1.5; g.beginPath(); trace(g, side); g.stroke();
-    }
-    const a = offset(-11), b = offset(11);
-    g.strokeStyle = 'rgba(150,225,255,.4)'; g.lineWidth = 1.2;
-    for (let i = 14; i < pts.length; i += 15) { g.beginPath(); g.moveTo(...a[i]); g.lineTo(...b[i]); g.stroke(); }
-  }
-
   // ---------- Reaktionen ----------
   jolt(n) { if (!this.calm) this.shake = Math.min(9, Math.max(this.shake, n)); }
   blaze(color, t = 0.5) { this.bright = { color, t, life: t }; }
-  reset() { this.fx.clear(); this.shake = 0; this.bright.t = 0; }
+  /** Alle Inserts leuchten kurz auf */
+  celebrate(t = 0.9) { this.party = t; }
+  reset() { this.fx.clear(); this.party = 0; this.shake = 0; this.bright.t = 0; }
 
   // ---------- Ein Bild ----------
   draw(game, dt) {
     const { g, s, fx } = this;
     this.time += dt;
     fx.update(dt);
-    for (const list of [this.pop, this.slap, this.flap]) list.forEach((v, i) => { list[i] = Math.max(0, v - dt * 4.5); });
+    for (const list of [this.pop, this.slap, this.flap, this.hitGlow]) list.forEach((v, i) => { list[i] = Math.max(0, v - dt * 4.5); });
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
@@ -293,7 +110,7 @@ export class Renderer {
     this.light(game.multi ? MAGENTA : '#5a7dff', 230, 262, 250, 0.1 + 0.13 * breath);
     this.light(game.multi ? AMBER : '#2f9fd0', 230, PLANET.x, PLANET.y + 40, 0.08 + 0.1 * (1 - breath));
 
-    this.drawLamps(game);
+    this.drawLamps(game, dt);
     for (const f of fx.flashes) this.light(f.color, FLASH[f.size], f.x, f.y, (1 - f.t / f.life) ** 1.5 * 0.8);
     this.drawPlanet(game);
     this.drawTargets(game);
@@ -302,12 +119,13 @@ export class Renderer {
     const balls = game.balls.map((b) => ({ b, ...game.place(b) }));
     for (const p of balls) this.trail(p, dt, game);
     const low = balls.filter((p) => !p.b.rail);
-    for (const p of low) this.stamp(this.shade(), p.x + 3, p.y + 5);
+    // Auf der Schiene schwebt die Kugel, ihr Schatten fällt weiter weg auf den Boden.
+    for (const p of balls) this.stamp(this.shade(), p.x + (p.b.rail ? 13 : 4), p.y + (p.b.rail ? 24 : 7), p.b.rail ? 0.6 : 1);
     // Bumper stehen hoch: Kugeln dahinter zuerst, davor danach
     const near = (p) => BUMPERS.some((c) => Math.abs(p.x - c.x) < 45 && p.y > c.y && p.y - c.y < 50);
-    for (const p of low) if (!near(p)) this.chrome(p);
+    for (const p of low) if (!near(p)) this.chrome(p, game.multi);
     this.drawBumpers(game);
-    for (const p of low) if (near(p)) this.chrome(p);
+    for (const p of low) if (near(p)) this.chrome(p, game.multi);
 
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.walls, 0, 0);
@@ -316,34 +134,35 @@ export class Renderer {
     this.drawFlippers(game);
     this.drawPlunger(game);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(this.over, 0, 0);
+    g.drawImage(this.over, Math.round(RAIL_BOX.x * s), Math.round(RAIL_BOX.y * s));
     g.setTransform(s, 0, 0, s, 0, 0);
-    for (const p of balls) if (p.b.rail) this.chrome({ x: p.x, y: p.y - LIFT * 1.5 });
+    for (const p of balls) if (p.b.rail) this.chrome({ x: p.x, y: p.y - LIFT * 1.5 }, game.multi);
     this.drawFx();
     this.drawTable(dt);
   }
 
-  drawLamps(game) {
-    const { g } = this, blink = Math.sin(this.time * 7) > -0.2, wants = game.mission.lamp, moving = !game.over;
-    const lit = (l) => {
-      if (l.kind === 'target') return game.multi ? Math.floor(this.time * 9 + l.i) % 3 === 0 : game.lit[l.i];
-      if (l.kind === 'rank') return l.i <= game.rank;
-      if (l.kind === 'roll') return game.roll[l.i];
-      if (l.kind === 'saver') return game.saver > 0 && (game.saver > 3 || blink);
-      return LANES[l.i].kind === 'in' || false;
-    };
-    for (const l of this.lamps()) {
-      if (!lit(l)) continue;
-      this.light(l.color, 24, l.x, l.y, 0.75);
-      g.fillStyle = l.color; g.beginPath(); g.arc(l.x, l.y, l.r - 1.2, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(l.x - 1, l.y - 1.4, l.r * 0.42, 0, TAU); g.fill();
-    }
-    for (const a of this.arrows()) {
-      const on = wants === a.lamp || (wants === 'targets' && (a.lamp === 'drop' || a.lamp === 'stand')) || (game.multi && a.lamp === 'loop');
-      if (!on || !blink || !moving) continue;
-      this.light(a.color, 34, a.x, a.y, 0.7);
-      g.fillStyle = a.color; g.beginPath(); trace(g, this.arrow(a), true); g.fill();
-    }
+  drawLamps(game, dt) {
+    const idle = !game.over && !!game.waiting;
+    this.party = Math.max(0, this.party - dt);
+    INSERTS.forEach((l, i) => {
+      // Glühlampen brauchen einen Moment, bis sie hell und wieder dunkel sind.
+      const goal = this.party ? 1 : level(l, game, this.time, idle), now = this.glowing[i];
+      this.glowing[i] = now + (goal - now) * Math.min(1, dt * (goal > now ? 26 : 11));
+      const a = dt ? this.glowing[i] : goal;
+      if (a > 0.03) this.stamp(this.lamp(l), l.x, l.y, a);
+    });
+  }
+  /** Leuchtendes Insert samt Schein und Lichtpunkt */
+  lamp(l) {
+    return this.sprite(`lamp${l.kind === 'arrow' ? l.a.toFixed(2) : ''}${l.r}${l.color}`, 76, (g) => {
+      const f = g.createRadialGradient(0, 0, 0, 0, 0, 36);
+      f.addColorStop(0, rgba(l.color, 0.7)); f.addColorStop(0.35, rgba(l.color, 0.26)); f.addColorStop(1, rgba(l.color, 0));
+      g.fillStyle = f; g.fillRect(-38, -38, 76, 76);
+      const shape = (r) => { g.beginPath(); if (l.kind === 'arrow') trace(g, arrow({ x: 0, y: 0, a: l.a, r }), true); else g.arc(0, 0, r, 0, TAU); };
+      g.lineJoin = 'round';
+      shape(l.r); g.fillStyle = l.color; g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1; g.stroke();
+      shape(l.r * 0.55); g.fillStyle = 'rgba(255,255,255,.72)'; g.fill();
+    });
   }
 
   /** Rang auf dem Planeten, der Ring darum zeigt den Fortschritt im Auftrag */
@@ -366,14 +185,26 @@ export class Renderer {
     }), x, y);
   }
 
+  /** Stehende Ziele leuchten, versenkte lassen nur ihren Schacht zurück */
   drawTargets(game) {
-    const { g } = this;
-    g.lineCap = 'round';
-    for (const t of game.physics.targets) {
-      if (t.down) { g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 4; g.beginPath(); g.moveTo(t.x, t.y - t.half + 2); g.lineTo(t.x, t.y + t.half - 2); g.stroke(); continue; }
-      const line = (dy, w, color) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(t.x, t.y - t.half + 2 + dy); g.lineTo(t.x, t.y + t.half - 2 + dy); g.stroke(); };
-      line(1, 6, '#3a2508'); line(-LIFT / 2, 6, '#7a4d10'); line(-LIFT, 9, rgba(AMBER, 0.25)); line(-LIFT, 5, AMBER); line(-LIFT, 1.6, '#fff3d8');
-    }
+    game.physics.targets.forEach((t, i) => {
+      const lit = game.lit[i] || game.multi, k = this.hitGlow[i];
+      if (t.down) this.stamp(this.sprite('slot', 60, (g) => {
+        g.fillStyle = '#020308'; g.beginPath(); g.roundRect(-6, -13, 11, 26, 3); g.fill();
+        g.strokeStyle = rgba(AMBER, 0.85); g.lineWidth = 1.2; g.setLineDash([3, 2.5]); g.stroke();
+        g.setLineDash([]); g.fillStyle = rgba(AMBER, 0.85); g.fillRect(-3, 9.5, 6, 1.6); // Oberkante schaut noch heraus
+      }), t.x, t.y);
+      else this.stamp(this.sprite(`target${lit}`, 60, (g) => {
+        g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(-2, -9, 13, 28, 4); g.fill();
+        for (let y = 2; y > -LIFT; y--) { g.fillStyle = y > -3 ? '#3b2407' : '#7d4d0e'; g.beginPath(); g.roundRect(-6, -13 + y, 11, 26, 2.5); g.fill(); }
+        g.shadowColor = AMBER; g.shadowBlur = (lit ? 18 : 12) * this.s;
+        const f = g.createLinearGradient(-6, 0, 5, 0);
+        f.addColorStop(0, lit ? '#fff' : '#ffc866'); f.addColorStop(0.5, lit ? '#ffe9bd' : '#e8911c'); f.addColorStop(1, lit ? '#ffc65c' : '#9c5a0c');
+        g.fillStyle = f; g.beginPath(); g.roundRect(-6, -13 - LIFT, 11, 26, 2.5); g.fill();
+        g.shadowBlur = 0; g.strokeStyle = lit ? '#fff' : '#ffe2ad'; g.lineWidth = 1.1; g.stroke();
+      }), t.x, t.y);
+      if (k) this.light(WHITE, 40, t.x, t.y - 4, k);
+    });
   }
 
   drawGates(game) {
@@ -392,52 +223,83 @@ export class Renderer {
   }
 
   shade() {
-    return this.sprite('shade', 40, (g) => { const f = g.createRadialGradient(0, 0, 3, 0, 0, 15); f.addColorStop(0, 'rgba(0,0,0,.75)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-20, -20, 40, 40); });
+    return this.sprite('shade', 54, (g) => { const f = g.createRadialGradient(0, 0, 4, 0, 0, 19); f.addColorStop(0, 'rgba(0,0,0,.8)'); f.addColorStop(0.45, 'rgba(0,0,0,.45)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-27, -27, 54, 54); });
   }
-  chrome({ x, y }) {
+  chrome({ x, y }, multi) {
     this.stamp(this.sprite('ball', BALL * 2 + 4, (g) => {
       const r = BALL;
       g.save();
       g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
-      // Chrom: heller Himmel, harter dunkler Horizont, Widerschein vom Boden
-      const f = g.createLinearGradient(-2, -r, 2, r);
-      [[0, '#ffffff'], [0.3, '#c9d6ea'], [0.47, '#7d8ca8'], [0.52, '#1a2133'], [0.68, '#46557a'], [0.88, '#a9c4e6'], [1, '#5f7699']].forEach((c) => f.addColorStop(...c));
+      // Chrom: heller Himmel, weicher dunkler Horizont, Widerschein vom Boden
+      const f = g.createLinearGradient(-3, -r, 3, r);
+      [[0, '#fbfdff'], [0.22, '#dfe9f8'], [0.4, '#9fb0cd'], [0.5, '#4a5878'], [0.57, '#131a2b'], [0.68, '#2c3a59'], [0.84, '#8ba3c8'], [1, '#d4e4fa']].forEach((c) => f.addColorStop(...c));
       g.fillStyle = f; g.fillRect(-r, -r, 2 * r, 2 * r);
-      const rim = g.createRadialGradient(-2.5, -3, r * 0.45, 0, 0, r);
-      rim.addColorStop(0, 'rgba(8,12,24,0)'); rim.addColorStop(1, 'rgba(8,12,24,.7)');
+      // Rundung: die Horizontlinie wölbt sich nach unten
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(0, -4.4, r * 0.84, 5, 0, 0, TAU); g.fill();
+      const rim = g.createRadialGradient(-2.8, -3.4, r * 0.5, 0, 0, r);
+      rim.addColorStop(0, 'rgba(6,10,20,0)'); rim.addColorStop(0.75, 'rgba(6,10,20,.22)'); rim.addColorStop(1, 'rgba(6,10,20,.85)');
       g.fillStyle = rim; g.fillRect(-r, -r, 2 * r, 2 * r);
-      g.fillStyle = 'rgba(79,227,255,.35)'; g.beginPath(); g.ellipse(1, r * 0.66, r * 0.6, 1.9, 0, 0, TAU); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-3.4, -4.6, 3.1, 2, -0.6, 0, TAU); g.fill();
+      const spot = g.createRadialGradient(-3.6, -4.8, 0, -3.6, -4.8, 4.2);
+      spot.addColorStop(0, '#fff'); spot.addColorStop(0.45, 'rgba(255,255,255,.95)'); spot.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = spot; g.fillRect(-r, -r, 2 * r, 2 * r);
       g.restore();
     }), x, y);
+    // Die Farben der Umgebung spiegeln sich im unteren Rand.
+    const near = (px, py, d) => Math.max(0, 1 - Math.hypot(x - px, y - py) / d);
+    const pink = multi ? 0.9 : Math.max(near(262, 250, 210), near(122, 730, 120), near(376, 730, 120)), gold = Math.max(near(58, 560, 120), near(440, 560, 120));
+    for (const [color, a] of [[MAGENTA, pink], [AMBER, gold], [CYAN, 0.9 - Math.max(pink, gold)]]) this.stamp(this.tint(color), x, y, a);
+  }
+  tint(color) {
+    return this.sprite(`tint${color}`, BALL * 2 + 4, (g) => {
+      g.lineCap = 'round';
+      for (const [w, a] of [[5, 0.25], [2.6, 0.5], [1.1, 0.95]]) { g.strokeStyle = rgba(color, a); g.lineWidth = w; g.beginPath(); g.arc(0, 0, BALL - 2.6, 0.35, Math.PI - 0.75); g.stroke(); }
+    });
   }
 
+  /** Schweif als ein zusammenhängendes, spitz zulaufendes Band statt vieler Einzelstücke */
   trail(p, dt, game) {
     const { g } = this, up = p.b.rail ? LIFT * 1.5 : 0;
     let t = this.trails.get(p.b);
     if (!t) this.trails.set(p.b, t = []);
-    if (dt) t.unshift({ x: p.x, y: p.y - up, at: this.time });
-    while (t.length && this.time - t.at(-1).at > 0.17) t.pop();
-    const heat = Math.min(1, Math.max(0, (Math.hypot(p.b.vx, p.b.vy) - 380) / 900));
-    if (!heat || t.length < 2) return;
+    const head = { x: p.x, y: p.y - up, at: this.time };
+    // Sprung, etwa beim Einsetzen einer Kugel: kein Strich quer über den Tisch
+    if (t.length && Math.hypot(t[0].x - head.x, t[0].y - head.y) > 130) t.length = 0;
+    if (dt) t.unshift(head);
+    while (t.length && this.time - t.at(-1).at > TAIL) t.pop();
+    const heat = Math.min(1, Math.max(0, (Math.hypot(p.b.vx, p.b.vy) - 300) / 800));
+    if (!heat || t.length < 3) return;
+    const color = game.multi ? '#ff7ac4' : CYAN, end = t.at(-1);
+    const left = [], right = [];
+    t.forEach((q, i) => {
+      const a = t[Math.max(0, i - 1)], b = t[Math.min(t.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = 1 - (this.time - q.at) / TAIL;
+      const nx = -(b.y - a.y) / l * k, ny = (b.x - a.x) / l * k;
+      left.push([q.x, q.y, nx, ny]); right.unshift([q.x, q.y, -nx, -ny]);
+    });
+    const smooth = (pts, w, first) => pts.forEach(([x, y, nx, ny], i) => {
+      const px = x + nx * w, py = y + ny * w;
+      if (!i) { if (first) g.moveTo(px, py); else g.lineTo(px, py); return; }
+      const [ox, oy, mx, my] = pts[i - 1], qx = ox + mx * w, qy = oy + my * w;
+      g.quadraticCurveTo(qx, qy, (qx + px) / 2, (qy + py) / 2);
+      if (i === pts.length - 1) g.lineTo(px, py);
+    });
     g.globalCompositeOperation = 'lighter';
-    g.lineCap = 'butt'; // runde Enden würden sich überlappen und als Perlenkette aufleuchten
-    for (let i = 1; i < t.length; i++) {
-      const k = 1 - (this.time - t[i].at) / 0.17;
-      g.strokeStyle = rgba(game.multi ? '#ff7ac4' : CYAN, (k * k * heat * 0.55).toFixed(3));
-      g.lineWidth = 2 + k * BALL * 1.35;
-      g.beginPath(); g.moveTo(t[i - 1].x, t[i - 1].y); g.lineTo(t[i].x, t[i].y); g.stroke();
+    for (const [w, a, c] of [[BALL * 1.25, 0.22, color], [BALL * 0.8, 0.38, color], [BALL * 0.32, 0.55, WHITE]]) {
+      const f = g.createLinearGradient(head.x, head.y, end.x, end.y);
+      f.addColorStop(0, rgba(c, a * heat)); f.addColorStop(0.5, rgba(c, a * heat * 0.4)); f.addColorStop(1, rgba(c, 0));
+      g.fillStyle = f;
+      g.beginPath(); smooth(left, w, true); smooth(right, w, false); g.closePath(); g.fill();
     }
     g.globalCompositeOperation = 'source-over';
-    this.light(CYAN, 34, p.x, p.y - up, heat * 0.5);
+    this.light(color, 34, p.x, p.y - up, heat * 0.6);
   }
 
   drawBumpers(game) {
     const { g } = this, color = POWER[game.power];
     BUMPERS.forEach((b, i) => {
-      const k = this.pop[i], size = b.r * 2 + 30;
+      const k = this.pop[i], step = Math.round(Math.sin(k * Math.PI * 0.62) * (POP.length - 1)), z = POP[step], size = (b.r * 2 + 30) * z;
       this.light(color, 74, b.x, b.y, 0.32 + 0.68 * k);
-      this.stamp(this.sprite(`bumper${color}`, size, (t) => {
+      this.stamp(this.sprite(`bumper${color}${step}`, size, (t) => {
+        t.scale(z, z);
         const r = b.r, disc = (y, rr) => { t.beginPath(); t.arc(0, y, rr, 0, TAU); };
         for (let q = 5; q > -LIFT; q--) { disc(q, r - 1); const v = (5 - q) / 13; t.fillStyle = `rgb(${18 + 30 * v},${16 + 18 * v},${34 + 40 * v})`; t.fill(); }
         const top = t.createRadialGradient(-8, -LIFT - 10, 2, 0, -LIFT, r);
@@ -456,10 +318,24 @@ export class Renderer {
         t.beginPath(); t.arc(0, -LIFT, r * 0.79, -2.7, -1.6); t.stroke();
       }), b.x, b.y);
       if (k <= 0) return;
+      g.globalCompositeOperation = 'lighter';
+      this.stamp(this.rays(color), b.x, b.y - LIFT, k);
+      g.globalCompositeOperation = 'source-over';
       g.globalAlpha = k;
       g.fillStyle = WHITE; g.beginPath(); g.arc(b.x, b.y - LIFT, b.r * 0.56, 0, TAU); g.fill();
-      g.strokeStyle = WHITE; g.lineWidth = 3.4; g.beginPath(); g.arc(b.x, b.y - LIFT, b.r - 2 + (1 - k) * 5, 0, TAU); g.stroke();
+      g.strokeStyle = WHITE; g.lineWidth = 3.4; g.beginPath(); g.arc(b.x, b.y - LIFT, b.r * z, 0, TAU); g.stroke();
       g.globalAlpha = 1;
+    });
+  }
+
+  /** Strahlenkranz für den Lichtblitz */
+  rays(color) {
+    return this.sprite(`rays${color}`, 230, (g) => {
+      const f = g.createRadialGradient(0, 0, 24, 0, 0, 112);
+      f.addColorStop(0, rgba(color, 0.75)); f.addColorStop(1, rgba(color, 0));
+      g.fillStyle = f; g.beginPath();
+      for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + 0.1, w = i % 2 ? 0.035 : 0.07, R = i % 2 ? 80 : 112; g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); g.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); g.closePath(); }
+      g.fill();
     });
   }
 
@@ -468,10 +344,16 @@ export class Renderer {
     SLINGS.forEach((o, i) => {
       const k = this.slap[i];
       if (k <= 0) return;
-      const out = (i ? -1 : 1) * k * 11, mx = (o.a[0] + o.c[0]) / 2 + out, my = (o.a[1] + o.c[1]) / 2 - k * 6 - LIFT;
+      const m = i ? -1 : 1, wave = Math.sin(k * 9) * k, mx = (o.a[0] + o.c[0]) / 2 + m * wave * 13, my = (o.a[1] + o.c[1]) / 2 - wave * 7 - LIFT;
+      const cx = (o.a[0] + o.b[0] + o.c[0]) / 3, cy = (o.a[1] + o.b[1] + o.c[1]) / 3;
+      this.light(MAGENTA, 105, cx, cy, k);
       g.globalAlpha = k;
-      g.fillStyle = rgba(MAGENTA, 0.45); g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [x, y - LIFT]), true); g.fill();
-      g.strokeStyle = WHITE; g.lineWidth = 3; g.beginPath(); g.moveTo(o.a[0], o.a[1] - LIFT); g.quadraticCurveTo(mx, my, o.c[0], o.c[1] - LIFT); g.stroke();
+      g.lineJoin = 'round';
+      g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [x, y - LIFT]), true);
+      g.fillStyle = rgba(k > 0.7 ? WHITE : MAGENTA, 0.6); g.fill();
+      g.strokeStyle = WHITE; g.lineWidth = 2; g.stroke();
+      // Das Gummi schwingt nach
+      for (const [w, c] of [[7, rgba(MAGENTA, 0.5)], [3, WHITE]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(o.a[0], o.a[1] - LIFT); g.quadraticCurveTo(mx, my, o.c[0], o.c[1] - LIFT); g.stroke(); }
       g.globalAlpha = 1;
     });
   }
@@ -482,7 +364,11 @@ export class Renderer {
     for (const f of game.physics.flippers) {
       const color = game.tilt ? '#5b6478' : f.on ? '#ff8fd0' : MAGENTA;
       const pose = (dy) => { g.save(); g.translate(f.x, f.y + dy); g.scale(-f.side, 1); g.rotate(f.angle); };
-      pose(5); shape(); g.fillStyle = 'rgba(0,0,0,.55)'; g.fill(); g.restore();
+      // Weicher Schatten: drei Lagen, nach außen blasser
+      g.save(); g.translate(f.x + 6, f.y + 12); g.scale(-f.side, 1); g.rotate(f.angle); shape();
+      g.lineJoin = 'round'; g.fillStyle = 'rgba(0,0,0,.4)'; g.fill();
+      for (const w of [5, 11]) { g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = w; g.stroke(); }
+      g.restore();
       for (let k = 1; k >= -LIFT + 2; k -= 2) { pose(k); shape(); g.fillStyle = `rgb(${34 - k * 2},${14 - k},${36 - k * 3})`; g.fill(); g.restore(); }
       pose(-LIFT);
       shape();
@@ -538,7 +424,7 @@ export class Renderer {
     for (const t of fx.texts) {
       const k = t.t / t.life;
       g.globalAlpha = Math.min(1, (1 - k) * 2.2);
-      g.font = `800 ${t.big ? 34 : 19}px ${DISPLAY}`;
+      g.font = `800 ${t.big ? 34 : t.small ? 16 : 21}px ${DISPLAY}`;
       const y = t.y - 16 - 34 * (1 - (1 - k) ** 2), half = g.measureText(t.text).width / 2, x = Math.max(24 + half, Math.min(474 - half, t.x));
       g.lineWidth = 4; g.strokeStyle = 'rgba(5,7,14,.85)'; g.lineJoin = 'round'; g.strokeText(t.text, x, y);
       g.fillStyle = t.big ? AMBER : WHITE; g.fillText(t.text, x, y);

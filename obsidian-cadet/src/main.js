@@ -4,7 +4,8 @@ import '@fontsource/work-sans/latin-500';
 import '@fontsource/work-sans/latin-600';
 import './style.css';
 import { Game } from './game.js';
-import { AMBER, CYAN, MAGENTA, Renderer, WHITE } from './renderer.js';
+import { Renderer } from './renderer.js';
+import { AMBER, CYAN, MAGENTA, WHITE } from './palette.js';
 import { Dmd } from './dmd.js';
 import { createSound } from './audio.js';
 import { createInput } from './input.js';
@@ -36,11 +37,11 @@ const on = {
     fx.ring(b.x, b.y - 8, c, b.r, b.r + 34);
     fx.flash(b.x, b.y, c, 'big');
     if (d.combo >= 3) renderer.jolt(Math.min(8, 1.5 + d.combo * 0.8));
-    if (d.combo === 5) dmd.say('Bumper-Kombo!', { strong: true, time: 1.2 });
+    if (d.combo >= 5 && d.combo % 5 === 0) dmd.say(`Kombo ×${d.combo}`, { strong: true, time: 1, scene: 'burst' });
   },
   sling: (d) => { sound.play('sling'); renderer.slap[d.i] = 1; fx.burst(d.x, d.y, MAGENTA, 9, 290, 0.4); fx.flash(d.x, d.y, MAGENTA, 'mid'); },
-  target: (d) => { sound.play('target', d); fx.burst(d.x, d.y, AMBER, 13, 300); fx.flash(d.x, d.y, AMBER, 'mid', 0.4); fx.ring(d.t.x, d.t.y, AMBER, 6, 34); },
-  bank: () => { sound.play('bank'); renderer.jolt(6); for (const y of [528, 560, 592]) fx.burst(58, y, AMBER, 14, 380, 0.7); dmd.say('Bank zerstört!', { strong: true }); },
+  target: (d) => { sound.play('target', d); renderer.hitGlow[d.n] = 1; fx.burst(d.x, d.y, AMBER, 13, 300); fx.flash(d.x, d.y, AMBER, 'mid', 0.4); fx.ring(d.t.x, d.t.y, AMBER, 6, 34); },
+  bank: () => { sound.play('bank'); renderer.jolt(6); for (const y of [528, 560, 592]) fx.burst(58, y, AMBER, 14, 380, 0.7); dmd.say('Zerstört!', { strong: true, scene: 'burst' }); },
   raise: () => sound.play('raise'),
   roll: (d) => { sound.play('roll', d); fx.flash(222 + 48 * d.i, 110, CYAN, 'small'); },
   power: (n) => { sound.play('power'); dmd.say(`Bumper-Stufe ${n + 1}`, { strong: true }); for (const b of BUMPERS) fx.ring(b.x, b.y - 8, [MAGENTA, AMBER, CYAN][n], 10, 74, 0.7); },
@@ -53,27 +54,29 @@ const on = {
     fx.ring(d.x, d.y, d.jackpot ? AMBER : CYAN, 10, 130, 0.6);
     fx.burst(d.x, d.y, d.jackpot ? AMBER : CYAN, 26, 460, 0.7);
     if (d.jackpot) { renderer.jolt(6); renderer.blaze(AMBER, 0.35); }
-    dmd.say(d.jackpot ? 'Jackpot!' : d.kind === 'orbit' ? 'Hyperspace!' : 'Sternenrampe!', { strong: true, blink: d.jackpot });
+    dmd.say(d.jackpot ? 'Jackpot!' : d.kind === 'orbit' ? 'Hyperspace' : 'Rampe', { strong: true, scene: d.jackpot ? 'burst' : 'warp' });
   },
-  points: (d) => { if (d.p >= 500) fx.text(d.x, d.y, dots(d.p), d.p >= 10000); },
+  points: (d) => fx.text(d.x, d.y, `+${dots(d.p)}`, d.p >= 10000, d.p < 500),
   progress: () => sound.play('progress'),
   mission: (d) => {
     sound.play('fanfare');
-    renderer.blaze(CYAN, 0.45);
+    renderer.blaze(CYAN, 0.28);
     fx.ring(249, 552, CYAN, 70, 260, 0.9);
     fx.burst(249, 552, AMBER, 40, 520, 1);
-    dmd.say(d.up ? `Neuer Rang: ${d.rank}` : 'Auftrag erfüllt!', { strong: true, time: 2.4, blink: true });
+    renderer.celebrate(0.6);
+    // Startet der Auftrag gerade den Multiball, kommt der Rang danach.
+    dmd.say(d.up ? d.rank : 'Erfüllt!', { strong: !game.multi, time: 2, scene: 'rise', head: d.up ? 'Neuer Rang' : 'Auftrag' });
     if (d.extra) dmd.say('Extrakugel!', { time: 2 });
     live(d.up ? `Neuer Rang: ${d.rank}` : 'Auftrag erfüllt');
   },
-  multiball: () => { sound.play('multiball'); renderer.blaze(MAGENTA, 0.8); renderer.jolt(9); fx.ring(249, 480, MAGENTA, 20, 420, 0.9); dmd.say('Multiball!', { strong: true, time: 2.6, blink: true }); live('Multiball'); },
+  multiball: () => { sound.play('multiball'); renderer.blaze(MAGENTA, 0.8); renderer.celebrate(1.3); renderer.jolt(9); fx.ring(249, 480, MAGENTA, 20, 420, 0.9); dmd.say('Multiball', { strong: true, time: 2.2, scene: 'balls' }); live('Multiball'); },
   multiEnd: () => dmd.say('Multiball vorbei'),
   nudge: () => { sound.play('nudge'); renderer.jolt(6); },
   warn: () => { sound.play('warn'); dmd.say('Achtung, Tilt!', { strong: true, time: 1.2, blink: true }); },
   tilt: () => { sound.play('tilt'); renderer.blaze(MAGENTA, 0.6); dmd.say('Tilt', { strong: true, time: 2.4, blink: true }); live('Tilt'); },
   drain: (d) => { sound.play('drain', d); if (d.saved && !game.multi) dmd.say('Kugel gerettet!', { strong: true }); },
-  serve: (n) => { if (n > 1) live(`Kugel ${n}`); },
-  over: () => { sound.play('over'); finish(); },
+  serve: (n) => { if (n < 2) return; dmd.say(`Kugel ${n}`, { strong: true, time: 1, scene: 'lost', head: 'Kugel verloren' }); live(`Kugel verloren, jetzt Kugel ${n}`); },
+  over: () => { sound.play('over'); dmd.say('Game Over', { strong: true, time: 1e9, scene: 'lost', head: 'Kugel verloren' }); finish(); },
 };
 const emit = (type, data) => on[type]?.(data);
 const live = (text) => { $('live').textContent = text; };
@@ -248,7 +251,8 @@ function frame(now) {
   // Nach einem Hänger geht es normal weiter, verlorene Zeit wird nicht in einem Sprung nachgeholt.
   const dt = Math.max(0, Math.min(ms / 1000, 1 / 30));
   if (sheet && sheet !== 'menu') { // Hinter Pause und Game Over steht das Bild
-    if (still > 0) { still--; hud(); renderer.draw(game, 0); dmd.update(0); }
+    if (still > 0) { still--; hud(); renderer.draw(game, 0); }
+    dmd.update(sheet === 'end' ? dt : 0);
     return;
   }
   if (!sheet) { game.update(dt); if (sheet) return; }
