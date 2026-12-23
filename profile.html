@@ -246,6 +246,7 @@
 
 <nav>
   <a class="nav-logo" href="index.html">← <b>OM</b> / profil</a>
+  <script>/* aus der Arcade-App zurück in den Hub */try{if(sessionStorage.getItem('om_app'))document.querySelector('.nav-logo').href='gaming.html'}catch(e){}</script>
   <div class="nav-right">
       <div class="acct" id="acct">
         <a class="acct-login" id="acctLogin" href="profile.html" hidden>Anmelden</a>
