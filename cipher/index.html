@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CIPHER — onlymakkus</title>
+  <meta name="description" content="Jeden Tag ein neuer Farbcode. Sieben Versuche, ihn zu knacken.">
+  <meta name="theme-color" content="#08090e">
+  <meta property="og:title" content="CIPHER — der tägliche Codeknacker">
+  <meta property="og:description" content="Vier Felder, sechs Neon-Farben, sieben Versuche. Alle haben heute denselben Code.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0d15'/%3E%3Ccircle cx='10' cy='10' r='4' fill='%2322e4ff'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23ffac1f'/%3E%3Ccircle cx='10' cy='22' r='4' fill='%23c45cff'/%3E%3Ccircle cx='22' cy='22' r='4' fill='%2339ff88'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="back glass" href="../gaming.html" data-hub>← Zurück zum Hub</a>
+    <div class="tools">
+      <button class="tool glass" id="help" type="button" aria-label="Spielregeln">?</button>
+      <button class="tool glass" id="mute" type="button"></button>
+    </div>
+  </header>
+
+  <main>
+    <h1>CIPHER</h1>
+    <div class="status"><span id="title"></span><span class="state" id="state"></span><span id="streak" title="Serie"></span></div>
+    <p class="rule" id="rule"></p>
+    <div class="panel glass">
+      <div class="secret"><div class="slots" id="secret" role="group" aria-label="Geheimer Code"></div></div>
+      <div id="board"></div>
+    </div>
+  </main>
+
+  <div class="dock glass">
+    <div class="train-row">
+      <label id="uniqueWrap" hidden><input type="checkbox" id="unique"> Keine doppelten Farben</label>
+      <button class="link" id="toDaily" type="button" hidden>Zum Daily</button>
+    </div>
+    <div id="entry">
+      <div class="pins" id="pins" role="group" aria-label="Farben"></div>
+      <div class="actions">
+        <button class="btn" id="delete" type="button">Löschen</button>
+        <button class="btn primary" id="check" type="button">PRÜFEN</button>
+      </div>
+    </div>
+    <section class="over" id="over" hidden>
+      <h2 id="overTitle"></h2>
+      <p id="overText"></p>
+      <div class="grid">
+        <button class="btn primary wide" id="share" type="button">Ergebnis teilen</button>
+        <button class="btn" id="train" type="button"></button>
+        <a class="btn" href="../gaming.html" data-hub>← Zurück zum Hub</a>
+      </div>
+      <p class="next" id="next">Nächster Code in <span id="countdown"></span></p>
+    </section>
+  </div>
+
+  <div class="toast glass" id="toast" role="status"></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+
+  <dialog class="glass" id="rules" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">So geht’s</h2>
+    <p>Knacke den Code aus vier Farben. Du hast sieben Versuche. Jede Farbe hat ihr eigenes Symbol.</p>
+    <ul>
+      <li><span class="leds"><i class="exact"></i></span>Richtige Farbe am richtigen Platz</li>
+      <li><span class="leds"><i class="near"></i></span>Richtige Farbe am falschen Platz</li>
+      <li><span class="leds"><i></i></span>Nicht (noch einmal) im Code</li>
+    </ul>
+    <p>Die LEDs verraten nicht, welches Feld gemeint ist. Ein Tipp auf ein gesetztes Feld leert es wieder.</p>
+    <button class="btn" type="button" data-close>Verstanden</button>
+  </dialog>
+</body>
+</html>
