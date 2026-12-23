@@ -33,7 +33,12 @@ function aufnehmen(href) {
 if (seiten.size < 2) throw new Error(`Keine Spiele in ${HUB} gefunden. Heißen die Klassen der Kacheln noch *-card?`);
 
 // ---------- Kopf der Seiten ergänzen ----------
-const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">';
+// Eigene Angaben eines Spiels (z. B. interactive-widget) bleiben erhalten.
+const viewport = (html) => {
+  const werte = new Map((html.match(/<meta name="viewport" content="([^"]*)"/)?.[1] ?? '').split(',').map((t) => t.trim().split('=')));
+  for (const [k, v] of [['width', 'device-width'], ['initial-scale', '1'], ['maximum-scale', '1.0'], ['user-scalable', 'no'], ['viewport-fit', 'cover']]) werte.set(k, v);
+  return `<meta name="viewport" content="${[...werte].filter(([k]) => k).map((e) => e.join('=')).join(', ')}">`;
+};
 const schriften = new Set();
 for (const datei of seiten.keys()) {
   const html = lesen(datei);
@@ -42,7 +47,7 @@ for (const datei of seiten.keys()) {
   if (html.includes('rel="manifest"')) continue;
   const wurzel = './' + '../'.repeat(datei.split('/').length - 1);
   const zeilen = [
-    VIEWPORT,
+    viewport(html),
     `<link rel="manifest" href="${wurzel}manifest.json">`,
     '<meta name="mobile-web-app-capable" content="yes">',
     '<meta name="apple-mobile-web-app-capable" content="yes">',
