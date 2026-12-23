@@ -99,8 +99,8 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 
 ### `snake_scores`
 - Spalten: `id` (implizit), `name`, `score`, `profile_id` (nullable).
-- **Geteilte Highscore-Tabelle für ALLE Arcade-Spiele**, nicht separate Tabellen pro Spiel (Projektnotizen-Vermutung „scores“ war falsch — es ist tatsächlich `snake_scores`, historisch benannt, aber von 5 Spielen genutzt). Präfix-Konvention im `name`-Feld unterscheidet Spiele bei gemeinsamer Abfrage: `BB:` (Blockblast), `TT:` (Tetris), `FB:` (Flappy), `PB:` (Pinball), kein Präfix (Snake selbst). Snake filtert beim Laden explizit `name=not.like.BB:*` etc. heraus, um nur eigene Scores zu zeigen — **wird bei jedem neuen Spiel-Präfix erweitert, siehe unstaged Diff für `PB:`**.
-- Verwendet in: `snake.html`, `tetris-duell/`, `flappy.html`, `blockblast.html`, `pinball.html`.
+- **Geteilte Highscore-Tabelle für ALLE Arcade-Spiele**, nicht separate Tabellen pro Spiel (Projektnotizen-Vermutung „scores“ war falsch — es ist tatsächlich `snake_scores`, historisch benannt, aber von 5 Spielen genutzt). Präfix-Konvention im `name`-Feld unterscheidet Spiele bei gemeinsamer Abfrage: `BB:` (Blockblast), `TT:` (Tetris), `FB:` (Flappy), `PB:` (Flipper Obsidian Cadet), kein Präfix (Snake selbst). Snake filtert beim Laden explizit `name=not.like.BB:*` etc. heraus, um nur eigene Scores zu zeigen — **wird bei jedem neuen Spiel-Präfix erweitert, siehe unstaged Diff für `PB:`**.
+- Verwendet in: `snake.html`, `tetris-duell/`, `flappy.html`, `blockblast.html`, `obsidian-cadet/`.
 - Flappy zählt ebenfalls nur Einträge ab dem Neustart seiner Liste (Dezember 2026, `SINCE` in `flappy.html`), ältere `FB:`-Einträge bleiben gespeichert.
 - Blockblast zählt ebenfalls nur Einträge ab dem Neustart seiner Liste (Dezember 2026, `SINCE` in `blockblast.html`), ältere `BB:`-Einträge bleiben gespeichert.
 - Tetris zählt nur Einträge ab dem Neustart der Liste (Dezember 2026, `SINCE` in `tetris-duell/src/scores.js`), ältere `TT:`-Einträge bleiben gespeichert. `tetris.html` ist nur noch eine Weiterleitung.
@@ -143,7 +143,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_rekord` | Zahl (String) | Flappy, eigener Rekord seit dem Neustart (`fb_hi` wird nicht mehr gelesen) |
 | `fb_name` | String | Flappy, zuletzt eingetragener Name |
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
-| `pinball:best` / `pinball:name` / `pinball:muted` | Zahl / String / `'0'`\|`'1'` | Pinball |
+| `om_cadet_rekord` / `om_cadet_name` / `om_cadet_stumm` | Zahl / String / `'0'`\|`'1'` | Obsidian Cadet (Flipper), eigener Rekord, zuletzt eingetragener Name, Ton aus |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
 | `schwarmkern:best` | `{time, level, kills}` | Schwarmkern, eigener Rekord (nur in diesem Browser) |
 | `meta:schwarmkern` | JSON (Spiel-Metafortschritt) | Schwarmkern, Stand ohne Profil und Kopie des Profilstands |
