@@ -12,6 +12,7 @@ import { Renderer, BoardView } from './renderer.js';
 import { Background } from './background.js';
 import { createSound } from './audio.js';
 import { bindInput } from './input.js';
+import * as scores from './scores.js';
 import { Room, cleanCode, CODE_LENGTH } from './network.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,16 +53,58 @@ function addRecord({ score, lines, level }) {
   try { localStorage.setItem(RECORDS, JSON.stringify(list)); } catch { /* privater Modus */ }
   return list.indexOf(entry) + 1;
 }
-function showRecords() {
-  $('best').hidden = !records().length;
-  $('best').replaceChildren(...records().slice(0, 3).map((r) => {
-    const li = document.createElement('li');
-    const score = document.createElement('b');
-    score.textContent = fmt(r.score);
-    li.append(score, `${r.lines} Reihen`, `Level ${r.level}`);
-    return li;
-  }));
+async function showRecords() {
+  const own = records()[0];
+  $('own').hidden = !own;
+  if (own) $('own').textContent = `Dein Rekord: ${fmt(own.score)} Punkte, Level ${own.level}`;
+  const info = $('bestInfo');
+  try {
+    const list = await scores.top(5);
+    $('best').replaceChildren(...list.map((r, i) => {
+      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
+      name.textContent = r.name;
+      score.textContent = fmt(r.score);
+      li.append(`${i + 1}.`, name, score);
+      return li;
+    }));
+    info.textContent = 'Noch leer. Hol dir Platz 1.';
+    info.hidden = list.length > 0;
+  } catch {
+    info.textContent = 'Die Bestenliste ist gerade nicht erreichbar.';
+    info.hidden = false;
+  }
 }
+
+/** Formular nach einer Solo-Runde; mit Profil reicht ein Tipp. */
+function offerSave() {
+  const p = scores.profile();
+  $('saveForm').hidden = match.game.score <= 0;
+  $('saveName').hidden = Boolean(p);
+  $('saveName').value = scores.lastName();
+  $('save').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
+  $('save').disabled = false;
+}
+$('saveForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const m = match, name = $('saveName').value.trim(), info = $('saveInfo');
+  info.hidden = false;
+  if (!name && !scores.profile()) {
+    info.textContent = 'Gib noch einen Namen ein.';
+    $('saveName').focus();
+    return;
+  }
+  $('save').disabled = true;
+  info.textContent = 'Wird eingetragen …';
+  let text;
+  try {
+    await scores.save(name, m.game.score);
+    text = 'Eingetragen in der Bestenliste.';
+  } catch { text = 'Das Eintragen hat nicht geklappt. Versuch es gleich nochmal.'; }
+  if (match !== m) return; // inzwischen läuft schon die nächste Runde
+  info.textContent = text;
+  if (text.startsWith('Eingetragen')) $('saveForm').hidden = true;
+  else $('save').disabled = false;
+};
 
 // ---------- Ansicht ----------
 function show(name) {
@@ -262,6 +305,7 @@ function finish(result) {
 
 function sheet(kind, title, text, rows, { head, again, home = 'Zum Menü' }) {
   const opening = $('veil').hidden;
+  $('saveForm').hidden = $('saveInfo').hidden = true;
   $('sheet').dataset.result = kind;
   $('sheetTitle').textContent = title;
   $('sheetText').textContent = text;
@@ -294,10 +338,11 @@ function resultSheet() {
   const m = match, s = m.game.stats, f = m.foeStats;
   m.sheet = true;
   if (!m.duel) {
-    const text = m.newBest ? 'Neuer Rekord!' : m.rank ? `Platz ${m.rank} deiner Bestenliste.` : '';
-    return sheet('solo', 'Game Over', text, [
+    const text = m.newBest ? 'Neuer persönlicher Rekord!' : m.rank ? `Dein ${m.rank}.-bestes Spiel auf diesem Gerät.` : '';
+    sheet('solo', 'Game Over', text, [
       ['Punkte', fmt(s.score)], ['Reihen', s.lines], ['Level', s.level], ['Steine pro Sekunde', dec(s.pps)], ['Zeit', clock(s.time)],
     ], { again: 'Nochmal spielen' });
+    return offerSave();
   }
   const title = { win: 'Gewonnen', lose: 'Verloren', draw: 'Unentschieden' }[m.result];
   const text = m.gone ? 'Dein Gegner hat das Match verlassen.' : m.foeAgain ? 'Dein Gegner will nochmal.' : `Stand ${wins.me} : ${wins.foe}`;

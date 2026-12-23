@@ -13,6 +13,8 @@ npm run build    # fertige Dateien in dist/
 
 `.github/workflows/deploy.yml` baut bei jedem Push auf `main` alle Vite-Spiele und veröffentlicht sie zusammen mit den übrigen Seiten, dieses hier unter `/tetris-duell/`.
 
+`/tetris.html` leitet hierher weiter. Einträge des alten Tetris bleiben in der Datenbank und in `admin.html` sichtbar, zählen in der Bestenliste aber nicht mehr.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -25,6 +27,7 @@ npm run build    # fertige Dateien in dist/
 | `src/audio.js` | alle Töne |
 | `src/input.js` | Tastatur und Touch |
 | `src/network.js`, `src/relay.js` | Raumcode, WebRTC, Wiederverbinden, Ausweichweg über Supabase Realtime |
+| `src/scores.js` | globale Bestenliste (Supabase `snake_scores`, Präfix `TT:`, zählt ab `SINCE`) |
 | `src/main.js`, `src/style.css` | Ablauf und HUD |
 
 ## 1 gegen 1

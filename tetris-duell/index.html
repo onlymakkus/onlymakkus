@@ -66,7 +66,10 @@
       <div class="group" id="soloGroup">
         <h2>Marathon</h2>
         <button class="btn" id="solo" type="button">Solo spielen</button>
+        <p class="own" id="own" hidden></p>
+        <h2>Bestenliste</h2>
         <ol class="best" id="best"></ol>
+        <p class="empty" id="bestInfo">Lädt …</p>
       </div>
 
       <details class="keys">
@@ -100,6 +103,11 @@
       <h2 id="sheetTitle"></h2>
       <p id="sheetText"></p>
       <table id="sheetStats"></table>
+      <form class="join" id="saveForm" hidden>
+        <input id="saveName" class="name" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button class="btn" id="save" type="submit">Eintragen</button>
+      </form>
+      <p id="saveInfo" role="status" hidden></p>
       <div class="row">
         <button class="btn" id="home" type="button">Zum Menü</button>
         <button class="btn primary" id="again" type="button">Nochmal spielen</button>
