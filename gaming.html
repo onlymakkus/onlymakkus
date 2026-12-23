@@ -351,7 +351,7 @@
             <div class="feature-content">
               <div class="feature-badge">Sci-Fi-Horde-Survivor</div>
               <div class="feature-title">SCHWARM <span>KERN</span></div>
-              <p class="feature-desc">Im Exosuit gegen den Schwarm: Drohnen, Jäger und gepanzerte Brüter kommen von allen Seiten, dazwischen riesige Bosse. Sammle Kerne, wähle Upgrades wie Kettenblitz und Orbital-Laser und halte durch.</p>
+              <p class="feature-desc">Im Exosuit gegen den Schwarm: Drohnen, Jäger und gepanzerte Brüter kommen von allen Seiten, dazwischen riesige Bosse. Sammle Kerne, wähle Upgrades wie Kettenblitz und Railgun, entwickle Waffen weiter und halte durch.</p>
               <div class="feature-tags"><span class="feature-tag">bosse</span><span class="feature-tag">upgrades</span><span class="feature-tag">2.5d</span></div>
               <div class="feature-arrow">→ Jetzt spielen</div>
             </div>
@@ -429,6 +429,13 @@
       <div class="compact-title">FLAPPY MAKKUS</div>
       <div class="compact-sub">Ein Tap. Viel Frust.</div>
       <p class="compact-desc">Durch die Röhren fliegen ohne zu crashen.</p>
+      <div class="compact-arrow">→</div>
+    </a>
+    <a href="obsidian-drift/" class="compact-card glass" data-tags="action">
+      <div class="art" data-art="drift"><div class="badges"><span>SOLO</span><span>RACING</span></div></div>
+      <div class="compact-title">OBSIDIAN DRIFT</div>
+      <div class="compact-sub">3D-Antigrav-Rennen</div>
+      <p class="compact-desc">Drei Kurse, drei Runden, gegen deinen eigenen Ghost.</p>
       <div class="compact-arrow">→</div>
     </a>
     <a href="tetris-duell/" class="compact-card glass" data-tags="multiplayer action puzzle">
@@ -761,6 +768,24 @@
     function line(d,color,w,o){return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w*3.4+'" opacity="'+(o||1)*.16+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" opacity="'+(o||1)+'" stroke-linecap="round" stroke-linejoin="round"/>';}
 
     var scenes={
+      drift:function(){
+        var o='',i,x,h,n=[34,52,40,64,46,30,58,44,68,38,50,60,36,54];
+        // Verfinsterte Sonne hinter der Skyline
+        [[46,.07],[36,.1],[29,.16]].forEach(function(r){o+='<circle cx="164" cy="50" r="'+r[0]+'" fill="#ff7a3c" opacity="'+r[1]+'"/>';});
+        o+='<circle cx="164" cy="50" r="23" fill="#07080d" stroke="#ffd0b0" stroke-width="1.6"/>';
+        for(i=0;i<14;i++){x=i*18-4;h=n[i]*.72;o+='<rect x="'+x+'" y="'+(84-h)+'" width="15" height="'+(h+4)+'" fill="#0d0f17" stroke="#c8d4f5" stroke-opacity=".1"/>';
+          for(var k=0;k<4;k++)if((i*5+k*3)%4<2)o+='<rect x="'+(x+3+(i+k)%3*4)+'" y="'+(90-h+k*8)+'" width="2.4" height="1.6" fill="'+(k%2?'#ffd9a8':'#cfe2ff')+'" opacity=".75"/>';}
+        // Fahrbahn mit Rechtskurve
+        o+='<path d="M-30 150L118 86Q150 78 176 79L186 82Q170 84 178 92L262 150Z" fill="#10121a"/>';
+        o+=line('M-30 146L118 86Q150 78 176 79',C.orange,2.2)+line('M262 146L178 92Q170 84 186 82',C.orange,2.2);
+        o+='<path d="M112 146L138 104M146 95L152 88" stroke="#e6ecfa" stroke-opacity=".45" stroke-width="2"/>';
+        o+='<g fill="none" stroke="'+C.eis+'" stroke-width="2.4" stroke-linejoin="round"><path d="M166 124l10-7 15 7M160 114l9-6 13 6"/></g>';
+        // Gleiter von hinten, in die Kurve geneigt
+        o+='<g transform="translate(104 116) rotate(9)">'+line('M-7 6L-24 40M7 6L-6 40',C.orange,2.4,.8)+
+          glas('M0-13L8-3L31 1L35-8L37 5L30 9L9 8L-9 8L-30 9L-37 5L-35-8L-31 1L-8-3Z','#8a93a8',1.3)+
+          '<path d="M0-10L4-3L0 1L-4-3Z" fill="'+C.eis+'"/><path d="M-37 5L-35-8M37 5L35-8" stroke="'+C.orange+'" stroke-width="2.2" stroke-linecap="round"/><g fill="#fff2d8"><circle cx="-7" cy="5" r="3.2"/><circle cx="7" cy="5" r="3.2"/></g></g>';
+        return o;
+      },
       snake:function(){
         var s=18,ox=3,oy=3;
         return grid(s,ox,oy,13,8)+
@@ -917,7 +942,7 @@
         return o;
       }
     };
-    var tint={snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila'};
+    var tint={drift:'orange',snake:'gruen',wordle:'gelb',blockblast:'lila',flappy:'orange',tetris:'eis',schiffe:'tuerkis',cadet:'lila',uno:'rot',wizard:'lila'};
     document.querySelectorAll('[data-art]').forEach(function(el){
       var n=el.dataset.art;
       var big=n==='schwarmkern'||n==='rover';

@@ -108,7 +108,7 @@ Format: Tabelle — Spalten, die irgendwo gelesen ODER geschrieben werden — ve
 ### `game_meta_progress`
 - Spalten: `profile_id`, `game_key`, `data` (jsonb), `updated_at`. Unique Constraint über `(profile_id, game_key)` (Upsert via `on_conflict=profile_id,game_key`, `Prefer: resolution=merge-duplicates`).
 - **Existiert bereits** (entgegen „Stand unklar" in den Projektnotizen) und wird aktiv genutzt.
-- Verwendet in: `schwarmkern/` (`src/save.js`). Ohne Profil liegt der Stand in `localStorage` unter `meta:schwarmkern`. `schwarmkern.html` ist nur noch eine Weiterleitung.
+- Seit dem Gameplay-Rework von `schwarmkern/` (Dezember 2026) von keiner Seite mehr gelesen oder geschrieben. Die alten Einträge mit `game_key` `schwarmkern` sind nicht gelöscht. Der neue Fortschritt liegt nur in `localStorage` unter `schwarmkern:labor`.
 
 ---
 
@@ -145,9 +145,8 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
 | `om_cadet_rekord` / `om_cadet_name` / `om_cadet_stumm` | Zahl / String / `'0'`\|`'1'` | Obsidian Cadet (Flipper), eigener Rekord, zuletzt eingetragener Name, Ton aus |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
-| `schwarmkern:best` | `{time, level, kills}` | Schwarmkern, eigener Rekord (nur in diesem Browser) |
-| `meta:schwarmkern` | JSON (Spiel-Metafortschritt) | Schwarmkern, Stand ohne Profil und Kopie des Profilstands |
-| `schwarmkern:offen` | JSON (Beute je Profil) | Schwarmkern, noch nicht gutgeschriebene Beute, wenn das Profil nicht erreichbar war |
+| `schwarmkern:labor` | JSON (`emptyLab()` in `schwarmkern/src/meta.js`) | Schwarmkern: Kern-Splitter, Ausbau, Meilensteine, Rekord (nur in diesem Browser) |
+| `schwarmkern:best`, `meta:schwarmkern`, `schwarmkern:offen` | JSON | Schwarmkern bis Dezember 2026, werden nicht mehr gelesen |
 | `om_wordle_<YYYY-MM-DD>` | `{word, guesses[], draft, status, tries, live}` | Wordle, ein Key pro Kalendertag (Ortszeit). `status`: `open`\|`playing`\|`won`\|`lost`, `live`: am Tag selbst gespielt |
 | `om_wordle_meta` | `{played, won, best, carry{day, count}}` oder `{}` | Wordle, Übertrag aus dem alten Spiel. Existiert der Key, wird nicht noch einmal übernommen |
 | `om_wordle_stumm` / `om_wordle_hilfe` | `'0'`\|`'1'` / `'1'` | Wordle, Ton aus und Regeln schon gezeigt |
