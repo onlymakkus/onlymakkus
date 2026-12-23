@@ -45,6 +45,8 @@ class Stream {
     this.sent = [];
     this.next = 1;
     this.got = 0;
+    this.early = new Map(); // kam vor einer Lücke an
+    this.asked = 0;
   }
   push(d) {
     const m = { k: 'm', s: this.next++, d };
@@ -63,6 +65,16 @@ class Endpoint {
     this.onVisible = () => document.visibilityState === 'visible' && this.wake();
     document.addEventListener('visibilitychange', this.onVisible);
     addEventListener('online', this.onVisible);
+    // Beim Neuladen auflegen, damit die Gegenseite nicht auf den Zeitablauf wartet.
+    // Direkte Leitungen des Hosts nicht: Der Gast wählte sonst neu, bevor der Host
+    // wieder angemeldet ist, und hinge bis zum Zeitablauf. Der Browser trennt sie selbst.
+    this.onHide = () => {
+      for (const c of this.conns) {
+        if (c.relay) c.hangUp();
+        else if (!this.members) c.close();
+      }
+    };
+    addEventListener('pagehide', this.onHide);
     this.timer = setInterval(() => this.beat(), BEAT);
   }
 
@@ -115,16 +127,26 @@ class Endpoint {
   traffic(link, d, deliver) {
     const { conn, stream } = link;
     link.seen = Date.now();
+    const ask = () => {
+      // Höchstens zweimal pro Sekunde, sonst schaukeln sich Nachlieferungen auf.
+      if (Date.now() - stream.asked < 500) return;
+      stream.asked = Date.now();
+      conn.send({ k: 'again', got: stream.got, have: [...stream.early.keys()] });
+    };
     if (d.k === 'm') {
-      if (d.s === stream.got + 1) {
-        stream.got++;
-        deliver(d.d);
-      } else if (d.s > stream.got + 1) conn.send({ k: 'again', got: stream.got });
+      if (d.s <= stream.got) return;
+      stream.early.set(d.s, d.d);
+      if (d.s > stream.got + 1) ask();
+      while (stream.early.has(stream.got + 1)) {
+        const data = stream.early.get(++stream.got);
+        stream.early.delete(stream.got);
+        deliver(data);
+      }
     } else if (d.k === 'again') {
-      for (const m of stream.after(d.got)) conn.send(m);
+      for (const m of stream.after(d.got)) if (!d.have?.includes(m.s)) conn.send(m);
     } else if (d.k === 'p' || d.k === 'q') {
       stream.acked(d.got);
-      if (d.s > stream.got) conn.send({ k: 'again', got: stream.got });
+      if (d.s > stream.got) ask();
       // Gäste antworten nur. So hält auch ein Tab im Hintergrund die Leitung.
       if (d.k === 'p') conn.send({ k: 'q', s: stream.next - 1, got: stream.got });
     }
@@ -138,6 +160,7 @@ class Endpoint {
     clearTimeout(this.giveUp);
     document.removeEventListener('visibilitychange', this.onVisible);
     removeEventListener('online', this.onVisible);
+    removeEventListener('pagehide', this.onHide);
     for (const c of conns) c.send({ k: 'bye' });
     const { peer, relay } = this;
     setTimeout(() => { peer.destroy(); relay.close(); }, conns.length ? 400 : 0);
@@ -164,7 +187,8 @@ class HostRoom extends Endpoint {
   }
   get link() { return roomLink(this.code); }
   get peerId() { return `onlymakkus-${this.game}-${this.code}`; }
-  get busy() { return [...this.members.values()].some((m) => m.conn); }
+  get conns() { return [...this.members.values()].map((m) => m.conn).filter(Boolean); }
+  get busy() { return this.conns.length > 0; }
 
   #open() {
     this.relay?.close();
@@ -269,7 +293,7 @@ class HostRoom extends Endpoint {
     if (m?.conn) this.#refuse(m.conn, 'kicked');
   }
   close() {
-    if (!this.closed) this.shut([...this.members.values()].map((m) => m.conn).filter(Boolean));
+    if (!this.closed) this.shut(this.conns);
   }
 }
 
@@ -292,10 +316,8 @@ class GuestRoom extends Endpoint {
     this.relay = new Relay({ room: `${game}-${code}`, onReady: () => this.#dialRelay() });
     this.openPeer();
     this.#round();
-    // Beim Neuladen sofort auflegen, damit der Host nicht auf den Zeitablauf wartet.
-    this.onHide = () => this.conn?.close();
-    addEventListener('pagehide', this.onHide);
   }
+  get conns() { return this.conn ? [this.conn] : []; }
   get busy() { return !!this.conn; }
 
   // Beide Wege dürfen gleichzeitig klingeln, der erste offene gewinnt.
@@ -396,10 +418,9 @@ class GuestRoom extends Endpoint {
   }
   close() {
     if (this.closed) return;
-    removeEventListener('pagehide', this.onHide);
     clearTimeout(this.later);
     forgetGuest(this.game, this.code);
-    this.shut(this.conn ? [this.conn] : []);
+    this.shut(this.conns);
   }
 }
 
