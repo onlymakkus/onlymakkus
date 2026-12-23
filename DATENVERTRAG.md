@@ -132,7 +132,9 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_cf_theme` | `'dark'` \| `'light'` (String) | Global, Theme-Toggle. Auf manchen Seiten `THEME_KEY`, auf `admin.html`/`zuletzt-freigeschaltet.html` `KEY` genannt — **derselbe String-Wert** `'om_cf_theme'`. |
 | `bb_hi` / `bb_name` | Zahl (String) / String | Blockblast, nur ohne Login-Session relevant (Highscore/Name-Fallback) |
 | `om_blockblast_stumm` | `'0'`\|`'1'` | Blockblast, Ton aus |
-| `sn_hi` / `sn_name` | wie oben | Snake |
+| `sn_hi` / `sn_name` | wie oben | Snake, Rekord im Modus „Wände tödlich“ |
+| `sn_hi_wrap` | Zahl (String) | Snake, Rekord im Modus „Durch Wände“ (nur lokal, nie in `snake_scores`) |
+| `om_snake_modus` / `om_snake_stumm` | `'solid'`\|`'wrap'` / `'0'`\|`'1'` | Snake, Modus und Ton aus |
 | `tt_hi` / `tt_name` | wie oben | Tetris (`tt_hi` stammt vom alten Spiel und wird nicht mehr gelesen) |
 | `om_tetris_rekorde` / `om_tetris_stumm` | JSON-Liste / `'0'`\|`'1'` | Tetris |
 | `fb_hi` / `fb_name` | wie oben | Flappy |
