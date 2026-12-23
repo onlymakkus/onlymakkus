@@ -3,7 +3,7 @@ const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
 const RADIUS = 52;
 
 export function createInput({ surface, sticks, active, onKey }) {
-  const state = { x: 0, y: 0, aimX: 0, aimY: 0, emp: false, manual: false };
+  const state = { x: 0, y: 0, aimX: 0, aimY: 0, manual: false };
   const down = new Set(), touches = new Map();
 
   const steer = () => {

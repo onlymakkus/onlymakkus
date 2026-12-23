@@ -1,135 +1,104 @@
-// Karten beim Level-Up, dauerhafter Ausbau und Talente. Alles ohne DOM.
-const pct = (n) => `${n}\u00a0%`;
+// Karten beim Stufenaufstieg: Waffen, Passiv-Module, Risiko-Karten und Evolutionen. Ohne DOM.
+import { PLAYER, SLOTS, WEAPONS, EVOLVE_AT, RARE } from './balance.js';
 
-/** Werte eines frischen Laufs. Der dauerhafte Ausbau kommt in applyMeta dazu. */
-export function basePlayer() {
-  return {
-    x: 0, y: 0, vx: 0, vy: 0, r: 13, face: Math.PI / 2, aimX: 0, aimY: 1, speed: 225,
-    hp: 100, maxHp: 100, regen: 0, xp: 0, level: 1, pickup: 74, safe: 0, hurt: 0,
-    gravity: 1, crush: 1, absorbed: 0, revive: false, revived: false,
-    gun: { dmg: 12, cooldown: 0.38, timer: 0, shots: 1, pierce: 0, speed: 560, kick: 0, side: 0 },
-    saw: { count: 0, max: 6, dmg: 10, radius: 80, spin: 2, angle: 0 },
-    laser: { count: 0, dmg: 8, length: 230, spin: 0.85, angle: 0 },
-    chain: { jumps: 0, dmg: 20, cooldown: 2, timer: 0 },
-    shield: { owned: false, hp: 0, max: 0, recharge: 9, wait: 0 },
-    nova: { owned: false, dmg: 16, radius: 115, cooldown: 3.2, timer: 0 },
-    emp: { owned: false, charge: 0, need: 60, dmg: 60, stun: 2.2, radius: 620 },
-  };
+const pct = (n) => `${String(Math.round(n * 100)).replace('-', '−')}\u00a0%`;
+const plus = (n) => `+${pct(n)}`;
+
+export const ARMS = {
+  plasma: { name: 'Plasma-Geschütz', icon: 'gun', text: 'Schießt auf das nächste Ziel', needs: 'overload', evo: 'Supernova-Kanone', evoText: 'Feuert kleine Sonnen, die beim Einschlag explodieren' },
+  saw: { name: 'Orbitalsägen', icon: 'saw', text: 'Glühende Sägeblätter kreisen um dich und schneiden durch jedes Schild', needs: 'amp', evo: 'Sonnenkranz', evoText: 'Neun Blätter in zwei gegenläufigen Ringen' },
+  chain: { name: 'Ketten-Blitz', icon: 'chain', text: 'Springt von Gegner zu Gegner, ignoriert Schilde', needs: 'aim', evo: 'Gewitterfront', evoText: '14 Sprünge, dazu Entladungen an den Einschlägen' },
+  rail: { name: 'Railgun', icon: 'rail', text: 'Durchschlägt eine ganze Linie, zielt auf Bosse, Elite und Artillerie', needs: 'glass', evo: 'Weltenspalter', evoText: 'Ein breiter Strahl, dem kaum etwas standhält' },
+  kryo: { name: 'Kryo-Feld', icon: 'kryo', text: 'Bremst und verletzt alles in deiner Nähe', needs: 'coolant', evo: 'Absoluter Nullpunkt', evoText: 'Größeres Feld, das alle 3 Sekunden alles einfriert' },
+  turret: { name: 'Splitter-Drohne', icon: 'turret', text: 'Eine Drohne begleitet dich und feuert mit', needs: 'magnet', evo: 'Drohnenschwarm', evoText: 'Sechs Drohnen, deren Splitter durchschlagen' },
+};
+const LABELS = { dmg: 'Schaden', cd: 'Pause', shots: 'Geschosse', pierce: 'Durchschlag', count: 'Anzahl', radius: 'Radius', jumps: 'Sprünge', width: 'Breite', slow: 'Bremsung' };
+
+// each: Wirkung je Stufe auf mods
+export const PASSIVES = {
+  overload: { name: 'Überladungs-Kern', icon: 'rate', max: 4, text: () => `${plus(0.1)} Feuerrate`, each: (m) => { m.rate += 0.1; } },
+  amp: { name: 'Feldverstärker', icon: 'amp', max: 4, text: () => `${plus(0.11)} Reichweite und Flächen`, each: (m) => { m.area += 0.11; } },
+  aim: { name: 'Zielrechner', icon: 'aim', max: 4, text: () => `${plus(0.06)} kritische Treffer, ${plus(0.15)} kritischer Schaden`, each: (m) => { m.crit += 0.06; m.critDmg += 0.15; } },
+  coolant: { name: 'Kühlmittel', icon: 'coolant', max: 4, text: () => `${pct(-0.08)} Abklingzeit für 1, 2 und 3`, each: (m) => { m.cd *= 0.92; } },
+  magnet: { name: 'Bergungsmagnet', icon: 'pickup', max: 3, text: () => `${plus(0.25)} Aufnahmeradius, ${plus(0.08)} XP`, each: (m) => { m.pickup += 0.25; m.xp += 0.08; } },
+  plating: { name: 'Hüllenplatten', icon: 'shield', max: 4, text: () => `+20 Integrität, ${pct(-0.05)} erlittener Schaden`, each: (m) => { m.hp += 20; m.armor *= 0.95; } },
+  thruster: { name: 'Schubdüsen', icon: 'speed', max: 3, text: () => `${plus(0.07)} Tempo`, each: (m) => { m.speed += 0.07; } },
+  vampire: { name: 'Vampir-Kern', icon: 'vampire', max: 3, text: (lv) => `Jeder ${[25, 17, 11][lv - 1]}. Kill heilt 1\u00a0% Integrität`, each: (m, lv) => { m.vampire = [25, 17, 11][lv - 1]; } },
+  gravity: { name: 'Sog-Kern', icon: 'gravity', max: 3, text: (lv) => `Saugt Crawler mit bis zu ${[18, 36, 72][lv - 1]} Integrität ein`, each: (m, lv) => { m.sog = [18, 36, 72][lv - 1]; } },
+};
+export const RISKS = {
+  glass: { name: 'Glas-Kanone', icon: 'glass', max: 2, text: () => `${plus(0.4)} Schaden, aber ${pct(-0.15)} maximale Integrität`, each: (m) => { m.dmg += 0.4; m.hpMul *= 0.85; } },
+  unstable: { name: 'Instabiler Reaktor', icon: 'over', max: 1, text: () => `${plus(0.3)} Feuerrate, aber ${plus(0.3)} Abklingzeit für 1, 2 und 3`, each: (m) => { m.rate += 0.3; m.cd *= 1.3; } },
+  lure: { name: 'Köder-Signal', icon: 'aim', max: 1, text: () => `${plus(0.3)} XP, aber Gegner sind ${pct(0.1)} schneller`, each: (m) => { m.xp += 0.3; m.haste = 1.1; } },
+};
+const MODULES = { ...PASSIVES, ...RISKS };
+
+const emptyMods = () => ({ dmg: 1, rate: 1, area: 1, crit: PLAYER.crit, critDmg: PLAYER.critDmg, cd: 1, pickup: 1, xp: 1, hp: 0, hpMul: 1, armor: 1, speed: 1, vampire: 0, sog: 0, haste: 1, luck: 0, drop: 1, shield: 0 });
+
+/** Rechnet alle Werte neu aus Kern-Labor und Karten. Zusätzliche Integrität kommt sofort dazu. */
+export function refresh(p) {
+  const m = Object.assign(emptyMods(), p.lab), old = p.maxHp;
+  for (const [key, lv] of Object.entries(p.modules)) for (let i = 1; i <= lv; i++) MODULES[key].each(m, i);
+  p.mods = m;
+  p.maxHp = Math.round((PLAYER.hp * (p.lab.hull || 1) + m.hp) * m.hpMul);
+  p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - old));
+  p.speed = PLAYER.speed * m.speed;
+  p.pickup = PLAYER.pickup * m.pickup;
+  p.shield.max = m.shield;
 }
 
-// max: so oft lässt sich eine Karte nehmen. when: erst dann im Stapel.
-export const CARDS = [
-  { key: 'dmg', group: 'Plasma-Geschütz', name: 'Heißes Plasma', icon: 'gun', text: `${pct('+30')} Schaden je Schuss`, max: 9, apply: (p) => { p.gun.dmg *= 1.3; } },
-  { key: 'rate', group: 'Plasma-Geschütz', name: 'Schnellfeuer', icon: 'rate', text: `${pct('16')} kürzere Feuerpause`, max: 7, apply: (p) => { p.gun.cooldown *= 0.84; } },
-  { key: 'multi', group: 'Plasma-Geschütz', name: 'Zusatzlauf', icon: 'multi', text: '+1 Geschoss je Salve', max: 5, apply: (p) => { p.gun.shots++; } },
-  { key: 'pierce', group: 'Plasma-Geschütz', name: 'Durchschlag', icon: 'pierce', text: 'Schüsse durchdringen 1 Ziel mehr', max: 5, apply: (p) => { p.gun.pierce++; } },
+const count = (o) => Object.keys(o).length;
+export const canEvolve = (p, key) => p.weapons[key] >= EVOLVE_AT && !p.evolved[key] && p.modules[ARMS[key].needs] > 0;
 
-  { key: 'saw', group: 'Neue Waffe', name: 'Plasma-Säge', icon: 'saw', text: 'Ein glühendes Sägeblatt kreist um dich', max: 1, weapon: true, when: (p) => !p.saw.count, apply: (p) => { p.saw.count = 1; } },
-  { key: 'saw+', group: 'Plasma-Säge', name: 'Weiteres Blatt', icon: 'saw', text: '+1 kreisendes Sägeblatt', max: 6, when: (p) => p.saw.count > 0 && p.saw.count < p.saw.max, apply: (p) => { p.saw.count++; } },
-  { key: 'sawDmg', group: 'Plasma-Säge', name: 'Glutzähne', icon: 'saw', text: `${pct('+35')} Sägeschaden, ${pct('+15')} Tempo`, max: 6, when: (p) => p.saw.count > 0, apply: (p) => { p.saw.dmg *= 1.35; p.saw.spin *= 1.15; } },
-
-  { key: 'laser', group: 'Neue Waffe', name: 'Laser-Orbital', icon: 'laser', text: 'Ein Dauerstrahl schwenkt um dich herum', max: 1, weapon: true, when: (p) => !p.laser.count, apply: (p) => { p.laser.count = 1; } },
-  { key: 'laser+', group: 'Laser-Orbital', name: 'Zweiter Emitter', icon: 'laser', text: '+1 Laserstrahl', max: 2, when: (p) => p.laser.count > 0, apply: (p) => { p.laser.count++; } },
-  { key: 'laserDmg', group: 'Laser-Orbital', name: 'Fokuslinse', icon: 'laser', text: `${pct('+35')} Laserschaden, ${pct('+12')} Reichweite`, max: 6, when: (p) => p.laser.count > 0, apply: (p) => { p.laser.dmg *= 1.35; p.laser.length *= 1.12; } },
-
-  { key: 'chain', group: 'Neue Waffe', name: 'Ketten-Blitz', icon: 'chain', text: 'Blitze springen über 4 Gegner', max: 1, weapon: true, when: (p) => !p.chain.jumps, apply: (p) => { p.chain.jumps = 4; } },
-  { key: 'chain+', group: 'Ketten-Blitz', name: 'Verzweigung', icon: 'chain', text: '+2 Sprünge', max: 4, when: (p) => p.chain.jumps > 0, apply: (p) => { p.chain.jumps += 2; } },
-  { key: 'chainDmg', group: 'Ketten-Blitz', name: 'Hochspannung', icon: 'chain', text: `${pct('+35')} Blitzschaden, ${pct('10')} kürzere Pause`, max: 6, when: (p) => p.chain.jumps > 0, apply: (p) => { p.chain.dmg *= 1.35; p.chain.cooldown *= 0.9; } },
-
-  { key: 'nova', group: 'Neue Waffe', name: 'Massenauswurf', icon: 'nova', text: 'Stößt regelmäßig alles in deiner Nähe weg', max: 1, weapon: true, when: (p) => !p.nova.owned, apply: (p) => { p.nova.owned = true; } },
-  { key: 'novaDmg', group: 'Massenauswurf', name: 'Druckwelle', icon: 'nova', text: `${pct('+35')} Schaden, ${pct('+12')} Radius`, max: 6, when: (p) => p.nova.owned, apply: (p) => { p.nova.dmg *= 1.35; p.nova.radius *= 1.12; } },
-  { key: 'novaRate', group: 'Massenauswurf', name: 'Schneller Puls', icon: 'nova', text: `${pct('15')} kürzere Pause`, max: 5, when: (p) => p.nova.owned, apply: (p) => { p.nova.cooldown *= 0.85; } },
-
-  { key: 'shield', group: 'Neue Technik', name: 'Schild-Generator', icon: 'shield', text: 'Fängt 25 Schaden ab und lädt sich nach', max: 1, weapon: true, when: (p) => !p.shield.owned, apply: (p) => { p.shield.owned = true; p.shield.max += 25; p.shield.hp = p.shield.max; } },
-  { key: 'shield+', group: 'Schild-Generator', name: 'Zusatzzelle', icon: 'shield', text: `+15 Schild, ${pct('12')} schneller geladen`, max: 5, when: (p) => p.shield.owned, apply: (p) => { p.shield.max += 15; p.shield.recharge *= 0.88; } },
-
-  { key: 'emp', group: 'Neue Waffe', name: 'Schwarm-EMP', icon: 'emp', text: 'Eingesogene Gegner laden sie auf. Zünden mit Leertaste oder Knopf', max: 1, weapon: true, when: (p) => !p.emp.owned, apply: (p) => { p.emp.owned = true; p.emp.charge = p.emp.need / 2; } },
-  { key: 'empDmg', group: 'Schwarm-EMP', name: 'Überladung', icon: 'emp', text: `${pct('+40')} Schaden, 0,5 s längere Lähmung`, max: 5, when: (p) => p.emp.owned, apply: (p) => { p.emp.dmg *= 1.4; p.emp.stun += 0.5; } },
-  { key: 'empNeed', group: 'Schwarm-EMP', name: 'Kondensator', icon: 'emp', text: `${pct('15')} weniger Ladung nötig`, max: 4, when: (p) => p.emp.owned, apply: (p) => { p.emp.need *= 0.85; } },
-
-  { key: 'gravity', group: 'Schwerkraft-Kern', name: 'Zugkraft', icon: 'gravity', text: `${pct('+25')} Sogreichweite`, max: 4, apply: (p) => { p.gravity *= 1.25; } },
-  { key: 'crush', group: 'Schwerkraft-Kern', name: 'Verdichtung', icon: 'crush', text: 'Saugt auch schwerere Gegner ein', max: 5, apply: (p) => { p.crush *= 1.3; } },
-  { key: 'hp', group: 'Exosuit', name: 'Panzerung', icon: 'hp', text: '+25 Integrität und volle Reparatur', max: 6, apply: (p) => { p.maxHp += 25; p.hp = p.maxHp; } },
-  { key: 'speed', group: 'Exosuit', name: 'Schubdüsen', icon: 'speed', text: `${pct('+10')} Tempo`, max: 4, apply: (p) => { p.speed *= 1.1; } },
-  { key: 'pickup', group: 'Exosuit', name: 'Magnetfeld', icon: 'pickup', text: `${pct('+40')} Aufnahmeradius`, max: 4, apply: (p) => { p.pickup *= 1.4; } },
-  { key: 'repair', group: 'Exosuit', name: 'Notreparatur', icon: 'repair', text: 'Repariert sofort 40 Integrität', max: Infinity, when: (p) => p.hp < p.maxHp * 0.75, apply: (p) => { p.hp = Math.min(p.maxHp, p.hp + 40); } },
+function compare(a, b) {
+  const num = (k, v) => (k === 'slow' ? pct(v) : k === 'cd' ? `${String(v).replace('.', ',')}\u00a0s` : v);
+  return Object.keys(LABELS).filter((k) => a[k] !== b[k] && b[k] !== undefined).map((k) => `${LABELS[k]} ${num(k, a[k])}\u00a0→\u00a0${num(k, b[k])}`).join(', ');
+}
+function weaponCard(p, key, rare) {
+  const a = ARMS[key], lv = p.weapons[key] || 0, to = Math.min(EVOLVE_AT, lv + (rare ? RARE.steps : 1)), { levels } = WEAPONS[key];
+  const text = lv ? compare(levels[lv - 1], levels[to - 1]) : a.text;
+  const needs = MODULES[a.needs].name;
+  return { kind: 'weapon', key, icon: a.icon, name: a.name, group: lv ? `Stufe ${to}` : to > 1 ? `Neue Waffe, Stufe ${to}` : 'Neue Waffe', text, to, rare: rare && to - lv > 1, hint: p.modules[a.needs] ? `Wird mit Stufe ${EVOLVE_AT} zu: ${a.evo}` : `Evolution braucht: ${needs}` };
+}
+function moduleCard(p, key, risk, rare) {
+  const c = MODULES[key], lv = p.modules[key] || 0, to = Math.min(c.max, lv + (rare ? RARE.steps : 1)), times = to - lv;
+  const partner = Object.values(ARMS).find((a) => a.needs === key);
+  return { kind: risk ? 'risk' : 'module', key, icon: c.icon, name: c.name, group: risk ? 'Risiko' : lv ? `Modul, Stufe ${to}` : 'Passiv-Modul', text: c.text(to) + (times > 1 && !['vampire', 'gravity'].includes(key) ? ', doppelt' : ''), to, rare: times > 1, hint: partner ? `Für ${partner.evo}` : '' };
+}
+const evoCard = (key) => ({ kind: 'evo', key, icon: ARMS[key].icon, name: ARMS[key].evo, group: `Evolution: ${ARMS[key].name}`, text: ARMS[key].evoText, to: 1 });
+const SUPPLIES = [
+  { kind: 'supply', key: 'repair', icon: 'repair', name: 'Notreparatur', group: 'Vorrat', text: 'Repariert sofort 30\u00a0% Integrität' },
+  { kind: 'supply', key: 'cache', icon: 'splinter', name: 'Splitter-Fund', group: 'Vorrat', text: '+3 Kern-Splitter' },
 ];
 
-/** Zieht n verschiedene Karten. taken zählt, was in diesem Lauf schon genommen wurde. */
-export function draw(p, taken, n, rnd = Math.random) {
-  const pool = CARDS.filter((c) => (taken[c.key] || 0) < c.max && (!c.when || c.when(p)));
-  const weight = (c) => (c.weapon ? 1.5 : c.key === 'repair' ? 1.4 : 1);
-  const out = [];
+/** Zieht n verschiedene Karten. Mögliche Evolutionen liegen immer zuerst. */
+export function draw(p, n, rnd = Math.random) {
+  const out = Object.keys(ARMS).filter((k) => canEvolve(p, k)).map(evoCard).slice(0, n), pool = [];
+  const newWeapon = count(p.weapons) < SLOTS.weapons, used = Object.keys(p.modules).filter((k) => PASSIVES[k]).length;
+  for (const k in ARMS) { const lv = p.weapons[k] || 0; if (lv ? lv < EVOLVE_AT : newWeapon) pool.push([lv ? 1.7 : 1.1, (r) => weaponCard(p, k, r)]); }
+  for (const k in PASSIVES) { const lv = p.modules[k] || 0; if (lv ? lv < PASSIVES[k].max : used < SLOTS.passives) pool.push([lv ? 1 : 0.7, (r) => moduleCard(p, k, false, r)]); }
+  // Risiko-Karten gibt es erst, wenn der Lauf schon steht
+  if (p.level >= 3) for (const k in RISKS) if ((p.modules[k] || 0) < RISKS[k].max) pool.push([0.6, () => moduleCard(p, k, true, false)]);
   while (out.length < n && pool.length) {
-    let roll = rnd() * pool.reduce((s, c) => s + weight(c), 0), i = 0;
-    while (i < pool.length - 1 && (roll -= weight(pool[i])) > 0) i++;
-    out.push(...pool.splice(i, 1));
+    let roll = rnd() * pool.reduce((s, c) => s + c[0], 0), i = 0;
+    while (i < pool.length - 1 && (roll -= pool[i][0]) > 0) i++;
+    out.push(pool.splice(i, 1)[0][1](rnd() < RARE.base + p.mods.luck));
   }
+  for (const s of SUPPLIES) if (out.length < n) out.push(s);
   return out;
 }
 
-export const nextXp = (xp) => Math.floor(xp * 1.28 + 16);
-
-// ---------- Dauerhafter Ausbau. Schlüssel und Preise wie im alten Spiel, damit Spielstände gelten. ----------
-export const META = [
-  { key: 'vitality', name: 'Vitalität', icon: 'hp', text: '+8 Integrität beim Start', max: 5, cost: (t) => 9 * (t + 1) },
-  { key: 'power', name: 'Wucht', icon: 'gun', text: `${pct('+6')} Geschützschaden`, max: 5, cost: (t) => 9 * (t + 1) },
-  { key: 'momentum', name: 'Trieb', icon: 'speed', text: `${pct('+4')} Tempo`, max: 3, cost: (t) => 11 * (t + 1) },
-  { key: 'magnetism', name: 'Sog', icon: 'pickup', text: `${pct('+15')} Aufnahmeradius`, max: 3, cost: (t) => 11 * (t + 1) },
-  { key: 'regen', name: 'Regeneration', icon: 'repair', text: '+0,5 Integrität pro Sekunde', max: 3, cost: (t) => 13 * (t + 1) },
-  { key: 'gravFound', name: 'Kernfundament', icon: 'gravity', text: `${pct('+15')} Sogreichweite`, max: 3, cost: (t) => 12 * (t + 1) },
-  { key: 'crushFound', name: 'Verdichtungskern', icon: 'crush', text: `Saugt ${pct('15')} schwerere Gegner ein`, max: 3, cost: (t) => 12 * (t + 1) },
-  { key: 'orbitStart', name: 'Sägen-Start', icon: 'saw', text: 'Beginne mit einer Plasma-Säge', max: 1, cost: () => 55 },
-  { key: 'novaStart', name: 'Auswurf-Start', icon: 'nova', text: 'Beginne mit dem Massenauswurf', max: 1, cost: () => 60 },
-  { key: 'revive', name: 'Notfallkern', icon: 'emp', text: 'Überlebe einmal pro Lauf einen tödlichen Treffer', max: 1, cost: () => 90 },
+export function take(w, card) {
+  const { p } = w;
+  if (card.kind === 'weapon') p.weapons[card.key] = card.to;
+  else if (card.kind === 'evo') { p.evolved[card.key] = true; w.tally.evolutions++; w.fx.evolve(p); }
+  else if (card.key === 'repair') p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3);
+  else if (card.key === 'cache') w.splinters += 3;
+  else p.modules[card.key] = card.to;
+  refresh(p);
+}
+/** Alles, was der Spieler gerade trägt, für HUD und Pause */
+export const loadout = (p) => [
+  ...Object.entries(p.weapons).map(([k, lv]) => ({ icon: ARMS[k].icon, name: p.evolved[k] ? ARMS[k].evo : ARMS[k].name, level: lv, evolved: !!p.evolved[k], weapon: true })),
+  ...Object.entries(p.modules).map(([k, lv]) => ({ icon: MODULES[k].icon, name: MODULES[k].name, level: lv, risk: !!RISKS[k] })),
 ];
-export const TALENTS = {
-  bruchstuecke: [
-    { key: 't_panzerung', icon: 'hp', name: 'Kernpanzerung', text: '+15 Integrität', cost: 3 },
-    { key: 't_wucht', icon: 'gun', name: 'Wuchtkern', text: `${pct('+10')} Schaden für alle Waffen`, cost: 4 },
-    { key: 't_fluss', icon: 'speed', name: 'Fließkern', text: `${pct('+8')} Tempo`, cost: 4 },
-    { key: 't_saett', icon: 'pickup', name: 'Übersättigung', text: `${pct('+20')} Aufnahmeradius`, cost: 5 },
-  ],
-  kernkristalle: [
-    { key: 't_schild', icon: 'shield', name: 'Splitterschild', text: 'Beginne mit einem Schild, das 25 Schaden abfängt', cost: 2 },
-    { key: 't_kopfstart', icon: 'rate', name: 'Kopfstart', text: 'Beginne auf Stufe 2', cost: 3 },
-    { key: 't_expansion', icon: 'saw', name: 'Expansionskern', text: 'Platz für ein siebtes Sägeblatt', cost: 4 },
-  ],
-};
-export const emptyMeta = () => ({ fragments: 0, tiers: {}, bruchstuecke: 0, kernkristalle: 0, talentTiers: {} });
-
-export function applyMeta(p, meta) {
-  const t = (k) => meta.tiers?.[k] || 0, has = (k) => (meta.talentTiers?.[k] || 0) > 0;
-  p.maxHp += 8 * t('vitality') + (has('t_panzerung') ? 15 : 0);
-  p.hp = p.maxHp;
-  p.gun.dmg *= 1 + 0.06 * t('power');
-  p.speed *= (1 + 0.04 * t('momentum')) * (has('t_fluss') ? 1.08 : 1);
-  p.pickup *= (1 + 0.15 * t('magnetism')) * (has('t_saett') ? 1.2 : 1);
-  p.regen = 0.5 * t('regen');
-  p.gravity *= 1 + 0.15 * t('gravFound');
-  p.crush *= 1 + 0.15 * t('crushFound');
-  if (t('orbitStart')) p.saw.count = 1;
-  if (t('novaStart')) p.nova.owned = true;
-  p.revive = t('revive') > 0;
-  if (has('t_wucht')) for (const w of [p.gun, p.saw, p.laser, p.chain, p.nova, p.emp]) w.dmg *= 1.1;
-  if (has('t_expansion')) p.saw.max = 7;
-  if (has('t_schild')) p.shield.hp = p.shield.max = 25;
-  if (has('t_kopfstart')) p.level = 2;
-  return p;
-}
-/** Kauft eine Ausbaustufe. false, wenn es nicht geht. */
-export function buyTier(meta, key) {
-  const u = META.find((m) => m.key === key), tier = meta.tiers[key] || 0;
-  if (!u || tier >= u.max || meta.fragments < u.cost(tier)) return false;
-  meta.fragments -= u.cost(tier);
-  meta.tiers[key] = tier + 1;
-  return true;
-}
-export const talentOpen = (meta, branch, i) => i === 0 || (meta.talentTiers[TALENTS[branch][i - 1].key] || 0) > 0;
-export function buyTalent(meta, branch, i) {
-  const t = TALENTS[branch][i];
-  if (!t || meta.talentTiers[t.key] || !talentOpen(meta, branch, i) || meta[branch] < t.cost) return false;
-  meta[branch] -= t.cost;
-  meta.talentTiers[t.key] = 1;
-  return true;
-}
