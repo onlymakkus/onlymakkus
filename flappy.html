@@ -13,7 +13,7 @@
     :root {
       --ink: #edf1fa;
       --muted: #a2adc2;
-      --ice: #dbe6ff;
+      --ice: #ffdf9e;
       --edge: rgba(190, 210, 255, .13);
       --glass: rgba(8, 11, 19, .62);
       --display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
@@ -415,9 +415,9 @@ const seeded = (seed) => () => {
 const scenery = (() => {
   // pace: Tempo gegenüber den Pfeilern. Ferne Häuser sind heller, weil Dunst davorliegt.
   const LAYERS = [
-    { pace: 0.05, low: 95, high: 215, wide: [26, 58], top: '#15213f', foot: '#1b2c54', lights: 0.1, glow: [150, 190, 255], seed: 11 },
-    { pace: 0.13, low: 60, high: 160, wide: [34, 76], top: '#0d1630', foot: '#132143', lights: 0.12, glow: [140, 214, 255], seed: 29 },
-    { pace: 0.29, low: 26, high: 104, wide: [48, 104], top: '#070c1b', foot: '#0a1227', lights: 0.1, glow: [255, 204, 140], seed: 47 },
+    { pace: 0.05, low: 95, high: 215, wide: [26, 58], top: '#172451', foot: '#223268', lights: 0.16, glow: [130, 180, 255], seed: 11 },
+    { pace: 0.13, low: 60, high: 160, wide: [34, 76], top: '#0e1738', foot: '#16244c', lights: 0.2, glow: [255, 196, 108], seed: 29 },
+    { pace: 0.29, low: 26, high: 104, wide: [48, 104], top: '#080d20', foot: '#0c142e', lights: 0.15, glow: [255, 186, 96], seed: 47 },
   ];
   const TILE = 1300; // Einheiten, danach wiederholt sich eine Ebene
   let stars = [], plain = null, back = null, glow = null, strip = 0;
@@ -465,7 +465,7 @@ const scenery = (() => {
 
   /** Zwei Lichtinseln am Horizont */
   function horizon(c, w, h, strength) {
-    for (const [x, y, rx, ry, color] of [[0.25, 0.8, 0.4, 0.43, '48, 124, 205'], [0.755, 0.72, 0.43, 0.48, '116, 74, 224']]) {
+    for (const [x, y, rx, ry, color] of [[0.25, 0.8, 0.4, 0.43, '52, 92, 214'], [0.755, 0.72, 0.43, 0.48, '222, 112, 52']]) {
       c.save();
       c.translate(w * x, h * y);
       c.scale(w * rx, h * ry);
@@ -509,6 +509,28 @@ const scenery = (() => {
       c.fillStyle = `rgba(205, 222, 255, ${((0.12 + r() * 0.5) * (1 - y / h)).toFixed(2)})`;
       c.fillRect(r() * w, y, s, s);
     }
+    // Vollmond mit warmem Hof
+    const mx = w * 0.74, my = h * 0.17, mr = clamp(Math.min(w, h) * 0.065, 24, 62);
+    const halo = c.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 4.6);
+    halo.addColorStop(0, 'rgba(255, 190, 100, .34)');
+    halo.addColorStop(0.35, 'rgba(255, 160, 80, .09)');
+    halo.addColorStop(1, 'rgba(255, 160, 80, 0)');
+    c.fillStyle = halo;
+    c.fillRect(mx - mr * 4.6, my - mr * 4.6, mr * 9.2, mr * 9.2);
+    const disc = c.createRadialGradient(mx - mr * 0.35, my - mr * 0.4, mr * 0.1, mx, my, mr);
+    disc.addColorStop(0, '#fff6dc');
+    disc.addColorStop(0.7, '#ffdfa4');
+    disc.addColorStop(1, '#eeb771');
+    c.fillStyle = disc;
+    c.beginPath();
+    c.arc(mx, my, mr, 0, TAU);
+    c.fill();
+    c.fillStyle = 'rgba(196, 130, 70, .2)';
+    for (const [x, y, q] of [[-0.3, 0.1, 0.22], [0.28, -0.24, 0.14], [0.2, 0.4, 0.17], [-0.05, -0.5, 0.08]]) {
+      c.beginPath();
+      c.arc(mx + x * mr, my + y * mr, q * mr, 0, TAU);
+      c.fill();
+    }
     plain = node;
     [back] = surface(node.width, node.height);
     back.getContext('2d', { alpha: false }).drawImage(plain, 0, 0);
@@ -544,7 +566,7 @@ const scenery = (() => {
       for (const s of stars) {
         const x = (s.x) * k + dx, y = (s.y - view.ceiling) * k + dy, r = s.s * k, d = Math.max(1, 1.2 * k);
         ctx.globalAlpha = 0.28 + 0.28 * Math.sin(clock * s.v + s.p);
-        ctx.drawImage(HALO[1], x - r, y - r, r * 2, r * 2);
+        ctx.drawImage(STAR_HALO, x - r, y - r, r * 2, r * 2);
         ctx.fillStyle = '#e6eeff';
         ctx.fillRect(x - d / 2, y - d / 2, d, d);
       }
@@ -561,71 +583,75 @@ const scenery = (() => {
 
 // ═════════ Vorgemalte Bilder ═════════
 // Jeder Schein wird nur hier berechnet. shadowBlur in jedem Bild wäre zu teuer.
-const CYAN = [96, 232, 255], BLUE = [104, 150, 255], VIOLET = [168, 112, 255];
-const EMERALD = [92, 255, 190], AMBER = [255, 205, 112], GOLD = [255, 190, 92];
+// Pfeiler wie auf dem Cover: Orange, Rot und Bernstein
+const ORANGE = [255, 128, 46], RED = [255, 84, 66], HONEY = [255, 164, 40];
+const PASS = [255, 232, 160], AMBER = [255, 205, 112], GOLD = [255, 190, 92], NEARBY = [110, 228, 255];
 const PAD = 26; // Platz für den Schein um einen Pfeiler
+const CAP = 22, SHAFT = 4; // Höhe der Kappe und Einzug des Schafts darunter
 
 function pillar(color, k, len) {
   const [c, g] = surface((GATE_W + PAD * 2) * k, (len + PAD) * k), rgba = (a) => `rgba(${color}, ${a})`;
+  const tone = (to, q) => `rgb(${color.map((v) => Math.round(mix(v, to, q)))})`;
   g.scale(k, k);
   g.translate(PAD, 0);
   // Der Pfeiler hängt von oben herab, seine Unterkante ist die Durchflugkante.
-  const shape = (d, r) => { g.beginPath(); g.roundRect(d, -40, GATE_W - d * 2, len + 40 - d, r); };
+  // Die Kappe ist genau so breit wie die Trefferfläche, der Schaft etwas schmaler.
+  const shaft = () => { g.beginPath(); g.rect(SHAFT, -40, GATE_W - SHAFT * 2, len + 40 - CAP + 2); };
+  const lip = (d) => { g.beginPath(); g.roundRect(d, len - CAP + d, GATE_W - d * 2, CAP - d * 2, CORNER - d); };
   // Schein nur außerhalb
   g.save();
   g.beginPath();
   g.rect(-PAD, 0, GATE_W + PAD * 2, len + PAD);
-  g.roundRect(0, -40, GATE_W, len + 40, CORNER);
+  g.rect(SHAFT, -40, GATE_W - SHAFT * 2, len + 40 - CAP);
+  g.roundRect(0, len - CAP, GATE_W, CAP, CORNER);
   g.clip('evenodd');
-  g.shadowColor = rgba(0.75);
-  g.shadowBlur = 20 * k;
+  g.shadowColor = rgba(0.6);
+  g.shadowBlur = 18 * k;
   g.fillStyle = rgba(1);
-  shape(0, CORNER);
+  shaft();
+  g.fill();
+  lip(0);
   g.fill();
   g.restore();
-  // Obsidian: dunkel, aber durchsichtig genug für die Stadt dahinter
-  g.save();
-  shape(0, CORNER);
-  g.clip();
-  let p = g.createLinearGradient(0, 0, GATE_W, 0);
-  p.addColorStop(0, 'rgba(22, 32, 62, .84)');
-  p.addColorStop(0.42, 'rgba(8, 12, 26, .72)');
-  p.addColorStop(1, 'rgba(12, 17, 36, .86)');
-  g.fillStyle = p;
-  g.fillRect(0, 0, GATE_W, len);
-  // Glut im Inneren, stärker zur Durchflugkante hin
-  p = g.createLinearGradient(0, len - 150, 0, len);
-  p.addColorStop(0, rgba(0));
-  p.addColorStop(1, rgba(0.3));
-  g.fillStyle = p;
-  g.fillRect(0, len - 150, GATE_W, 150);
-  for (const [from, to] of [[0, 16], [GATE_W, GATE_W - 16]]) {
-    p = g.createLinearGradient(from, 0, to, 0);
-    p.addColorStop(0, rgba(0.26));
-    p.addColorStop(1, rgba(0));
-    g.fillStyle = p;
-    g.fillRect(Math.min(from, to), 0, 16, len);
-  }
-  // Schmale Spiegelung wie auf poliertem Stein
-  g.fillStyle = 'rgba(225, 238, 255, .075)';
-  g.fillRect(11, 0, 7, len);
-  g.fillRect(21, 0, 2, len);
-  g.restore();
-  // Leuchtende Kanten
-  g.lineWidth = 1.6;
-  g.strokeStyle = rgba(0.85);
-  shape(0.8, CORNER - 0.8);
+  // Glänzendes Glasrohr: Licht von links, dunkle rechte Flanke
+  const round = (x0, x1) => {
+    const p = g.createLinearGradient(x0, 0, x1, 0);
+    p.addColorStop(0, tone(0, 0.52));
+    p.addColorStop(0.2, tone(255, 0.18));
+    p.addColorStop(0.45, tone(0, 0.18));
+    p.addColorStop(0.8, tone(0, 0.64));
+    p.addColorStop(1, tone(0, 0.34));
+    return p;
+  };
+  g.fillStyle = round(SHAFT, GATE_W - SHAFT);
+  shaft();
+  g.fill();
+  g.fillStyle = 'rgba(255, 244, 224, .34)';
+  g.fillRect(SHAFT + 8, -40, 5, len + 40 - CAP);
+  g.fillRect(SHAFT + 16, -40, 1.6, len + 40 - CAP);
+  g.fillStyle = 'rgba(30, 8, 4, .34)';
+  g.fillRect(SHAFT, len - CAP - 7, GATE_W - SHAFT * 2, 7);
+  g.fillStyle = round(0, GATE_W);
+  lip(0);
+  g.fill();
+  g.fillStyle = 'rgba(255, 244, 224, .4)';
+  g.fillRect(9, len - CAP + 4, 6, CAP - 9);
+  g.lineWidth = 1.4;
+  g.strokeStyle = tone(255, 0.5);
+  lip(0.7);
   g.stroke();
-  // Hervorgehobene Durchflugkante
+  // Goldene Lichtringe: oben an der Kappe fein, an der Durchflugkante hell
   g.lineCap = 'round';
-  g.shadowColor = rgba(1);
+  g.shadowColor = 'rgb(255, 214, 130)';
   g.shadowBlur = 9 * k;
-  g.strokeStyle = `rgb(${color.map((v) => Math.round(mix(v, 255, 0.55)))})`;
-  g.lineWidth = 2.6;
-  g.beginPath();
-  g.moveTo(CORNER, len - 1.4);
-  g.lineTo(GATE_W - CORNER, len - 1.4);
-  g.stroke();
+  for (const [y, wide, paint] of [[len - CAP + 1.6, 1.8, '#ffd58a'], [len - 1.8, 3, '#fff0c6']]) {
+    g.strokeStyle = paint;
+    g.lineWidth = wide;
+    g.beginPath();
+    g.moveTo(CORNER, y);
+    g.lineTo(GATE_W - CORNER, y);
+    g.stroke();
+  }
   return pair(c, k, len);
 }
 
@@ -679,9 +705,29 @@ function orb(color, core) {
   g.fillRect(0, 0, 64, 64);
   return c;
 }
-const SPARK = { cyan: orb(CYAN, true), violet: orb(VIOLET, true), emerald: orb(EMERALD, true), amber: orb(AMBER, true), gold: orb(GOLD, true), ember: orb([255, 122, 60], true) };
-const HALO = [CYAN, BLUE, VIOLET].map((c) => orb(c, false));
-const EMERALD_HALO = orb(EMERALD, false), GOLD_HALO = orb(GOLD, false);
+const SPARK = { pass: orb(PASS, true), near: orb(NEARBY, true), amber: orb(AMBER, true), gold: orb(GOLD, true), ember: orb([255, 122, 60], true) };
+const HALO = [ORANGE, RED, HONEY].map((c) => orb(c, false));
+const PASS_HALO = orb(PASS, false), GOLD_HALO = orb(GOLD, false), STAR_HALO = orb([104, 150, 255], false);
+
+/** Schwebende Zahl oder Ausruf, einmal gemalt, damit mitten im Flug nichts stockt */
+function word(text, color, size) {
+  const k = 3, [c, g] = surface(96 * k, 40 * k);
+  g.scale(k, k);
+  g.font = `800 ${size}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 4;
+  g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(10, 8, 20, .7)';
+  g.strokeText(text, 48, 21);
+  g.fillStyle = color;
+  g.fillText(text, 48, 21);
+  return c;
+}
+let WORDS = null;
+const words = () => WORDS ||= { point: word('+1', '#ffe7a8', 27), near: word('Knapp!', '#9aeaff', 19) };
+// Sobald die Schrift geladen ist, werden die Ausrufe neu gemalt.
+document.fonts?.ready.then(() => { WORDS = null; });
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -701,21 +747,21 @@ function resize() {
   const k = view.scale * view.dpr, len = FLOOR - GAP - 60 - view.ceiling + EDGE / view.scale + 2;
   sprites = {
     k,
-    pillars: [CYAN, BLUE, VIOLET].map((c) => pillar(c, k, len)),
-    pass: flare(EMERALD, k), near: flare(AMBER, k),
+    pillars: [ORANGE, RED, HONEY].map((c) => pillar(c, k, len)),
+    pass: flare(PASS, k), near: flare(NEARBY, k),
   };
   floorPaint = ctx.createLinearGradient(0, FLOOR, 0, FLOOR + ground + EDGE);
-  floorPaint.addColorStop(0, '#131d3a');
-  floorPaint.addColorStop(0.16, '#0a1022');
+  floorPaint.addColorStop(0, '#2a1c33');
+  floorPaint.addColorStop(0.16, '#100d22');
   floorPaint.addColorStop(1, '#05070e');
   scenery.paint();
 }
 
 // ═════════ Partikel (Maße in Einheiten, x läuft mit der Welt mit) ═════════
 const fx = {
-  calm: false, density: 1, sparks: [], shards: [], rings: [],
-  clear() { this.sparks.length = this.shards.length = this.rings.length = 0; },
-  get busy() { return this.sparks.length + this.shards.length + this.rings.length > 0; },
+  calm: false, density: 1, sparks: [], shards: [], rings: [], texts: [],
+  clear() { this.sparks.length = this.shards.length = this.rings.length = this.texts.length = 0; },
+  get busy() { return this.sparks.length + this.shards.length + this.rings.length + this.texts.length > 0; },
   spark(image, x, y, vx, vy, size, life, pull = 0) { this.sparks.push({ image, x, y, vx, vy, size, life, age: 0, pull }); },
   flap(x, y) {
     const n = Math.round((this.calm ? 4 : 11) * this.density);
@@ -726,12 +772,12 @@ const fx = {
   pass(gate) {
     if (this.calm) return;
     for (const [y, dir] of [[gate.top, 1], [gate.top + GAP, -1]]) {
-      for (let i = 0; i < 10 * this.density; i++) this.spark(SPARK.emerald, gate.x + rand(4, GATE_W), y, rand(-30, 90), dir * rand(20, 120), rand(5, 11), rand(0.35, 0.8));
+      for (let i = 0; i < 10 * this.density; i++) this.spark(SPARK.pass, gate.x + rand(4, GATE_W), y, rand(-30, 90), dir * rand(20, 120), rand(5, 11), rand(0.35, 0.8));
     }
   },
   near(x, y, dir) {
     if (this.calm) return;
-    for (let i = 0; i < 9 * this.density; i++) this.spark(SPARK.amber, x + rand(-12, 12), y, rand(-60, 120), dir * rand(10, 100), rand(5, 10), rand(0.3, 0.6));
+    for (let i = 0; i < 9 * this.density; i++) this.spark(SPARK.near, x + rand(-12, 12), y, rand(-60, 120), dir * rand(10, 100), rand(5, 10), rand(0.3, 0.6));
   },
   shatter(x, y, vy) {
     const n = Math.round((this.calm ? 12 : 54) * this.density);
@@ -745,11 +791,14 @@ const fx = {
     }
     if (!this.calm) this.rings.push({ x, y, age: 0, life: 0.5 });
   },
+  /** Zahl oder Ausruf steigt an Ort und Stelle auf und verblasst. */
+  say(image, x, y) { this.texts.push({ image, x, y, age: 0, life: 0.85 }); },
   update(dt) {
     const alive = (p) => (p.age += dt) < p.life;
     this.sparks = this.sparks.filter(alive);
     this.shards = this.shards.filter(alive);
     this.rings = this.rings.filter(alive);
+    this.texts = this.texts.filter(alive);
     const drag = Math.exp(-dt * 2.6);
     for (const p of this.sparks) {
       p.vx *= drag;
@@ -797,6 +846,11 @@ const fx = {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    }
+    for (const t of this.texts) {
+      const q = t.age / t.life, pop = this.calm ? 1 : 1 + 0.35 * Math.max(0, 1 - t.age * 8), w = 96 * pop, h = 40 * pop;
+      ctx.globalAlpha = Math.min(1, (1 - q) * 2.4);
+      ctx.drawImage(t.image, t.x - w / 2, t.y - (this.calm ? 0 : q * 34) - h / 2, w, h);
     }
     ctx.globalAlpha = 1;
   },
@@ -907,7 +961,7 @@ function drawGate(g, ox, oy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   put(body, -1);
   put(body, 1);
-  // Smaragd für den Durchflug, Bernstein für die Kante, an der es knapp war
+  // Helles Gold für den Durchflug, Eisblau für die Kante, an der es knapp war
   ctx.globalCompositeOperation = 'lighter';
   for (const i of [0, 1]) {
     const light = g.spark[i] > 0 ? g.spark[i] : g.glow;
@@ -931,13 +985,13 @@ function drawFloor(left) {
   for (const g of flight.gates) {
     ctx.globalAlpha = 0.55;
     ctx.drawImage(HALO[g.tint], g.x - 45, FLOOR - 26, GATE_W + 90, 52);
-    if (g.glow > 0.01) { ctx.globalAlpha = g.glow * 0.8; ctx.drawImage(EMERALD_HALO, g.x - 55, FLOOR - 30, GATE_W + 110, 60); }
+    if (g.glow > 0.01) { ctx.globalAlpha = g.glow * 0.8; ctx.drawImage(PASS_HALO, g.x - 55, FLOOR - 30, GATE_W + 110, 60); }
   }
   ctx.restore();
   // Laufende Markierungen machen das Tempo spürbar.
-  ctx.fillStyle = 'rgba(150, 190, 255, .2)';
+  ctx.fillStyle = 'rgba(255, 200, 140, .24)';
   for (let x = Math.floor(left / 44) * 44; x < right + 44; x += 44) ctx.fillRect(x, FLOOR + 11, 15, 1.2);
-  ctx.fillStyle = 'rgba(140, 215, 255, .6)';
+  ctx.fillStyle = 'rgba(255, 190, 110, .72)';
   ctx.fillRect(left - extra, FLOOR - 0.6, view.w + extra * 2, 1.4);
 }
 
@@ -957,7 +1011,7 @@ function draw() {
   fx.draw();
   if (flash > 0.01) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = `rgba(205, 240, 255, ${flash})`;
+    ctx.fillStyle = `rgba(255, 232, 196, ${flash})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 }
@@ -1007,6 +1061,7 @@ const events = {
     fx.pass(gate);
     sound.pass(flight.score);
     showScore();
+    fx.say(words().point, flight.dist + 4, flight.y - 34);
     if (!calm.matches) $('score').animate?.([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.23,1,.32,1)' });
     if (flight.score === bestBefore + 1 && bestBefore > 0) sound.record();
     const near = [0, 1].filter((i) => gate.near[i] < NEAR);
@@ -1014,7 +1069,7 @@ const events = {
       gate.spark[i] = 1;
       fx.near(gate.x + GATE_W / 2, i ? gate.top + GAP : gate.top, i ? -1 : 1);
     }
-    if (near.length) { sound.near(); buzz(8); }
+    if (near.length) { sound.near(); buzz(8); fx.say(words().near, flight.dist + 8, flight.y + 36); }
   },
   end() {
     setState('hit');

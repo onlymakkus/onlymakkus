@@ -84,7 +84,17 @@
       padding: calc(var(--top) + 48px) 0 var(--bottom);
       grid-template: 'hud' auto 'board' auto 'dock' auto / var(--board);
     }
-    .board { grid-area: board; width: var(--board); height: var(--board); border-radius: 14px; background: linear-gradient(160deg, rgba(170, 195, 255, .05), rgba(170, 195, 255, 0) 40%), rgba(5, 7, 13, .66); }
+    .board { grid-area: board; width: var(--board); height: var(--board); border-radius: 14px; }
+    #stage .board {
+      border-color: rgba(110, 160, 255, .34);
+      background:
+        radial-gradient(120% 55% at 50% 108%, rgba(255, 170, 70, .17), transparent 62%),
+        radial-gradient(90% 75% at 50% 30%, rgba(62, 92, 230, .3), transparent 72%),
+        radial-gradient(70% 60% at 10% 100%, rgba(150, 70, 230, .2), transparent 70%),
+        radial-gradient(130% 130% at 50% 45%, transparent 55%, rgba(0, 0, 0, .5)),
+        rgba(8, 11, 28, .84);
+      box-shadow: inset 0 0 34px rgba(80, 130, 255, .14), 0 0 36px rgba(70, 100, 255, .16), 0 22px 46px -10px rgba(255, 160, 60, .24);
+    }
     .hud { grid-area: hud; border-radius: 14px; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; }
     .hud dt { font-size: 13px; line-height: 1.3; color: var(--muted); }
     .hud dd { font: 700 27px/1.05 var(--display); font-variant-numeric: tabular-nums; }
@@ -680,8 +690,9 @@ const sprites = {
     g.save();
     g.clip(shape);
     const tint = g.createLinearGradient(0, pad, 0, pad + s);
-    tint.addColorStop(0, alpha(mix(color, '#0b0e18', 0.62), 0.84));
-    tint.addColorStop(1, alpha(mix(color, '#05070d', 0.78), 0.84));
+    tint.addColorStop(0, alpha(mix(color, '#ffffff', 0.06), 0.96));
+    tint.addColorStop(0.55, alpha(mix(color, '#0b0e18', 0.24), 0.96));
+    tint.addColorStop(1, alpha(mix(color, '#0b0e18', 0.46), 0.96));
     g.fillStyle = tint;
     g.fillRect(0, 0, full, full);
     // Glühen von der Kante nach innen
@@ -700,6 +711,22 @@ const sprites = {
     sheen.addColorStop(1, 'rgba(255,255,255,.09)');
     g.fillStyle = sheen;
     g.fillRect(pad, pad, s, s);
+    // Eingelassene Fläche: helle Oberkante, dunkle Unterkante
+    const m = s * 0.19, face = s - m * 2, x = pad + m, y = pad + m;
+    const gem = g.createLinearGradient(x, y, x + face, y + face);
+    gem.addColorStop(0, alpha(mix(color, '#ffffff', 0.34), 0.95));
+    gem.addColorStop(0.5, alpha(color, 0.9));
+    gem.addColorStop(1, alpha(mix(color, '#0b0e18', 0.2), 0.95));
+    g.fillStyle = 'rgba(0,0,10,.28)';
+    g.beginPath();
+    g.roundRect(x, y + s * 0.045, face, face, s * 0.1);
+    g.fill();
+    g.fillStyle = gem;
+    g.beginPath();
+    g.roundRect(x, y, face, face, s * 0.1);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.62)';
+    g.fillRect(x + s * 0.08, y + s * 0.04, face * 0.34, Math.max(1, s * 0.055));
     // Feine Fuge zum verbundenen Nachbarfeld
     g.fillStyle = alpha(mix(color, '#ffffff', 0.3), 0.2);
     if (r) g.fillRect(pad + s - 1, pad, 1, s);
@@ -956,7 +983,22 @@ function paintRest(hidden) {
   g.clearRect(0, 0, size, size);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.translate(cell - layout.x, cell - layout.y);
-  g.fillStyle = 'rgba(180,205,255,.06)'; // hauchdünnes Raster
+  // Leere Felder als flache Mulden: oben Schatten, unten eine Lichtkante
+  const inset = Math.max(1, cell * 0.06), tile = cell - inset * 2;
+  const dent = g.createLinearGradient(0, 0, 0, tile);
+  dent.addColorStop(0, 'rgba(0,0,8,.34)');
+  dent.addColorStop(0.75, 'rgba(70,100,210,.07)');
+  dent.addColorStop(1, 'rgba(140,175,255,.13)');
+  g.fillStyle = dent;
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    g.save();
+    g.translate(cellX(x) + inset, cellY(y) + inset);
+    g.beginPath();
+    g.roundRect(0, 0, tile, tile, cell * 0.14);
+    g.fill();
+    g.restore();
+  }
+  g.fillStyle = 'rgba(120,170,255,.17)'; // feines blaues Raster
   const hair = 1 / Math.min(dpr, 2);
   for (let i = 1; i < SIZE; i++) {
     g.fillRect(cellX(i) - hair / 2, layout.y, hair, board);
@@ -1261,6 +1303,9 @@ function played(e) {
   sound.snap(e.form.cells.length);
   buzz(e.lines ? [10, 40, 18] : 10);
 
+  if (!e.lines && !calm.matches) {
+    fx.word({ text: `+${e.form.cells.length}`, x: cellX(e.x + e.form.w / 2), y: cellY(e.y + e.form.h / 2), size: cell * 0.56, color, max: 0.7 });
+  }
   if (e.lines) {
     sound.clear(e.lines, e.combo);
     sweeps.push({

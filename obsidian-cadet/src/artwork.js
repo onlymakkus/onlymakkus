@@ -2,7 +2,7 @@
 // deshalb darf hier auch teurer Weichzeichner vorkommen. `s` ist Bildpunkte je Einheit.
 import { ARCH, ARCS, BUMPERS, CORE, H, LANE, MID, POSTS, RAIL, RAMP, RUBBERS, SATELLITES, SLINGS, W, WALLS } from './table.js';
 import { INSERTS, PLANET } from './inserts.js';
-import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, WHITE, heat, rgba, seeded, trace } from './palette.js';
+import { AMBER, CYAN, DISPLAY, LIFT, MAGENTA, TAU, VIOLET, WHITE, heat, rgba, seeded, trace } from './palette.js';
 
 /** Innenraum: linke Wand, großer Bogen, rechte Wand der Abschussbahn */
 function field(g) {
@@ -17,7 +17,7 @@ function eachWall(each) {
   for (const a of ARCS) each((g) => { g.moveTo(a.x + Math.cos(a.a0) * a.R, a.y + Math.sin(a.a0) * a.R); g.arc(a.x, a.y, a.R, a.a0, a.a1); }, a.r, CYAN);
   for (const p of POSTS) each((g) => { g.moveTo(p.x, p.y0); g.lineTo(p.x, p.y1); }, p.r, WHITE);
   each((g) => trace(g, RAMP.wall.pts), RAMP.wall.r, CYAN);
-  for (const s of SLINGS) each((g) => trace(g, [s.a, s.b, s.c], true), s.r, MAGENTA);
+  for (const s of SLINGS) each((g) => trace(g, [s.a, s.b, s.c], true), s.r, VIOLET);
 }
 
 /** Pfeilform der Inserts, Spitze in Richtung a */
@@ -269,10 +269,10 @@ export function paintWalls(g, s, hot) {
     }
   });
   for (const o of SLINGS) {
-    glass([o.a, o.b, o.c], tone(MAGENTA));
+    glass([o.a, o.b, o.c], tone(VIOLET));
     // Innerer Glasrand
     const cx = (o.a[0] + o.b[0] + o.c[0]) / 3, cy = (o.a[1] + o.b[1] + o.c[1]) / 3 - LIFT;
-    g.strokeStyle = rgba(tone(MAGENTA), 0.45); g.lineWidth = 1; g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - LIFT - cy) * 0.66]), true); g.stroke();
+    g.strokeStyle = rgba(tone(VIOLET), 0.45); g.lineWidth = 1; g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - LIFT - cy) * 0.66]), true); g.stroke();
   }
   glass(RAMP.wall.pts, tone(CYAN));
   eachWall((path, r, cold) => {
@@ -287,7 +287,7 @@ export function paintWalls(g, s, hot) {
     g.restore();
   });
   // Pfosten auf den vorhandenen Ecken
-  for (const o of SLINGS) for (const [x, y] of [o.a, o.b, o.c]) post(g, x, y, 5.6, tone(MAGENTA), s);
+  for (const o of SLINGS) for (const [x, y] of [o.a, o.b, o.c]) post(g, x, y, 5.6, tone(VIOLET), s);
   for (const x of [54, 2 * MID - 54]) post(g, x, 690, 5, tone(CYAN), s);
   for (const p of POSTS) { screw(g, p.x, p.y0 - LIFT, 3.2, p.x); screw(g, p.x, p.y1 - LIFT, 3.2, p.x + 1); }
   for (const p of [RAMP.wall.pts[0], RAMP.wall.pts.at(-1)]) post(g, ...p, 5, tone(CYAN), s);

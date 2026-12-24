@@ -7,7 +7,7 @@ import { RANKS } from './missions.js';
 import { INSERTS, PLANET, level } from './inserts.js';
 import { HOLD } from './game.js';
 import { arrow, letter, paintFloor, paintGlass, paintRail, paintWalls } from './artwork.js';
-import { AMBER, BUMPER_COLORS, CYAN, DISPLAY, LIFT, MAGENTA, RED, TAU, WHITE, rgba, trace } from './palette.js';
+import { AMBER, BUMPER_COLORS, CYAN, DISPLAY, FLIPPER_RED, LIFT, MAGENTA, RED, TAU, VIOLET, WHITE, rgba, trace } from './palette.js';
 
 const FLASH = { small: 60, mid: 105, big: 190 };
 const POP = [1, 1.05, 1.1, 1.16, 1.22]; // Größenstufen beim Treffer, je Stufe ein eigenes Bild
@@ -427,14 +427,14 @@ export class Renderer {
       if (k <= 0) return;
       const m = i ? -1 : 1, wave = Math.sin(k * 9) * k, mx = (o.a[0] + o.c[0]) / 2 + m * wave * 13, my = (o.a[1] + o.c[1]) / 2 - wave * 7 - LIFT;
       const cx = (o.a[0] + o.b[0] + o.c[0]) / 3, cy = (o.a[1] + o.b[1] + o.c[1]) / 3;
-      this.light(MAGENTA, 105, cx, cy, k);
+      this.light(VIOLET, 105, cx, cy, k);
       g.globalAlpha = k;
       g.lineJoin = 'round';
       g.beginPath(); trace(g, [o.a, o.b, o.c].map(([x, y]) => [x, y - LIFT]), true);
-      g.fillStyle = rgba(k > 0.7 ? WHITE : MAGENTA, 0.6); g.fill();
+      g.fillStyle = rgba(k > 0.7 ? WHITE : VIOLET, 0.6); g.fill();
       g.strokeStyle = WHITE; g.lineWidth = 2; g.stroke();
       // Das Gummi schwingt nach
-      for (const [w, c] of [[7, rgba(MAGENTA, 0.5)], [3, WHITE]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(o.a[0], o.a[1] - LIFT); g.quadraticCurveTo(mx, my, o.c[0], o.c[1] - LIFT); g.stroke(); }
+      for (const [w, c] of [[7, rgba(VIOLET, 0.5)], [3, WHITE]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(o.a[0], o.a[1] - LIFT); g.quadraticCurveTo(mx, my, o.c[0], o.c[1] - LIFT); g.stroke(); }
       g.globalAlpha = 1;
     });
   }
@@ -443,19 +443,24 @@ export class Renderer {
     const { g } = this, { length: L, base, tip } = FLIPPER, lean = Math.asin((base - tip) / L);
     const shape = () => { g.beginPath(); g.arc(0, 0, base, Math.PI / 2 + lean, -Math.PI / 2 - lean); g.arc(L, 0, tip, -Math.PI / 2 - lean, Math.PI / 2 + lean); g.closePath(); };
     for (const f of game.physics.flippers) {
-      const color = game.tilt ? '#5b6478' : f.on ? '#ff8fd0' : MAGENTA;
+      const color = game.tilt ? '#5b6478' : f.on ? '#ff8a6e' : FLIPPER_RED;
       const pose = (dy) => { g.save(); g.translate(f.x, f.y + dy); g.scale(-f.side, 1); g.rotate(f.angle); };
       // Weicher Schatten: drei Lagen, nach außen blasser
       g.save(); g.translate(f.x + 6, f.y + 12); g.scale(-f.side, 1); g.rotate(f.angle); shape();
       g.lineJoin = 'round'; g.fillStyle = 'rgba(0,0,0,.4)'; g.fill();
       for (const w of [5, 11]) { g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = w; g.stroke(); }
       g.restore();
-      for (let k = 1; k >= -LIFT + 2; k -= 2) { pose(k); shape(); g.fillStyle = `rgb(${34 - k * 2},${14 - k},${36 - k * 3})`; g.fill(); g.restore(); }
+      for (let k = 1; k >= -LIFT + 2; k -= 2) { pose(k); shape(); g.fillStyle = `rgb(${54 - k * 4},${10 - k},${14 - k})`; g.fill(); g.restore(); }
       pose(-LIFT);
       shape();
-      g.fillStyle = '#120d1e'; g.fill();
-      g.strokeStyle = rgba(color, 0.3); g.lineWidth = 6; g.stroke();
-      g.strokeStyle = color; g.lineWidth = 2; g.stroke();
+      // Rotes Glas mit heller Fassung, wie auf dem Cover
+      const body = g.createLinearGradient(0, -base, 0, base);
+      body.addColorStop(0, game.tilt ? '#3a4152' : f.on ? '#ff9a7c' : '#ff5f52');
+      body.addColorStop(0.55, game.tilt ? '#252b38' : f.on ? '#e8382f' : '#b9151c');
+      body.addColorStop(1, game.tilt ? '#171b24' : '#5c070f');
+      g.fillStyle = body; g.fill();
+      g.strokeStyle = rgba(color, 0.34); g.lineWidth = 7; g.stroke();
+      g.strokeStyle = game.tilt ? color : '#ffd9d2'; g.lineWidth = 1.6; g.stroke();
       // Lichtkante im Glas und Gelenk
       g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.4; g.lineCap = 'round';
       g.beginPath(); g.moveTo(6, -base * 0.5); g.lineTo(L - 6, -tip * 0.4); g.stroke();
