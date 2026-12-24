@@ -113,6 +113,19 @@
   .hexline .ghost{width:auto;min-height:38px;padding:0 14px;font-size:.78rem}
   .next{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--faint)}
 
+  /* ---------- Politur: Spektrum wie auf dem Cover ---------- */
+  /* Nichts davon liegt auf oder direkt an den Vergleichsfeldern: die bleiben flache, reine Farbe. */
+  main::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(0,0,0,.55)),radial-gradient(1.5px 1.5px at 9% 17%, rgba(255,255,255,.45), transparent),radial-gradient(1px 1px at 27% 63%, rgba(255,255,255,.3), transparent),radial-gradient(1.5px 1.5px at 44% 9%, rgba(255,255,255,.28), transparent),radial-gradient(1px 1px at 68% 31%, rgba(255,255,255,.34), transparent),radial-gradient(1.5px 1.5px at 86% 12%, rgba(255,255,255,.4), transparent),radial-gradient(1px 1px at 92% 58%, rgba(255,255,255,.3), transparent),radial-gradient(1px 1px at 6% 82%, rgba(255,255,255,.28), transparent),radial-gradient(1.5px 1.5px at 74% 84%, rgba(255,255,255,.26), transparent)}
+  header h1{position:relative;padding-bottom:6px}
+  header h1::after{content:'';position:absolute;left:-6px;right:-6px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff453a,#ffb454,#4be3a0,#3ec8ff,#a66bff,transparent);box-shadow:0 0 12px rgba(160,140,255,.6)}
+  .input{position:relative}
+  .input::before{content:'';position:absolute;left:18px;right:18px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#ff453a,#ffb454,#4be3a0,#3ec8ff,#a66bff,transparent)}
+  .step{box-shadow:inset 0 1px 0 var(--shine),inset 0 -3px 0 rgba(0,0,0,.3),0 4px 10px rgba(0,0,0,.3)}
+  .primary{position:relative;overflow:hidden}
+  .primary::after{content:'';position:absolute;inset:1px 2px auto;height:44%;border-radius:12px;background:linear-gradient(rgba(255,255,255,.24),transparent);pointer-events:none}
+  #counter{color:var(--ink)}
+  .try b{font-size:.86rem}
+
   @media(max-width:360px){
     .side{padding:6px}
     .tag{gap:5px;padding:5px 6px;font-size:.6rem;letter-spacing:.03em}
@@ -121,6 +134,8 @@
     header .back b{display:none}
   }
   @media(prefers-reduced-motion:no-preference){
+    .try.neu{animation:rein .45s cubic-bezier(.23,1,.32,1)}
+    @keyframes rein{from{opacity:0;transform:translateY(-12px) scale(.94)}}
     dialog[open]{animation:auf .28s cubic-bezier(.23,1,.32,1)}
     @keyframes auf{from{opacity:0;transform:translateY(14px) scale(.97)}}
   }
@@ -201,6 +216,101 @@
      om_prism_stats       {streak, maxStreak, lastDone:'JJJJ-MM-TT', played, best} */
   var MAX=6, ZIEL_AB=98, START='2026-12-23'; // START = Rätsel #1
   var $=function(id){return document.getElementById(id);};
+
+  // ---------- Effekte ----------
+  // Treffer-Feedback: Funken, schwebende Einblendungen, Wackeln. Reine Zierde, liest keinen
+  // Spielstand. Die Funken laufen auf einer eigenen Ebene, die nur arbeitet, solange etwas fliegt.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sprites = new Map();
+  let canvas, g, dots = [], frame = 0, last = 0, scale = 1;
+
+  function sprite(color) {
+    let s = sprites.get(color);
+    if (s) return s;
+    s = document.createElement('canvas');
+    s.width = s.height = 32;
+    const c = s.getContext('2d');
+    c.fillStyle = color;
+    c.globalAlpha = 0.22;
+    c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill();
+    c.globalAlpha = 1;
+    c.beginPath(); c.arc(16, 16, 6, 0, 7); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(16, 16, 2.5, 0, 7); c.fill();
+    sprites.set(color, s);
+    return s;
+  }
+
+  const middle = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    g.globalCompositeOperation = 'lighter';
+    dots = dots.filter((p) => (p.age += dt) < p.life);
+    for (const p of dots) {
+      p.vx *= 1 - 2.2 * dt;
+      p.vy = p.vy * (1 - 2.2 * dt) + 420 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const t = p.age / p.life;
+      const r = p.size * (1 - t * 0.6);
+      g.globalAlpha = (1 - t) ** 1.3;
+      g.drawImage(p.img, p.x - r, p.y - r, r * 2, r * 2);
+    }
+    frame = dots.length ? requestAnimationFrame(tick) : 0;
+    if (!frame) canvas.hidden = true;
+  }
+
+  /** Funken aus der Mitte eines Elements. */
+  function burst(el, colors, { count = 14, speed = 200, size = 7 } = {}) {
+    if (calm.matches || !el) return;
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:4';
+      document.body.append(canvas);
+      g = canvas.getContext('2d');
+    }
+    scale = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      canvas.style.width = `${innerWidth}px`;
+      canvas.style.height = `${innerHeight}px`;
+    }
+    canvas.hidden = false;
+    const [x, y] = middle(el);
+    const list = [].concat(colors);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.65);
+      dots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.35, age: 0, life: 0.45 + Math.random() * 0.5, size: size * (0.6 + Math.random() * 0.8), img: sprite(list[i % list.length]) });
+    }
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
+
+  /** Kurzer Text, der über einem Element aufsteigt und verblasst. */
+  function popup(el, text, color) {
+    const [x, y] = middle(el);
+    const node = document.createElement('div');
+    node.textContent = text;
+    node.setAttribute('aria-hidden', 'true');
+    node.style.cssText = `position:fixed;left:${x}px;top:${y}px;z-index:4;pointer-events:none;white-space:nowrap;font:800 30px/1 'Big Shoulders Display',sans-serif;letter-spacing:.06em;color:${color};text-shadow:0 2px 3px #000,0 0 18px ${color}`;
+    document.body.append(node);
+    const at = (dy, s) => `translate(-50%, calc(-50% + ${dy}px)) scale(${s})`;
+    const move = calm.matches ? [{ transform: at(0, 1), opacity: 1 }, { transform: at(0, 1), opacity: 0 }]
+      : [{ transform: at(10, 0.6), opacity: 0 }, { transform: at(-8, 1.12), opacity: 1, offset: 0.18 }, { transform: at(-22, 1), opacity: 1, offset: 0.65 }, { transform: at(-48, 0.96), opacity: 0 }];
+    node.animate(move, { duration: 1100, easing: 'ease-out' }).onfinish = () => node.remove();
+  }
+
+  /** Minimales Wackeln bei wichtigen Ereignissen. */
+  function shake(el, px = 5) {
+    if (calm.matches || !el) return;
+    el.animate([0, -1, 0.85, -0.6, 0.4, -0.2, 0].map((f, i) => ({ translate: `${f * px}px ${(i % 2 ? -f : f) * px * 0.4}px` })), { duration: 380, easing: 'ease-out' });
+  }
 
   // ---------- Datum & Seed ----------
   function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -495,7 +605,19 @@
     }
     paint();
     $('say').textContent='Versuch '+r.guesses.length+': '+pct(r.acc[r.acc.length-1]);
-    if(r.done)openResult();
+    celebrate(r);
+    // Ein Augenblick für das Feedback, dann das Ergebnis
+    if(r.done)setTimeout(function(){if(r===round()&&!$('dialog').open)openResult();},900);
+  }
+  // Funken nur unterhalb des Farbvergleichs und in festen Farben, sie sagen nichts über die Mischung
+  function celebrate(r){
+    var row=$('tries').firstElementChild,acc=r.acc[r.acc.length-1],hit=acc>=ZIEL_AB;
+    if(!row)return;
+    row.classList.add('neu');
+    popup(row,pct(acc),'#f2f0ec');
+    if(!hit){burst(row,'#c8d4f5',{count:8,speed:110,size:4});if(r.done)shake(document.querySelector('main'),7);return;}
+    burst(row,['#ff453a','#ffb454','#4be3a0','#3ec8ff','#a66bff'],{count:60,speed:340,size:7});
+    shake(document.querySelector('main'),4);
   }
   var flashTimer;
   function flash(text){

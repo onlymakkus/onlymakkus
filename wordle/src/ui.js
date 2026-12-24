@@ -1,4 +1,5 @@
 // Alles, was man sieht: Spielfeld, Tastatur, Animationen, Funken und Fenster.
+import { burst, popup, shake as jolt } from './fx.js';
 import { COLS, ROWS, dayIndex, emojiGrid, evaluate, formatDay, isPlayable, keyOf, letterStates } from './game.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -53,7 +54,12 @@ export async function reveal(game, r, onTile) {
   const guess = game.guesses[r];
   await Promise.all(evaluate(guess, game.word).map(async (state, c) => {
     const tile = tiles[r][c];
-    const show = () => { paint(tile, guess[c], state); onTile(c, state); };
+    const show = () => {
+      paint(tile, guess[c], state);
+      onTile(c, state);
+      if (state === 'correct') burst(tile, ['#7dffcf', '#d8fff0'], { count: 9, speed: 150, size: 6 });
+      else if (state === 'present') burst(tile, ['#ffd27a', '#fff0cc'], { count: 6, speed: 120, size: 5 });
+    };
     await wait(c * (calm.matches ? 60 : 230));
     if (mine !== round) return;
     if (calm.matches) { show(); return; }
@@ -146,12 +152,16 @@ export function renderDay({ key, today, status, onToday, onResult }) {
   $('day').replaceChildren(...parts);
 }
 
-/* ---------- Sieg ---------- */
+/* ---------- Sieg und Niederlage ---------- */
+export const lost = () => jolt($('board'), 8);
+
 export function celebrate(r) {
   const glow = document.querySelector('.glow.win');
   glow.classList.remove('on');
   void glow.offsetWidth; // Animation von vorn
   glow.classList.add('on');
+  popup($('day'), ['Volltreffer!', 'Genial!', 'Stark!', 'Gelöst!', 'Geschafft!', 'Puh, knapp!'][r], '#7dffcf');
+  jolt($('board'), 4);
   if (calm.matches) return;
   tiles[r].forEach((tile, c) => tile.animate(
     [{ transform: 'none' }, { transform: 'translateY(-32%)', offset: 0.36 }, { transform: 'none', offset: 0.66 }, { transform: 'translateY(-8%)', offset: 0.82 }, { transform: 'none' }],

@@ -1,6 +1,7 @@
 import { applyGuess, bestGuess, currentStreak, dailyPuzzle, dateKey, dayNumber, emptyRound, finishDay, isValidGuess, judge, makePuzzle, shareText, MAX_TRIES } from './game.js';
 import { DAY_PREFIX, loadMuted, loadRound, loadStats, saveMuted, saveRound, saveStats, saveSummary } from './storage.js';
 import * as audio from './audio.js';
+import { burst, popup, shake } from './fx.js';
 import { createRadar } from './radar.js';
 import { createMatrix } from './dotmatrix.js';
 
@@ -109,6 +110,21 @@ function submit() {
   navigator.vibrate?.(round.status === 'gelöst' ? [30, 40, 60] : 20);
   setEntry('');
   render(true);
+  celebrate(judge(puzzle.target, guess));
+}
+
+// Zeigt nur, was ohnehin unter dem Radar steht: die Stufe, nie die Gradzahl.
+const TONE = { hit: '#3ee6ff', near: '#3ee6ff', hot: '#ffd27a', warm: '#ffb23e', far: '#ff4d5e' };
+function celebrate(res) {
+  const scope = $('radar');
+  const color = TONE[res.level];
+  ui.slots.children[round.guesses.length - 1]?.classList.add('new');
+  popup(ui.slots, res.label, color);
+  burst(ui.slots.children[round.guesses.length - 1], color, { count: 10, speed: 130, size: 5 });
+  if (round.status === 'gelöst') {
+    burst(scope, ['#3ee6ff', '#e9fdff', '#ffb23e'], { count: 70, speed: 420, size: 8 });
+    shake(document.querySelector('.app'), 4);
+  } else if (round.status === 'verfehlt') shake(document.querySelector('.app'), 8);
 }
 
 function render(animate) {
