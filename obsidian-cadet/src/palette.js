@@ -1,8 +1,10 @@
 // Farben und kleine Zeichenhelfer, die Artwork und Renderer teilen.
 export const CYAN = '#4fe3ff', MAGENTA = '#ff3fa8', AMBER = '#ffb43c', WHITE = '#eef6ff', RED = '#ff4a45';
+/** Slingshots und Flipper in den Farben des Covers */
+export const VIOLET = '#a46bff', FLIPPER_RED = '#ff3d3d';
 export const BUMPER_COLORS = [CYAN, AMBER, RED];
 /** Farben im Overdrive: aus Cyan wird Amber, aus Magenta Rot */
-export const heat = (color) => ({ [CYAN]: AMBER, [MAGENTA]: RED, '#7f9dff': '#ff7a4d' })[color] || color;
+export const heat = (color) => ({ [CYAN]: AMBER, [MAGENTA]: RED, [VIOLET]: RED, '#7f9dff': '#ff7a4d' })[color] || color;
 export const LIFT = 8, TAU = Math.PI * 2;
 export const DISPLAY = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 
