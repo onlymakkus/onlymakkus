@@ -143,7 +143,7 @@
   <p>Das Unternehmen verfügt über eine Zertifizierung nach dem „EU-US Data Privacy Framework" (DPF), der die Einhaltung europäischer Datenschutzstandards bei Datenverarbeitungen in den USA gewährleisten soll.</p>
 
   <h3>Supabase</h3>
-  <p>Diese Website nutzt Supabase (Supabase Inc., 970 Trestle Glen Rd, Oakland, CA 94610, USA) als Datenbankdienstleister. Supabase wird eingesetzt für die Speicherung von Nutzerprofilen, Challenge-Einträgen im Fitness-Bereich, Gaming-Highscores sowie freigeschalteten Erfolgen.</p>
+  <p>Diese Website nutzt Supabase (Supabase Inc., 970 Trestle Glen Rd, Oakland, CA 94610, USA) als Datenbankdienstleister. Supabase wird eingesetzt für die Speicherung von Nutzerprofilen, Challenge-Einträgen im Fitness-Bereich, freigeschalteten Erfolgen. Highscores angemeldeter Spieler werden zusätzlich zu Cloudflare (siehe unten) auch hier gespeichert, damit die Erfolge im Profil gezählt werden können; dort liegen auch die älteren Highscores.</p>
   <p>Dabei werden folgende Daten gespeichert, sofern Sie ein Profil anlegen und diese aktiv eintragen:</p>
   <ul>
     <li>Frei gewählter Name und optionaler Anzeigename (kein Klarname erforderlich)</li>
@@ -155,6 +155,11 @@
   </ul>
   <p>Diese Daten werden ausschließlich zur Bereitstellung der Profil-, Ranglisten- und Erfolgsfunktionen verwendet und nicht an Dritte weitergegeben. Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bereitstellung der Funktionen). Eine Löschung Ihres Profils und aller zugehörigen Daten kann jederzeit per E-Mail an <a href="mailto:info@onlymakkus.de">info@onlymakkus.de</a> beantragt werden.</p>
   <p>Weitere Informationen zum Datenschutz bei Supabase finden Sie unter: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>.</p>
+
+  <h3>Cloudflare (Highscores)</h3>
+  <p>Für die Bestenlisten unserer Spiele nutzen wir Cloudflare Workers und die Datenbank Cloudflare D1 (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA). Die Datenbank liegt in der Region Westeuropa. Zeigt eine Seite eine Bestenliste oder den Zähler der Einträge, baut Ihr Browser eine Verbindung zu Cloudflare auf und überträgt dabei Ihre IP-Adresse und technische Verbindungsdaten.</p>
+  <p>Wird ein Highscore gespeichert, speichern wir den Spielernamen (auch ein frei gewählter Gastname), das Spiel, die Punktzahl, den Zeitpunkt und bei angemeldeten Spielern die Kennung des Profils. Name und Punktzahl sind in der Bestenliste öffentlich sichtbar.</p>
+  <p>Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Bereitstellung der Bestenlisten). Eine Übermittlung in die USA ist möglich; Cloudflare ist nach dem „EU-US Data Privacy Framework" (DPF) zertifiziert. Einen Eintrag löschen wir auf Anfrage an <a href="mailto:info@onlymakkus.de">info@onlymakkus.de</a>. Weitere Informationen: <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">cloudflare.com/privacypolicy</a>.</p>
 
   <h3>Mehrspieler-Spiele: PeerJS, WebRTC und Supabase Realtime</h3>
   <p>Wenn Sie in einem unserer Mehrspieler-Spiele (z. B. „Schiffe versenken") einen Raum erstellen oder einem Raum beitreten, verbindet Ihr Browser Sie mit Ihrem Mitspieler. Im Solo-Modus werden diese Dienste nicht genutzt.</p>
