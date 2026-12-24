@@ -9,7 +9,7 @@ import { $, NUMBER, clock, el, kitList, replay, tint } from './ui.js';
 
 export function createHud({ onSkill, onArm }) {
   const seen = new Map();
-  let wait = 0, kitKey = '';
+  let wait = 0, kitKey = '', mark = null, gems = null;
   const change = (key, v) => { if (seen.get(key) === v) return false; seen.set(key, v); return true; };
   const text = (id, v) => { if (change(id, v)) $(id).textContent = v; };
   const fill = (id, value) => { const v = Math.round(Math.max(0, Math.min(1, value)) * 400) / 400; if (change(id, v)) $(id).style.transform = `scaleX(${v})`; };
@@ -30,7 +30,7 @@ export function createHud({ onSkill, onArm }) {
   $('arm').addEventListener('pointerdown', (e) => { e.preventDefault(); onArm(); });
 
   return {
-    clear() { seen.clear(); wait = 0; kitKey = ''; },
+    clear() { seen.clear(); wait = 0; kitKey = ''; mark = gems = null; $('streak').classList.remove('on'); },
     /** Skill noch nicht bereit */
     deny(key) { replay(buttons[SKILL_KEYS.indexOf(key)], 'deny'); },
     draw(world, dt) {
@@ -53,6 +53,12 @@ export function createHud({ onSkill, onArm }) {
       fill('shieldBar', p.shield.max ? p.shield.hp / p.shield.max : 0);
       text('kills', NUMBER.format(world.kills));
       text('splinters', NUMBER.format(world.splinters));
+      if (gems !== null && world.splinters > gems) replay($('splinters'), 'bump');
+      gems = world.splinters;
+      // Alle 100 Kills ein kurzer Ruf. Der erste Blick nach dem Start merkt sich nur den Stand.
+      const step = Math.floor(world.kills / 100);
+      if (mark !== null && step > mark) { $('streak').textContent = `${NUMBER.format(step * 100)} Kills`; replay($('streak'), 'on'); }
+      mark = step;
       if (boss) { fill('bossHp', boss.hp / boss.maxHp); text('bossPhase', `Phase ${phaseOf(boss) + 1} von 3`); toggle('bossbar', 'guard', boss.guard > 0); }
       const offer = canArm(world);
       if (change('offer', offer)) $('arm').hidden = !offer;

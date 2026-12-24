@@ -4,6 +4,7 @@ import '@fontsource/work-sans/latin-400';
 import '@fontsource/work-sans/latin-500';
 import '@fontsource/work-sans/latin-600';
 import './style.css';
+import { clear, flash, pop } from './juice.js';
 import * as THREE from 'three';
 import { read, Sound } from './audio.js';
 import { ChaseCamera } from './camera.js';
@@ -104,6 +105,7 @@ class Game {
 
   menu() {
     this.state = 'menu';
+    clear();
     this.input.release();
     this.ui.count(null);
     this.ui.records(this.bests);
@@ -115,6 +117,7 @@ class Game {
   restart() { if (['count', 'race', 'pause', 'result'].includes(this.state)) this.#line(0.42); }
 
   #line(beat) {
+    clear();
     this.racer.reset(); this.pose.reset(); this.eye.reset(); this.recorder.reset(); this.eye.orbit = null;
     this.input.release();
     this.best = this.bests[this.index];
@@ -205,19 +208,20 @@ class Game {
     if (this.wait <= 0) {
       this.state = 'race';
       this.recorder.add(this.racer, 0);
-      this.ui.count(0); this.sound.go(); this.eye.kick(0.25);
+      this.ui.count(0); this.sound.go(); this.eye.kick(0.25); flash('#ff6a2c', 0.55, 600);
     } else if (n < this.shown && n <= 3) { this.shown = n; this.ui.count(n); this.sound.count(); }
   }
 
   #events() {
     const { racer, sound, eye } = this, events = racer.events.splice(0);
     for (const e of events) {
-      if (e.type === 'pad') { sound.pad(); eye.kick(0.85); }
-      if (e.type === 'turbo') { sound.turbo(e.power); eye.kick(0.25 + e.power * 0.5); }
-      if (e.type === 'hit') { sound.hit(e.power); eye.jolt(0.25 + e.power * 0.7); this.pose.bump = 0.4 + e.power; this.#burst(e.side, 10 + e.power * 26); }
+      if (e.type === 'pad') { sound.pad(); eye.kick(0.85); if (this.state === 'race') { pop('Boost', '#ffb27a', 0.5, 0.56, 38); flash('#ff6a2c', 0.6); } }
+      if (e.type === 'turbo') { sound.turbo(e.power); eye.kick(0.25 + e.power * 0.5); if (this.state === 'race') { const full = e.power > 0.95; pop(full ? 'Voll-Turbo' : 'Turbo', full ? '#8fe6ff' : '#ffd9c0', 0.5, 0.56, 28 + e.power * 18); flash(full ? '#45d9ff' : '#ff6a2c', 0.3 + e.power * 0.45); } }
+      if (e.type === 'hit') { sound.hit(e.power); eye.jolt(0.25 + e.power * 0.7); this.pose.bump = 0.4 + e.power; this.#burst(e.side, 10 + e.power * 26); if (e.power > 0.35) flash('#ff3048', Math.min(0.75, e.power)); }
       if (this.state !== 'race' || !['gate', 'lap', 'finish'].includes(e.type)) continue;
       this.world.road.flash(e.gate);
       const delta = this.best ? e.time - this.best.splits[e.index - 1] : null;
+      if (e.type !== 'finish' && delta !== null) flash(delta <= 0 ? '#5dffb0' : '#ff5468', 0.3, 500);
       if (e.type === 'gate') { sound.gate(delta === null ? undefined : delta <= 0); if (delta !== null) this.ui.split(`Tor ${e.gate}`, delta); }
       if (e.type === 'lap') { sound.lap(); this.ui.split(`Runde ${racer.lap}: ${formatTime(racer.laps.at(-1))}`, delta); }
       if (e.type === 'finish') this.#finish();
@@ -230,6 +234,7 @@ class Game {
     this.state = 'result'; this.finishedAt = this.time;
     const record = saveBest(id, racer, this.recorder, this.best);
     this.sound.finish(record);
+    flash(record ? '#ffd27a' : '#ff8a4c', 0.85, 1100);
     this.input.release();
     this.ui.count(null);
     this.ui.result(racer, this.best, record);

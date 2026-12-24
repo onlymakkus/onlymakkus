@@ -21,7 +21,11 @@ body { color: var(--ink); font: 400 15px/1.5 'Work Sans', system-ui, sans-serif;
 .glass { background: linear-gradient(160deg, rgba(170, 195, 255, .1), rgba(170, 195, 255, 0) 42%), var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); }
 
 .vignette, .pain, .flash, .edge { position: fixed; inset: 0; pointer-events: none; }
-.vignette { background: radial-gradient(ellipse at center, transparent 42%, rgba(2, 3, 8, .72) 100%); }
+.vignette { background: radial-gradient(ellipse 34% 40% at 50% 50%, rgba(255, 128, 60, .11), transparent 72%), radial-gradient(ellipse at center, transparent 42%, rgba(2, 3, 8, .72) 100%); }
+/* Glut, die langsam über die Arena zieht */
+.embers { position: fixed; inset: -320px 0 0; pointer-events: none; opacity: .5; animation: drift 24s linear infinite; background: radial-gradient(2px 2px at 40px 60px, rgba(255, 122, 50, .9), transparent 100%), radial-gradient(1.4px 1.4px at 210px 220px, rgba(255, 190, 120, .7), transparent 100%), radial-gradient(1px 1px at 290px 110px, rgba(150, 220, 255, .55), transparent 100%); background-size: 320px 320px; }
+@keyframes drift { to { transform: translate3d(0, 320px, 0); } }
+body.lean .embers { display: none; }
 .pain { background: radial-gradient(ellipse at center, transparent 48%, rgba(255, 30, 70, .55) 115%); visibility: hidden; }
 body.lean .vignette { display: none; }
 /* Kern-Überladung: Glut an den Bildrändern */
@@ -61,13 +65,18 @@ body.lean .vignette { display: none; }
 #xpBar { background: linear-gradient(90deg, #1f8f94, var(--xp)); }
 .xp > span { font-size: 13px; color: var(--muted); text-shadow: 0 1px 5px #000; }
 .xp > span b { font: 800 21px/1 var(--display); color: var(--ink); }
-.status { position: fixed; z-index: 4; left: var(--pad); top: calc(var(--top) + 100px); pointer-events: none; text-shadow: 0 1px 5px #000; font-size: 13px; color: var(--muted); }
+.status { position: fixed; z-index: 4; left: var(--pad); top: calc(var(--top) + 96px); pointer-events: none; padding: 8px 12px 5px; border-radius: 12px; background: linear-gradient(160deg, rgba(170, 195, 255, .1), rgba(170, 195, 255, 0) 46%), rgba(8, 10, 18, .7); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); text-shadow: 0 1px 5px #000; font-size: 13px; color: var(--muted); }
 .life { display: flex; align-items: center; gap: 9px; }
 .life .bar { width: min(200px, 40vw); height: 12px; border: 1px solid rgba(255, 106, 43, .4); }
 .life span { font: 700 18px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 #hpBar { background: linear-gradient(90deg, #a82a0b, var(--hot)); }
 #shieldBar { inset: 0 0 auto; height: 4px; border-radius: 0; background: var(--ice); }
 .status p b { font: 700 18px/1.5 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.streak { position: fixed; z-index: 4; left: 0; right: 0; top: 33%; text-align: center; font: 800 clamp(1.7rem, 3.6vw, 2.5rem)/1 var(--display); text-transform: uppercase; color: #ffd3b0; text-shadow: 0 0 22px rgba(255, 106, 43, .9), 0 2px 6px #000; opacity: 0; pointer-events: none; }
+.streak.on { animation: streak 1.3s var(--ease) both; }
+@keyframes streak { 0% { opacity: 0; transform: scale(.7); } 16% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-22px); } }
+.status p b.bump { display: inline-block; animation: bump .35s var(--ease); }
+@keyframes bump { 40% { transform: scale(1.45); color: #ffcf5a; } }
 .bossbar { position: fixed; z-index: 4; left: 50%; top: calc(var(--top) + 102px); width: min(460px, 46vw); margin-left: calc(min(460px, 46vw) / -2); text-align: center; opacity: 0; transition: opacity .4s; pointer-events: none; }
 .bossbar.on { opacity: 1; }
 .bossbar span { font: 800 22px/1.2 var(--display); letter-spacing: .06em; color: #ffd6dc; text-shadow: 0 0 14px rgba(255, 59, 92, .9), 0 1px 4px #000; }
@@ -115,7 +124,7 @@ body.touch .skill kbd, body.touch .arm kbd { display: none; }
 .toast small { display: block; font: 600 16px/1.6 'Work Sans', sans-serif; text-transform: none; color: #ffd9b0; text-shadow: 0 1px 6px #000, 0 0 3px #000; }
 .toast.on { animation: toast 2.1s var(--ease) both; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(14px); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-body:not([data-screen='play']) :is(.clock, .xp, .status, .bossbar, .skills, .arm, .kit, .gain, .toast, .edge, #pause) { visibility: hidden; }
+body:not([data-screen='play']) :is(.clock, .xp, .status, .bossbar, .skills, .arm, .kit, .gain, .streak, .toast, .edge, #pause) { visibility: hidden; }
 
 .alarm { position: fixed; z-index: 6; inset: 0; display: grid; place-items: center; visibility: hidden; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255, 20, 60, .1), rgba(255, 20, 60, .42)); }
 .alarm p { width: 100%; padding: clamp(20px, 5vh, 44px) 16px; text-align: center; background: rgba(12, 3, 8, .88); border-block: 14px solid; border-image: repeating-linear-gradient(115deg, var(--danger) 0 22px, #12040a 22px 44px) 14; font: 800 clamp(2.1rem, 6.3vw, 5.4rem)/.95 var(--display); text-transform: uppercase; color: #fff; text-shadow: 0 0 34px rgba(255, 59, 92, .9); }
@@ -268,13 +277,15 @@ body.touch .card kbd { display: none; }
   .actions .btn { min-height: 44px; }
   .actions .wide { flex-basis: 45%; }
   .xp { top: calc(var(--top) + 60px); }
-  .status { top: calc(var(--top) + 80px); }
+  .status { top: calc(var(--top) + 76px); }
   .bossbar { top: calc(var(--top) + 78px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .veil, .sheet, .card, .edge.on, .skill, .clock.boss #waveBar { animation: none !important; }
   .flash.ice, .flash.hot { visibility: hidden; }
+  .embers, .status p b.bump { animation: none !important; }
+  .streak.on { animation: calm 1.3s both !important; }
   .alarm.on { animation: calm 2.4s both; }
   @keyframes calm { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
 }

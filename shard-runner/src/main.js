@@ -4,6 +4,7 @@ import '@fontsource/saira/latin-400.css';
 import '@fontsource/saira/latin-500.css';
 import '@fontsource/saira/latin-600.css';
 import './style.css';
+import { clear, flash, pop } from './juice.js';
 import * as THREE from 'three';
 import { Arena } from './arena.js';
 import { Sound } from './audio.js';
@@ -21,6 +22,7 @@ import { read, save } from './store.js';
 import { formatTime, UI } from './ui.js';
 
 const CYAN = '#35cfff', AMBER = '#ffb347', RED = '#ff3a3a', WHITE = '#ffffff';
+const AT = new THREE.Vector3();
 const bestOf = (id) => +read(`zeit_${id}`) || 0;
 
 class Game {
@@ -87,7 +89,7 @@ class Game {
     this.swap = setTimeout(() => { this.#setUp(BOSSES[this.index], 99); this.fight.boss.z = 0; this.eye.fresh = true; this.ui.dim(false); }, this.figure ? 170 : 0);
   }
   menu() {
-    this.state = 'menu'; this.rush = null; this.pending = null; this.input.release(); this.#freeMouse();
+    this.state = 'menu'; clear(); this.rush = null; this.pending = null; this.input.release(); this.#freeMouse();
     clearTimeout(this.ending);
     this.select(this.index); this.ui.screen('menu');
     clearTimeout(this.swap); this.#setUp(BOSSES[this.index], 99); this.fight.boss.z = 0; this.eye.fresh = true; this.ui.dim(false);
@@ -96,7 +98,7 @@ class Game {
   startRush() { this.rush = { i: 0, time: 0, tries: 1, parry: 0, perfect: 0, hurt: 0 }; this.select(0); this.start(0); }
   start(i, quick = false) {
     clearTimeout(this.swap); clearTimeout(this.ending); this.ui.dim(false);
-    const def = BOSSES[i]; this.pending = null;
+    const def = BOSSES[i]; this.pending = null; clear();
     this.#setUp(def, quick ? 0.45 : 1.9);
     this.eye.reset(); this.quick = quick; this.state = 'fight'; this.input.release();
     this.ui.begin(def); this.ui.entry(!quick); this.ui.screen('fight');
@@ -223,12 +225,15 @@ class Game {
         sparks.burst({ x: e.x, y: 1.1, z: e.z }, 46, CYAN, { speed: 11, up: 2, life: 0.8, fall: 2, spread: 0.9 }); break;
       case 'guard': sound.guard(); break;
       case 'parry': {
+        if (e.melee) flash('#ffb347', 0.55);
         const at = { x: e.x, y: 1.35, z: e.z }; sound.clang(e.melee); eye.jolt(e.melee ? 0.55 : 0.2); eye.kick(e.melee ? 0.7 : 0.2);
         flashes.fire('star', at, e.melee ? 3.4 : 1.7, AMBER, e.melee ? 0.32 : 0.2); if (e.melee) { flashes.fire('ring', at, 2.4, WHITE, 0.32); ui.call('Pariert', 'amber'); }
         sparks.burst(at, e.melee ? 90 : 24, AMBER, { speed: e.melee ? 15 : 8, up: 4, life: 0.7 }); break;
       }
       case 'hit': {
         sound.hit(e.heavy, e.counter, e.dull); eye.jolt(e.counter ? 0.55 : e.heavy ? 0.32 : 0.08);
+        this.#damage(e);
+        if (e.counter) flash('#ffb347', 0.4, 300);
         const c = e.dull ? '#aab4cc' : e.counter ? AMBER : CYAN;
         flashes.fire('star', e, e.counter ? 3 : e.heavy ? 2 : 1.1, c, e.heavy ? 0.24 : 0.16);
         sparks.burst(e, e.counter ? 70 : e.heavy ? 42 : 16, c, { speed: e.heavy ? 12 : 8, up: 3 });
@@ -253,6 +258,14 @@ class Game {
         flashes.fire('star', { x: e.x, y: f.def.focus, z: e.z }, 12, f.def.accent, 0.7); flashes.fire('floor', e, 20, f.def.accent, 1); this.#end(true); break;
       case 'lost': sound.lose(); this.#end(false); break;
     }
+  }
+
+  /** Schadenszahl an der Trefferstelle. Grau heißt: prallt fast ab. */
+  #damage(e) {
+    AT.set(e.x, e.y ?? 1.4, e.z).project(this.stage.camera);
+    if (AT.z > 1 || Math.abs(AT.x) > 1 || Math.abs(AT.y) > 1) return;
+    const color = e.dull ? '#aab4cc' : e.counter ? '#ffd083' : e.heavy ? '#ffffff' : '#a5ebff';
+    pop(String(Math.max(1, Math.round(e.dmg))), color, (AT.x + 1) / 2 + (Math.random() - 0.5) * 0.04, (1 - AT.y) / 2 + (Math.random() - 0.5) * 0.04, e.counter ? 48 : e.heavy ? 38 : 26);
   }
 
   /** Einschlag einer Warnzone: Funken dort, wo die Waffe trifft */
