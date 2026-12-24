@@ -213,3 +213,13 @@ body.flat .sheet td, body.flat .sheet th { padding: 4px 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Politur: Violett und Magenta vom Cover ---------- */
+:root { --fx1: #8b5cff; --fx2: #ff3d8b; --fx3: #ffc247; }
+.atmo .atmo-grid { opacity: .45; }
+.btn.primary { background: linear-gradient(100deg, #7a4dff, #a94bff 50%, #ff3d8b); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 12px 30px -12px rgba(169, 75, 255, .9); text-shadow: 0 1px 2px rgba(30, 0, 60, .5); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(100deg, #8f68ff, #bb66ff 50%, #ff5c9f); }
+.board.glass { border-color: rgba(169, 120, 255, .4); box-shadow: 0 0 50px -14px rgba(139, 92, 255, .75), inset 0 0 40px -20px rgba(139, 92, 255, .6); }
+.board.danger { border-color: rgba(255, 68, 84, .8); box-shadow: 0 0 46px -8px rgba(255, 68, 84, .85), inset 0 0 40px -14px rgba(255, 68, 84, .6); }
+.slot.glass, .stats.glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 18px 45px rgba(0, 0, 0, .4), 0 0 34px -20px rgba(139, 92, 255, .8); }
+.stats dd { text-shadow: 0 0 18px rgba(169, 120, 255, .65); }

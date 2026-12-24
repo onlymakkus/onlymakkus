@@ -13,6 +13,7 @@ import { Background } from './background.js';
 import { createSound } from './audio.js';
 import { bindInput } from './input.js';
 import * as scores from './scores.js';
+import { atmosphere, burst, confetti, flash, popup, ring, tapGlow } from './polish.js';
 import { Room, cleanCode, CODE_LENGTH } from './network.js';
 
 const $ = (id) => document.getElementById(id);
@@ -193,7 +194,7 @@ function begin({ duel, seed }) {
   sky.level(1);
   $('veil').hidden = true;
   $('banner').hidden = true;
-  match = { duel, wait: 3200, best: records()[0]?.score ?? 0, warnAt: 0, castAt: 0, foePiece: 0 };
+  match = { duel, shown: 0, wait: 3200, best: records()[0]?.score ?? 0, warnAt: 0, castAt: 0, foePiece: 0 };
   match.game = new Game({ seed, duel, emit: onGame });
   mine.cells = match.game.cells;
   input.reset();
@@ -240,7 +241,17 @@ function onGame(type, e) {
       if (e.dropped || e.from !== null) sound.drop(); else sound.lock();
       renderer.lock(mine, e, true);
       feedback(mine, e, true);
+      // Zuwachs seit dem letzten Stein nur zum Anzeigen
+      const gained = game.score - match.shown;
+      match.shown = game.score;
       if (n) {
+        const px = mine.x + mine.w / 2, py = mine.cy((e.rows[0] + e.rows.at(-1) + 1) / 2);
+        popup(`+${fmt(gained)}`, px, py - mine.cell * 1.6, { color: COLORS[e.placed[0][2] & 15], size: Math.max(20, mine.cell * (e.big ? 1.6 : 1.15)) });
+        if (e.big || e.perfect) {
+          burst(px, py, { colors: ['#8b5cff', '#ff3d8b', '#fff'], count: 60, speed: 620 });
+          ring(px, py, { color: '#ff3d8b', radius: mine.w, width: 6 });
+          flash('#8b5cff', 0.45);
+        }
         sound.clear(n, e.combo, e.big);
         sky.pulse(0.18 + n * 0.12 + Math.min(e.combo, 8) * 0.07 + (e.big ? 0.4 : 0), e.big ? 0.2 : 0);
       }
@@ -248,6 +259,7 @@ function onGame(type, e) {
       if (e.levelUp) {
         sound.level();
         sky.level(game.level);
+        ring(mine.x + mine.w / 2, mine.y + mine.h / 2, { color: '#8b5cff', radius: mine.h * 0.6, width: 5, life: 0.8 });
         sky.pulse(0.9, 0.12);
         if (n < 2 && e.combo < 1) renderer.fx.word(`LEVEL ${game.level}`, mine.x + mine.w / 2, mine.y + mine.h * 0.3, mine.cell * 1.7, '#dbe6ff');
       }
@@ -281,6 +293,7 @@ function over() {
   } else {
     match.rank = match.game.score > 0 ? addRecord(match.game) : 0;
     match.newBest = match.rank === 1;
+    if (match.newBest) setTimeout(confetti, 1300);
     finish('solo');
   }
 }
@@ -298,7 +311,7 @@ function finish(result) {
   m.game.over = true;
   if (result !== 'win') mine.fade = Math.max(0, mine.fade);
   if (result === 'win' || result === 'draw') theirs.fade = Math.max(0, theirs.fade);
-  if (result === 'win') { sound.win(); sky.pulse(1.2, 0.2); } else if (!m.sheetAt) sound.lose();
+  if (result === 'win') { sound.win(); sky.pulse(1.2, 0.2); confetti(); } else if (!m.sheetAt) sound.lose();
   $('tally').textContent = `${wins.me} : ${wins.foe}`;
   m.sheetAt ??= performance.now() + 1300;
   if (m.sheet) resultSheet();
@@ -728,3 +741,6 @@ if (invite.length === CODE_LENGTH) {
   $('create').hidden = $('soloGroup').hidden = true;
   $('join').classList.add('primary');
 }
+
+atmosphere({ after: $('sky'), motes: 0 });
+tapGlow('.btn');

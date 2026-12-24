@@ -1,0 +1,21 @@
+/* Gemeinsam für alle Party- und Multiplayer-Spiele, Farben aus --fx1 und --fx2. */
+body { isolation: isolate; }
+.atmo, .atmo > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.atmo { position: fixed; overflow: hidden; }
+.atmo-back { z-index: -1; }
+.atmo-light {
+  background:
+    radial-gradient(70vmax 46vmax at 50% -8%, color-mix(in srgb, var(--fx1) 20%, transparent), transparent 70%),
+    radial-gradient(60vmax 40vmax at 88% 104%, color-mix(in srgb, var(--fx2) 14%, transparent), transparent 72%);
+}
+.atmo-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fx1) 13%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fx1) 13%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px; background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000, transparent 100%);
+  opacity: .55;
+}
+.atmo-vignette { background: radial-gradient(ellipse 110% 95% at 50% 46%, transparent 52%, rgba(2, 3, 8, .66) 100%); }
+.juice { position: fixed; z-index: 60; inset: 0 auto auto 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }

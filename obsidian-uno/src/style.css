@@ -312,3 +312,12 @@ body.flat .back .wide { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Politur: Gold, Rot und Grün vom Cover ---------- */
+:root { --fx1: #ffbf47; --fx2: #ff4a94; --fx3: #2ff0a0; }
+.atmo .atmo-grid { opacity: .35; }
+.btn.primary { background: linear-gradient(180deg, #ffe29a, #ffbf47 55%, #f59d1f); color: #241400; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 10px 28px -12px rgba(255, 191, 71, .9); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffecb8, #ffcb66 55%, #ffad33); }
+.panel h1 { background: linear-gradient(175deg, #fff 30%, #ffd98c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.disc { background: radial-gradient(circle at 32% 20%, #54608a, #1b2136 42%, #0d111d 70%); }
+#pile .card:last-child { box-shadow: 0 8px 26px rgba(0, 0, 0, .55), 0 0 calc(var(--pw) * .3) color-mix(in srgb, var(--n) 48%, transparent); }

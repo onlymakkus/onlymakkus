@@ -1,6 +1,7 @@
 // Darstellung: zeigt den Stand, den der Host geschickt hat. Eingaben gehen über
 // `act` an den Host, was nur der Host darf, über `host`.
 import { create as createQr } from 'qrcode';
+import { atmosphere, burst, centerOf, confetti, flash, ring, shake, tapGlow } from './polish.js';
 import { CATEGORIES } from './words.js';
 import { MAX_PLAYERS, MIN_PLAYERS, TWO_FROM } from './game.js';
 
@@ -38,6 +39,9 @@ export class UI {
     this.#bindCard();
     this.#bindButtons();
     this.#buildRules();
+    // Liegt für alle Rollen gleich da und verrät deshalb nichts.
+    atmosphere({ after: document.querySelector('.light') });
+    tapGlow('.btn, #suspects button, .rules');
   }
 
   // ---------- Bildschirme ----------
@@ -82,8 +86,16 @@ export class UI {
 
     if (s.phase === 'wait') return this.waiting('Gleich dabei', 'Die Runde läuft schon. Bei der nächsten spielst du mit.');
     if (s.phase === 'lobby') {
-      if (before?.phase === 'lobby' && s.seats.length > before.seats.length) this.sound.join();
-      return this.#lobby(s);
+      const joined = before?.phase === 'lobby' && s.seats.length > before.seats.length;
+      if (joined) this.sound.join();
+      this.#lobby(s);
+      const chip = joined && $('crew').lastElementChild;
+      if (chip) {
+        const at = centerOf(chip);
+        burst(at.x, at.y, { count: 20, speed: 220 });
+        ring(at.x, at.y, { radius: 70 });
+      }
+      return;
     }
     if (s.phase === 'card' || s.phase === 'talk') return this.#play(s, fresh);
     if (s.phase === 'vote') return this.#vote(s, fresh);
@@ -322,9 +334,14 @@ export class UI {
       $('timeBar').style.transform = `scaleX(${left / t.total})`;
       $('clock').dataset.state = !t.on && left ? 'paused' : sec <= 5 ? 'end' : '';
       if (last !== null && t.on) {
-        if (sec > 0 && sec <= 5) this.sound.tick();
-        else if (!sec) {
+        if (sec > 0 && sec <= 5) {
+          this.sound.tick();
+          const at = centerOf($('time'));
+          ring(at.x, at.y, { color: '#ffb43d', radius: 90, width: 2 });
+        } else if (!sec) {
           this.sound.timeUp();
+          flash('#ffb43d', 0.45);
+          shake($('clock'), 10);
           navigator.vibrate?.(200);
           $('pause').disabled = true;
         }
@@ -434,6 +451,13 @@ export class UI {
   #stamp(name, text, side, extra) {
     $('verdict').replaceChildren(...[el('p', 'name', name), el('p', `stamp ${side}`, text), extra && el('p', 'extra', extra)].filter(Boolean));
     body.dataset.mood = side === 'none' ? 'both' : side;
+    if (side !== 'none') {
+      const color = side === 'imposter' ? '#ff4a26' : '#3fe0e8', at = centerOf($('verdict'));
+      flash(color, 0.5);
+      ring(at.x, at.y, { color, radius: 240, width: 6, life: 0.8 });
+      burst(at.x, at.y, { colors: [color, '#fff'], count: 50, speed: 520 });
+      shake(document.querySelector('main'), 11);
+    }
     if (side !== 'none') this.shards(side);
   }
 
@@ -496,6 +520,7 @@ export class UI {
     $('overWait').textContent = s.waiting.length ? `Gleich dabei: ${names(s.waiting)}` : 'Der Host startet die nächste Runde.';
     if (fresh) {
       this.sound.win(group);
+      confetti({ colors: group ? ['#3fe0e8', '#2fe0a0', '#fff', '#9ff5ff'] : ['#ff2d6f', '#ff7a1f', '#ffb43d', '#fff'] });
       this.shards(e.winner);
     }
   }
@@ -518,6 +543,8 @@ export class UI {
     on('cast', () => {
       if (this.sent || this.choice === undefined) return;
       this.sent = true;
+      const at = centerOf($('cast'));
+      burst(at.x, at.y, { count: 24, speed: 300 });
       this.act({ a: 'vote', target: this.choice });
       if (this.state.phase === 'vote') this.#vote(this.state);
     });

@@ -2,6 +2,7 @@
 // kommen fertig vom Host, Ereignisse werden nacheinander abgespielt.
 import { COLORS, COLOR_NAMES, isWild } from './gameEngine.js';
 import { BACK, cardName, face, glyph } from './cards.js';
+import { atmosphere, burst, centerOf, flash, ring, tapGlow } from './polish.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,6 +16,7 @@ const make = (tag, className, html = '') => {
 const ORDER = { b: 0, g: 1, y: 2, r: 3 };
 const VALUES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'rev', '+2', 'wild', '+4'];
 const rank = (card) => (card.c ? ORDER[card.c] : 4) * 20 + VALUES.indexOf(card.v);
+const NEON = { b: '#35d0ff', g: '#2ff0a0', y: '#ffbf47', r: '#ff4a94' };
 const TURN = 15000; // eine Umdrehung des Richtungsrings
 const tilt = (id) => ((id * 47) % 27) - 13;
 
@@ -27,6 +29,8 @@ export class TableUI {
     this.order = [];
     this.foes = [];
     this.root = $('game');
+    atmosphere({ after: document.querySelector('.auras') });
+    tapGlow('.btn, .call, .orb');
     this.#buildRing();
     $('deck').innerHTML = BACK.repeat(3);
     this.#bindHand();
@@ -489,6 +493,11 @@ export class TableUI {
       this.root.dataset.c = e.color;
       const big = e.card.v === '+4', hit = big || e.card.v === '+2';
       this.#wave(e.color, hit);
+      const at = centerOf($('pile')), neon = NEON[e.color];
+      burst(at.x, at.y, { colors: [neon, '#fff'], count: hit ? 46 : 18, speed: hit ? 520 : 300 });
+      if (hit) {
+        ring(at.x, at.y, { color: neon, radius: this.pw * 2.6, width: 5 });
+      }
       if (hit) {
         sound.hit(big);
         this.#shake(big ? 13 : 8);
@@ -514,6 +523,8 @@ export class TableUI {
       await wait(200);
     } else if (e.t === 'skip') {
       sound.skip();
+      const at = this.#seatSpot(e.seat);
+      ring(at.x, at.y, { color: NEON.r, radius: 80 });
       this.shout(e.seat, 'Aussetzen', 'bad');
       await wait(240);
     } else if (e.t === 'rev') {
@@ -524,9 +535,15 @@ export class TableUI {
       this.shout(e.seat, 'behält');
     } else if (e.t === 'uno') {
       sound.uno();
+      const at = this.#seatSpot(e.seat);
+      burst(at.x, at.y, { colors: Object.values(NEON), count: 40, speed: 430 });
+      ring(at.x, at.y, { color: NEON.y, radius: 130, width: 4 });
       this.shout(e.seat, 'UNO!', 'uno');
     } else if (e.t === 'caught') {
       sound.caught();
+      flash(NEON.r, 0.35);
+      const spot = this.#seatSpot(e.seat);
+      burst(spot.x, spot.y, { colors: [NEON.r, '#fff'], count: 30 });
       const who = this.seats[e.seat].name;
       this.shout(e.seat, e.by === null ? 'UNO vergessen' : 'Erwischt!', 'bad');
       this.#status(e.seat === view.you ? 'UNO vergessen, das kostet zwei Karten.' : `${who} hat UNO vergessen.`);
@@ -554,8 +571,12 @@ export class TableUI {
   }
 
   #apply({ view, seats, you }) {
+    const won = view.winner !== null && this.view?.winner === null;
+    const myTurn = view.turn === you && view.winner === null && this.view && this.view.turn !== you;
     this.view = view;
     this.locked = false;
+    if (myTurn) ring(this.W / 2, this.cy, { color: NEON[view.color], radius: this.R * 1.25, width: 3, life: 0.7 });
+    if (won) flash(view.winner === you ? NEON.y : NEON.b, 0.45);
     clearTimeout(this.unlock);
     this.setSeats(seats, you);
     this.#paint(view);
