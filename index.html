@@ -267,6 +267,7 @@
   <span>made with pain &amp; supabase</span>
 </footer>
 
+<script src="leaderboard-widget.js"></script>
 <script>
   // ── LIVE STATUS ──────────────────────────────────────────────
   const SB_URL = 'https://bsubsesbcxdaqofmkiqg.supabase.co';
@@ -283,7 +284,7 @@
   }
   (async function loadLiveStats(){
     const [profiles, games, entries] = await Promise.all([
-      sbCount('profiles'), sbCount('snake_scores'), sbCount('challenge_entries')
+      sbCount('profiles'), window.OMLeaderboard ? OMLeaderboard.count().catch(() => null) : sbCount('snake_scores'), sbCount('challenge_entries')
     ]);
     const setAll=(ids,val)=>ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=val;});
     setAll(['liveProfiles','navProfiles'], profiles ?? '—');

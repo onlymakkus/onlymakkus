@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'obsidian-imposter/**', 'shard-runner/**', 'signal-jump/**', 'obsidian-disco/**', 'gaming.html', 'bestenliste.html', 'leaderboard-widget.js', 'covers/**', 'manifest.json', 'pwa.js', 'sw.js', 'scripts/**', '.github/workflows/deploy.yml']
+    paths: ['schiffeversenken/**', 'tetris-duell/**', 'schwarmkern/**', 'rover-9/**', 'obsidian-cadet/**', 'obsidian-wizard/**', 'obsidian-drift/**', 'obsidian-uno/**', 'obsidian-imposter/**', 'shard-runner/**', 'signal-jump/**', 'obsidian-disco/**', 'gaming.html', 'bestenliste.html', 'leaderboard-widget.js', 'index.html', 'snake.html', 'blockblast.html', 'flappy.html', 'cloudflare/**', 'covers/**', 'manifest.json', 'pwa.js', 'sw.js', 'scripts/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
-          rm -rf _site/.github
+          rm -rf _site/.github _site/cloudflare
           for spiel in $SPIELE; do
             rm -rf "_site/$spiel"
             cp -r "$spiel/dist" "_site/$spiel"

@@ -1574,10 +1574,10 @@ $('save').addEventListener('submit', async (e) => {
   say('');
   const round = game;
   try {
-    const { rank, newPersonalBest } = await board.submitScore('snake', name, score);
+    const { rank, newPersonalBest, offline } = await board.submitScore('snake', name, score);
     if (round === game) {
       $('save').hidden = true;
-      say(rank ? `Eingetragen. Platz ${rank}!` : newPersonalBest ? 'Eingetragen. Neuer persönlicher Rekord!' : 'Eingetragen.');
+      say(offline ? 'Offline gespeichert. Wird später übertragen.' : rank ? `Eingetragen. Platz ${rank}!` : newPersonalBest ? 'Eingetragen. Neuer persönlicher Rekord!' : 'Eingetragen.');
       showList(score, true);
     }
   } catch {

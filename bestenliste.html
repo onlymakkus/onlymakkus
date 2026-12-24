@@ -103,7 +103,8 @@
     .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     @media(max-width:370px){.wrap{padding-inline:10px}.podium{gap:5px}.step{padding-inline:5px}.row{gap:9px;padding-inline:11px}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-  </style>
+    .offline-note { text-align: center; font-size: 13px; opacity: .7; margin: 0 0 10px; }
+</style>
 </head>
 <body>
   <main class="wrap">
@@ -233,7 +234,8 @@ async function load() {
       board.replaceChildren(state('crown', 'Noch kein Eintrag – spiel die erste Runde!',
         period.id === 'all' ? 'Der erste Platz wartet auf dich.' : `${period.id === 'today' ? 'Heute' : 'Diese Woche'} ist noch alles offen.`, play));
     } else {
-      board.replaceChildren(podium(rows), ...(rows.length > 3 ? [others(rows.slice(3))] : []));
+      const note = rows.offline ? [el('p', 'offline-note', 'Offline – das ist der zuletzt gespeicherte Stand.')] : [];
+      board.replaceChildren(...note, podium(rows), ...(rows.length > 3 ? [others(rows.slice(3))] : []));
     }
     $('live').textContent = `${what}: ${rows.length} ${rows.length === 1 ? 'Eintrag' : 'Einträge'}`;
   } catch {
