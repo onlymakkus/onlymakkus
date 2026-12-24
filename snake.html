@@ -95,6 +95,9 @@
     .hud { grid-area: hud; border-radius: 14px; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; }
     .hud dt { font-size: 13px; line-height: 1.3; color: var(--muted); }
     .hud dd { font: 700 27px/1.05 var(--display); font-variant-numeric: tabular-nums; transform-origin: left center; }
+    .hud .goal { min-width: 0; }
+    .hud .goal dd.off { visibility: hidden; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .hud .best { text-align: right; }
     .hud .best dd { color: var(--muted); }
     .hud .best.new dd { color: #ffd45e; }
@@ -155,6 +158,8 @@
     .sheet h1 { font: 800 clamp(3rem, 13vw, 4.2rem)/.86 var(--display); text-transform: uppercase; }
     .sheet h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
     .sheet p { color: var(--muted); font-size: 14px; }
+    .sheet .motto { color: #ffd58a; font-weight: 600; }
+    .motto:empty { display: none; }
     .result { display: flex; gap: 28px; }
     .result dt { font-size: 14px; color: var(--muted); }
     .result dd { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -180,10 +185,6 @@
     .save input::placeholder { color: #7f8aa0; }
     .save.known .btn { flex: 1; }
     .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-    .list { list-style: none; padding: 0; display: grid; gap: 5px; font-size: 14px; color: var(--muted); }
-    .list li { display: grid; grid-template-columns: 1.7em 1fr auto; gap: 8px; font-variant-numeric: tabular-nums; }
-    .list span { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .list b { color: var(--ink); font-weight: 600; }
     .legal { display: flex; gap: 18px; font-size: 13px; }
     .legal a { color: var(--muted); text-underline-offset: 3px; }
     .legal a:hover { color: var(--ink); }
@@ -200,6 +201,7 @@
   <div id="stage">
     <dl class="hud glass">
       <div><dt>Punkte</dt><dd id="score">0</dd></div>
+      <div class="goal"><dt class="sr">Zu schlagen</dt><dd id="goal"></dd></div>
       <div class="best" id="bestBox"><dt>Rekord</dt><dd id="best">0</dd></div>
     </dl>
     <div class="board glass" id="board"><canvas id="floor" aria-hidden="true"></canvas></div>
@@ -229,6 +231,7 @@
         <div><dt>Punkte</dt><dd id="endScore"></dd></div>
         <div><dt id="endBestLabel">Rekord</dt><dd id="endBest"></dd></div>
       </dl>
+      <p class="motto" id="motto" role="status"></p>
       <div class="row">
         <button class="btn primary" id="resume" type="button">Weiterspielen</button>
         <button class="btn" id="again" type="button"></button>
@@ -244,14 +247,13 @@
         <button class="btn" id="saveBtn" type="submit">Eintragen</button>
       </form>
       <p id="saveInfo" role="status" hidden></p>
-      <h2>Bestenliste (Wände tödlich)</h2>
-      <ol class="list" id="list"></ol>
-      <p id="listInfo">Lädt …</p>
+      <div id="mini"></div>
       <nav class="legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
     </section>
   </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 
+<script src="leaderboard-widget.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1393,6 +1395,8 @@ function newRound() {
   recordShown = false;
   sky.stage(0);
   $('score').textContent = '0';
+  goal?.refresh();
+  goal?.element.parentElement.classList.toggle('off', game.wrap);
   $('best').textContent = fmt(best);
   $('bestBox').classList.remove('new');
   setState('ready');
@@ -1451,6 +1455,7 @@ const events = {
     if (game.eaten % 12 === 0) sky.stage(game.eaten / 12);
 
     $('score').textContent = fmt(game.score);
+    goal?.update(game.score);
     if (!calm.matches) $('score').animate?.([{ transform: 'scale(1.22)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
     if (game.score > best) {
       best = game.score;
@@ -1546,52 +1551,15 @@ addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // ═════════ Bestenliste ═════════
-// Gemeinsame Tabelle aller Spiele der Seite: Snake steht ohne Präfix darin, die anderen
-// mit. Es zählen nur Runden mit tödlichen Wänden, so wie bisher. Ist die Liste nicht
-// erreichbar, läuft das Spiel normal weiter.
-const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
-const API_KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
-const OTHERS = ['BB', 'TT', 'FB', 'PB'].map((p) => `name=not.like.${p}:*`).join('&');
-const MAX_SCORE = 500;
+// Laden, Zeichnen und Eintragen macht leaderboard-widget.js. Es zählen nur Runden mit
+// tödlichen Wänden, so wie bisher. Ist die Liste nicht erreichbar, läuft das Spiel normal
+// weiter, auch wenn das Widget selbst fehlt.
+const board = window.OMLeaderboard;
+const goal = board?.badge('#goal', 'snake');
+const profile = () => board?.profile() ?? null;
 
-async function request(query, options = {}) {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
-  try {
-    const r = await fetch(API + query, {
-      ...options, signal: stop.signal,
-      headers: { apikey: API_KEY, Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json', ...options.headers },
-    });
-    if (!r.ok) throw new Error(`Bestenliste: HTTP ${r.status}`);
-    const text = await r.text();
-    return text ? JSON.parse(text) : null;
-  } finally { clearTimeout(timer); }
-}
-
-/** Angemeldetes Profil der Seite oder null */
-function profile() {
-  try {
-    const s = JSON.parse(store.get('om_profile_session') || 'null');
-    return s?.id ? { id: s.id, name: s.displayName || s.name } : null;
-  } catch { return null; }
-}
-
-async function showList() {
-  const info = $('listInfo');
-  try {
-    const rows = await request(`?${OTHERS}&select=name,score&order=score.desc&limit=10`);
-    $('list').replaceChildren(...rows.map((r, i) => {
-      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name;
-      score.textContent = fmt(r.score);
-      li.append(`${i + 1}.`, name, score);
-      return li;
-    }));
-    info.textContent = 'Noch leer. Hol dir Platz 1.';
-    info.hidden = rows.length > 0;
-  } catch {
-    info.textContent = 'Die Bestenliste ist gerade nicht erreichbar.';
-    info.hidden = $('list').children.length > 0;
-  }
+function showList(score, saved) {
+  board?.renderMini('#mini', 'snake', { highlightScore: score, saved, message: '#motto' });
 }
 
 const say = (text) => { $('saveInfo').textContent = text; $('saveInfo').hidden = !text; };
@@ -1601,17 +1569,17 @@ $('save').addEventListener('submit', async (e) => {
   const p = profile(), name = $('saveName').value.trim(), { score, time } = game;
   if ($('trap').value) { $('save').hidden = true; return say('Eingetragen.'); } // nur Bots füllen dieses Feld
   if (!p && !name) { $('saveName').focus(); return say('Trag erst einen Namen ein.'); }
-  if (game.wrap || score > MAX_SCORE || time < 1 || time < score * 0.2) return say('Dieses Ergebnis kann nicht eingetragen werden.');
+  if (!board || game.wrap || score > 500 || time < 1 || time < score * 0.2) return say('Dieses Ergebnis kann nicht eingetragen werden.');
   $('saveBtn').disabled = true;
   say('');
   const round = game;
   try {
-    const row = { name: p?.name || name, score };
-    if (p) row.profile_id = p.id;
-    await request('', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
-    if (!p) store.set(NAME, name);
-    if (round === game) { $('save').hidden = true; say('Eingetragen.'); }
-    showList();
+    const { rank, newPersonalBest } = await board.submitScore('snake', name, score);
+    if (round === game) {
+      $('save').hidden = true;
+      say(rank ? `Eingetragen. Platz ${rank}!` : newPersonalBest ? 'Eingetragen. Neuer persönlicher Rekord!' : 'Eingetragen.');
+      showList(score, true);
+    }
   } catch {
     if (round === game) say('Das hat nicht geklappt. Versuch es gleich noch mal.');
   }
@@ -1652,7 +1620,7 @@ function openSheet(ended) {
   stage.inert = $('top').inert = true;
   $('sheet').scrollTop = 0;
   $('sheet').focus({ preventScroll: true });
-  showList();
+  showList(ended && !game.wrap ? game.score : 0);
 }
 
 function closeSheet() {
