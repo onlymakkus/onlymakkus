@@ -172,6 +172,8 @@
     .resume:hover{border-color:var(--accent)}
     .resume:hover span{transform:translateX(3px);color:var(--amber)}
     .resume[hidden]{display:none}
+    .resume+.resume{margin-left:8px}
+    .resume[hidden]+.resume{margin-left:0}
 
     /* ---------- STREIFEN: Der letzte Funke ---------- */
     .strip-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 22px;padding:0 22px 0 0;border-radius:18px;overflow:hidden;transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
@@ -470,6 +472,7 @@
       <h1 class="hero-title">GAMING <span class="cut">AREA</span></h1>
       <p class="hero-sub">Ein ganzer Spielplatz. Globale Highscores. Keine Ausreden. Klassiker, Puzzles und ein episches Adventure — alles hier.</p>
       <a class="resume glass" id="resume" hidden>Weiterspielen: <b></b><span aria-hidden="true">→</span></a>
+      <a class="resume glass" href="bestenliste.html">Bestenliste <span aria-hidden="true">→</span></a>
     </div>
     <div class="hero-coin glass">
       <button class="hero-screen" id="heroDrop" type="button" aria-label="OM-Logo explodieren lassen"></button>

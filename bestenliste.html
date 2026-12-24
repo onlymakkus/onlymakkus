@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090a10">
+  <title>Bestenliste — onlymakkus</title>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#090a10;--ink:#f2f0ec;--muted:#bfc1c9;--faint:#969aa6;--line:rgba(200,212,245,.13);
+      --glass:linear-gradient(160deg,rgba(200,212,255,.11),rgba(200,212,255,.025) 46%),rgba(18,20,30,.58);
+      --edge:rgba(200,212,245,.15);--shine:rgba(255,255,255,.1);--drop:0 18px 50px rgba(0,0,0,.38);
+      --accent:#ff453a;--amber:#ffb454;--du:#56d8ff;
+      --display:'Big Shoulders Display',Impact,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
+      --ease:cubic-bezier(.23,1,.32,1);
+      color-scheme:dark;
+    }
+    html{background:var(--bg)}
+    body{color:var(--ink);font:400 15px/1.5 'Work Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;overflow-x:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+    body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+      radial-gradient(70vmax 54vmax at 8% 12%,rgba(58,84,170,.34),transparent 70%),
+      radial-gradient(60vmax 50vmax at 96% 30%,rgba(255,69,58,.18),transparent 70%),
+      radial-gradient(70vmax 46vmax at 46% 108%,rgba(34,120,140,.2),transparent 70%)}
+    a{color:inherit;text-decoration:none}
+    button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    [hidden]{display:none!important}
+    :focus-visible{outline:2px solid var(--du);outline-offset:2px}
+    .glass{background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--shine),var(--drop)}
+    .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+    .wrap{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+
+    header{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:18px}
+    .back{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;font:500 .75rem var(--mono);color:var(--muted);transition:border-color .18s,color .18s}
+    .back:hover{border-color:var(--amber);color:var(--ink)}
+    h1{font:800 clamp(3rem,14vw,5rem)/.88 var(--display);text-transform:uppercase}
+    h1 span{color:var(--accent)}
+
+    /* ---------- Tabs ---------- */
+    .bar{display:flex;gap:4px;padding:5px;border-radius:999px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+    .bar::-webkit-scrollbar{display:none}
+    .bar button{flex:1 0 auto;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:999px;background:none;color:var(--muted);font-weight:500;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+    .bar button:hover{color:var(--ink);border-color:var(--edge)}
+    .bar button[aria-selected="true"]{background:linear-gradient(160deg,rgba(255,180,84,.26),rgba(255,69,58,.16));border-color:rgba(255,180,84,.55);color:#fff}
+    .periods{margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px}
+    .periods .bar{background:rgba(10,12,20,.5);border:1px solid var(--line)}
+    .periods .bar button{min-height:32px;font-size:.85rem}
+    .hint{font:500 .72rem var(--mono);color:var(--faint);padding-left:6px}
+
+    #board{margin-top:22px}
+    .in{animation:in .42s var(--ease) both;animation-delay:calc(var(--i,0) * 35ms)}
+    @keyframes in{from{opacity:0;transform:translateY(10px)}}
+
+    /* ---------- Podium: 2 · 1 · 3 ---------- */
+    .podium{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr) minmax(0,1fr);align-items:end;gap:8px;margin-bottom:14px}
+    .step{--c:#cfe0f5;--g:rgba(176,204,240,.26);grid-row:1;grid-column:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0;min-height:158px;padding:14px 8px 12px;border-radius:18px;
+      background:radial-gradient(120% 70% at 50% 0%,var(--g),transparent 70%),var(--glass);
+      border:1px solid color-mix(in srgb,var(--c) 42%,transparent);box-shadow:inset 0 1px 0 var(--shine),0 0 26px -6px var(--g),var(--drop)}
+    .step.p1{--c:#ffc85c;--g:rgba(255,180,60,.42);grid-column:2;min-height:192px;padding-top:18px}
+    .step.p3{--c:#e59a6a;--g:rgba(214,122,70,.32);grid-column:3;min-height:146px}
+    .step svg{width:26px;height:26px;fill:color-mix(in srgb,var(--c) 30%,transparent);stroke:var(--c);stroke-width:1.6;stroke-linejoin:round}
+    .step.p1 svg{width:36px;height:36px;filter:drop-shadow(0 0 8px var(--g))}
+    .step .rank{font:800 1.9rem/1 var(--display);color:var(--c)}
+    .step.p1 .rank{font-size:2.6rem}
+    .step .name{width:100%;font-weight:600;font-size:.9rem;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+    .step .score{margin-top:auto;font-size:clamp(.88rem,4vw,1.25rem);font-weight:600;max-width:100%;overflow-wrap:anywhere}
+    .step.p1 .score{font-size:clamp(1rem,4.8vw,1.5rem);color:#ffe2a8}
+    .step.free{border-style:dashed;box-shadow:none}
+    .step.free .name,.step.free .score{color:var(--faint);font-weight:400}
+
+    /* ---------- Plätze ab 4 ---------- */
+    .rows{list-style:none;display:flex;flex-direction:column;gap:6px}
+    .row{display:grid;grid-template-columns:3ch minmax(0,1fr) auto;align-items:center;gap:12px;min-height:50px;padding:10px 16px;border-radius:13px;background:rgba(14,16,26,.66);border:1px solid var(--line);transition:border-color .18s,background .18s,transform .18s var(--ease)}
+    @media(hover:hover){.row:hover{background:rgba(30,34,52,.72);border-color:rgba(200,212,245,.32);transform:translateX(3px)}}
+    .row .rank{color:var(--faint);text-align:right}
+    .row .name{display:flex;align-items:center;gap:8px;min-width:0}
+    .row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .row .score{text-align:right;font-weight:600}
+
+    /* ---------- Eigener Eintrag ---------- */
+    .me{border-color:var(--du)!important;box-shadow:0 0 0 1px rgba(86,216,255,.35),0 0 22px -6px rgba(86,216,255,.6)!important}
+    .du{flex:none;font:600 .62rem/1 var(--mono);letter-spacing:.08em;padding:4px 6px;border-radius:6px;background:var(--du);color:#04202a}
+    .step .du{position:absolute;top:8px;right:8px}
+    .step.me .du{top:-8px;right:50%;transform:translateX(50%)}
+
+    /* ---------- Leer, Fehler, Laden ---------- */
+    .state{text-align:center;border-radius:20px;padding:34px 22px;display:flex;flex-direction:column;align-items:center;gap:12px}
+    .state svg{width:54px;height:54px;fill:rgba(255,180,84,.14);stroke:var(--amber);stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 12px rgba(255,180,84,.45))}
+    .state h2{font:800 1.8rem/1.05 var(--display);text-transform:uppercase;max-width:18ch}
+    .state p{color:var(--muted);max-width:34ch}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;margin-top:4px;border:0;border-radius:12px;background:var(--accent);color:#1d0306;font-weight:600}
+    .sk{background:linear-gradient(100deg,rgba(200,212,255,.05) 30%,rgba(200,212,255,.16) 50%,rgba(200,212,255,.05) 70%) 0 0/300% 100%;animation:shimmer 1.3s linear infinite;border:1px solid var(--line);list-style:none}
+    .podium .sk{grid-row:1;border-radius:18px;height:146px}
+    .podium .sk:nth-child(1){grid-column:2;height:192px}
+    .podium .sk:nth-child(2){grid-column:1;height:158px}
+    .podium .sk:nth-child(3){grid-column:3}
+    .rows .sk{height:50px;border-radius:13px}
+    @keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+    footer{display:flex;justify-content:center;gap:18px;margin-top:30px;font-size:.78rem;color:var(--faint)}
+    footer a:hover{color:var(--ink)}
+    .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    @media(max-width:370px){.wrap{padding-inline:10px}.podium{gap:5px}.step{padding-inline:5px}.row{gap:9px;padding-inline:11px}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="back glass" id="back" href="gaming.html">← Zurück zum Hub</a>
+      <h1>Bestenliste <span>Arcade</span></h1>
+    </header>
+
+    <div class="bar glass" id="games" role="tablist" aria-label="Spiel wählen"></div>
+    <div class="periods">
+      <div class="bar" id="periods" role="tablist" aria-label="Zeitraum wählen"></div>
+      <span class="hint" id="hint"></span>
+    </div>
+
+    <div id="board" role="tabpanel" aria-live="polite"></div>
+    <p class="sr" id="live" role="status"></p>
+
+    <footer><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></footer>
+  </main>
+  <noscript>Die Bestenliste braucht JavaScript.</noscript>
+
+<script>
+(() => {
+'use strict';
+
+// Nur lesen. Tabelle, Filter und Sortierung sind dieselben wie in den Listen der Spiele:
+// eine gemeinsame Tabelle, das Spiel steckt als Präfix im Namen, Snake steht ohne Präfix.
+// since: Neustart der jeweiligen Liste, ältere Einträge zählen nicht (wie im Spiel).
+const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
+const KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
+const LIMIT = 25;
+const GAMES = [
+  { id: 'tetris', label: 'Tetris', prefix: 'TT:', since: '2026-12-23T08:20:58Z', order: 'score.desc,id.asc', nameKey: 'tt_name', href: 'tetris-duell/' },
+  { id: 'blockblast', label: 'Block Blast', prefix: 'BB:', since: '2026-12-23T08:58:54Z', order: 'score.desc', nameKey: 'bb_name', href: 'blockblast.html' },
+  { id: 'snake', label: 'Snake', prefix: '', order: 'score.desc', nameKey: 'sn_name', href: 'snake.html' },
+  { id: 'flappy', label: 'Flappy Makkus', prefix: 'FB:', since: '2026-12-23T09:26:02Z', order: 'score.desc', nameKey: 'fb_name', href: 'flappy.html' },
+  { id: 'cadet', label: 'Obsidian Cadet', prefix: 'PB:', order: 'score.desc,id.asc', nameKey: 'om_cadet_name', href: 'obsidian-cadet/' },
+];
+const PERIODS = [
+  { id: 'all', label: 'Gesamt', hint: '' },
+  { id: 'today', label: 'Heute', hint: 'seit 0 Uhr' },
+  { id: 'week', label: 'Woche', hint: 'seit Montag' },
+];
+const ICONS = {
+  crown: '<path d="M3 8l4.6 3.8L12 5l4.4 6.8L21 8l-1.8 10H4.8z"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z"/>',
+  medal: '<path d="M8 3l4 6 4-6M12 9a6 6 0 1 0 .01 0zM12 13v4"/>',
+  off: '<path d="M4 9a12 12 0 0 1 16 0M7 12.5a7.5 7.5 0 0 1 10 0M10 16a3 3 0 0 1 4 0M4 4l16 16"/>',
+};
+
+const $ = (id) => document.getElementById(id);
+const NUMBER = new Intl.NumberFormat('de-DE');
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const icon = (name) => {
+  const box = el('span');
+  box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; // feste Zeichen von oben
+  return box.firstChild;
+};
+const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+const params = new URLSearchParams(location.search);
+let game = GAMES.find((g) => g.id === params.get('spiel')) || GAMES[0];
+let period = PERIODS.find((p) => p.id === params.get('zeit')) || PERIODS[0];
+let running = null;
+
+/** Beginn des Zeitraums (Ortszeit), nie früher als der Neustart der Liste. */
+function start() {
+  let from = game.since ? new Date(game.since) : null;
+  if (period.id !== 'all') {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    if (period.id === 'week') day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+    if (!from || day > from) from = day;
+  }
+  return from?.toISOString();
+}
+
+async function fetchRows(signal) {
+  const query = new URLSearchParams({ select: 'name,score,profile_id', order: game.order, limit: LIMIT });
+  if (game.prefix) query.append('name', `like.${game.prefix}*`);
+  else for (const g of GAMES) if (g.prefix) query.append('name', `not.like.${g.prefix}*`);
+  const from = start();
+  if (from) query.append('created_at', `gte.${from}`);
+  const r = await fetch(`${API}?${query}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal });
+  if (!r.ok) throw new Error(`Bestenliste: HTTP ${r.status}`);
+  return r.json();
+}
+
+/** Mit Profil zählt die Profil-ID, sonst der auf diesem Gerät zuletzt benutzte Name. */
+function isMe() {
+  let session = null;
+  try { session = JSON.parse(read('om_profile_session') || 'null'); } catch { /* kaputt = abgemeldet */ }
+  const guest = read(game.nameKey);
+  return (row) => (session?.id && row.profile_id != null && String(row.profile_id) === String(session.id))
+    || (row.profile_id == null && !!guest && row.name === guest);
+}
+
+const badge = () => {
+  const b = el('span', 'du', 'DU');
+  b.setAttribute('aria-label', 'dein Eintrag');
+  return b;
+};
+
+function podium(rows) {
+  const list = el('ol', 'podium');
+  list.setAttribute('aria-label', 'Plätze 1 bis 3');
+  for (let i = 0; i < 3; i++) {
+    const row = rows[i];
+    const card = el('li', `step p${i + 1} in${row ? '' : ' free'}${row?.me ? ' me' : ''}`);
+    card.style.setProperty('--i', i);
+    card.append(icon(['crown', 'star', 'medal'][i]), el('span', 'rank', String(i + 1)),
+      el('span', 'name', row ? row.name : 'Noch frei'), el('span', 'score num', row ? NUMBER.format(row.score) : '–'));
+    if (row?.me) card.append(badge());
+    list.append(card);
+  }
+  return list;
+}
+
+function others(rows) {
+  const list = el('ol', 'rows');
+  list.start = 4;
+  rows.forEach((row, i) => {
+    const li = el('li', `row in${row.me ? ' me' : ''}`);
+    li.style.setProperty('--i', Math.min(i + 3, 12));
+    const name = el('span', 'name');
+    name.append(el('span', '', row.name));
+    if (row.me) name.append(badge());
+    li.append(el('span', 'rank num', String(i + 4)), name, el('span', 'score num', NUMBER.format(row.score)));
+    list.append(li);
+  });
+  return list;
+}
+
+function state(iconName, title, text, action) {
+  const box = el('div', 'state glass in');
+  box.append(icon(iconName), el('h2', '', title), el('p', '', text), action);
+  return box;
+}
+
+function skeleton() {
+  const top = el('ol', 'podium'), rest = el('ol', 'rows');
+  for (let i = 0; i < 3; i++) top.append(el('li', 'sk'));
+  for (let i = 0; i < 5; i++) rest.append(el('li', 'sk'));
+  top.setAttribute('aria-hidden', 'true');
+  rest.setAttribute('aria-hidden', 'true');
+  return [top, rest];
+}
+
+async function load() {
+  running?.abort();
+  const request = running = new AbortController();
+  const timer = setTimeout(() => request.abort(), 10000);
+  const board = $('board');
+  board.setAttribute('aria-busy', 'true');
+  // Schnelle Antworten sollen nicht aufblitzen: Skeleton erst nach kurzem Warten
+  board.replaceChildren();
+  const wait = setTimeout(() => board.replaceChildren(...skeleton()), 120);
+  const what = `${game.label}, ${period.label}`;
+  try {
+    const me = isMe();
+    const rows = (await fetchRows(request.signal)).map((r) => ({
+      name: String(r.name).slice(game.prefix.length), score: r.score, profile_id: r.profile_id,
+    })).map((r) => ({ ...r, me: me(r) }));
+    if (running !== request) return;
+    if (!rows.length) {
+      const play = el('a', 'btn', `${game.label} spielen`);
+      play.href = game.href;
+      board.replaceChildren(state('crown', 'Noch kein Eintrag – spiel die erste Runde!',
+        period.id === 'all' ? 'Der erste Platz wartet auf dich.' : `${period.id === 'today' ? 'Heute' : 'Diese Woche'} ist noch alles offen.`, play));
+    } else {
+      board.replaceChildren(podium(rows), ...(rows.length > 3 ? [others(rows.slice(3))] : []));
+    }
+    $('live').textContent = `${what}: ${rows.length} ${rows.length === 1 ? 'Eintrag' : 'Einträge'}`;
+  } catch {
+    if (running !== request) return; // inzwischen wurde umgeschaltet
+    const retry = el('button', 'btn', 'Noch mal versuchen');
+    retry.type = 'button';
+    retry.onclick = load;
+    board.replaceChildren(state('off', 'Keine Verbindung', 'Die Bestenliste ist gerade nicht erreichbar.', retry));
+    $('live').textContent = `${what}: nicht erreichbar`;
+  } finally {
+    clearTimeout(timer);
+    clearTimeout(wait);
+    if (running === request) board.removeAttribute('aria-busy');
+  }
+}
+
+/** Tab-Leiste mit Pfeiltasten. */
+function tabs(box, items, current, pick) {
+  const buttons = items.map((item) => {
+    const b = el('button', '', item.label);
+    b.type = 'button';
+    b.role = 'tab';
+    b.setAttribute('aria-controls', 'board');
+    b.onclick = () => select(item);
+    return b;
+  });
+  const mark = (item) => buttons.forEach((b, i) => {
+    const on = items[i] === item;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+    // Nur die Leiste verschieben, nicht die Seite
+    if (on) box.scrollTo({ left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+  });
+  function select(item) {
+    if (item === current) return;
+    current = item;
+    mark(item);
+    pick(item);
+  }
+  box.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = (items.indexOf(current) + step + items.length) % items.length;
+    select(items[i]);
+    buttons[i].focus({ preventScroll: true });
+  };
+  box.append(...buttons);
+  mark(current);
+}
+
+function changed() {
+  $('hint').textContent = period.hint;
+  const query = new URLSearchParams({ spiel: game.id, zeit: period.id });
+  history.replaceState(history.state, '', `?${query}`); // Tabs füllen den Verlauf nicht
+  load();
+}
+
+tabs($('games'), GAMES, game, (g) => { game = g; changed(); });
+tabs($('periods'), PERIODS, period, (p) => { period = p; changed(); });
+$('back').addEventListener('click', (e) => {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  location.replace('gaming.html');
+});
+// Zurück aus einem Spiel: neu laden, damit der frische Eintrag drinsteht
+addEventListener('pageshow', (e) => { if (e.persisted) load(); });
+changed();
+})();
+</script>
+</body>
+</html>
