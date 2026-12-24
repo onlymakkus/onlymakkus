@@ -640,7 +640,7 @@ const SKIN = {
   gloss: paint((c, l) => blend(blend(c, NIGHT, 0.34), blend(c, WHITE, 0.55), l * 0.85)),
 };
 const FOOD = [255, 59, 92], GEM = [255, 200, 87], MINT = [52, 245, 165];
-const TEXTS = { bonus: [`+${BONUS.points}`, 1.5, GEM], record: ['NEUER REKORD', 1.8, [255, 212, 94]] };
+const TEXTS = { food: ['+1', 0.95, [110, 255, 196]], bonus: [`+${BONUS.points}`, 1.5, GEM], record: ['NEUER REKORD', 1.8, [255, 212, 94]] };
 
 const lights = new Map();
 /** Weicher Lichtpunkt; hard = heller Kern für Funken */
@@ -751,8 +751,20 @@ function paintArt() {
   fog(N * 0.46, N * 0.44, N * 0.78, [15, 46, 36], 1); // #0f2e24
   fog(N * 0.12, N * 0.06, N * 0.5, [38, 92, 104], 0.3);
   // Schachfelder geben dem Boden Tiefe
-  g.fillStyle = 'rgba(255,255,255,.014)';
-  for (let y = 0; y < N; y++) for (let x = y % 2; x < N; x += 2) g.fillRect(x, y, 1, 1);
+  // Jede zweite Fliese ist poliert und fängt das Licht an der oberen Kante, wie auf dem Cover.
+  const polish = g.createLinearGradient(0, 0, 0.6, 1);
+  polish.addColorStop(0, 'rgba(170,255,220,.06)');
+  polish.addColorStop(0.45, 'rgba(255,255,255,.012)');
+  polish.addColorStop(1, 'rgba(0,0,0,.14)');
+  g.fillStyle = polish;
+  for (let y = 0; y < N; y++) for (let x = y % 2; x < N; x += 2) {
+    g.save();
+    g.translate(x, y);
+    g.fillRect(0, 0, 1, 1);
+    g.fillStyle = 'rgba(190,255,228,.07)';
+    g.fillRect(0.1, 0.05, 0.8, 0.045);
+    g.restore();
+  }
   const hair = Math.max(1, Math.round(layout.dpr)) / s;
   g.fillStyle = 'rgba(154,255,220,.075)';
   for (let i = 1; i < N; i++) { g.fillRect(i - hair / 2, -1, hair, N + 2); g.fillRect(-1, i - hair / 2, N + 2, hair); }
@@ -1265,8 +1277,15 @@ function drawApple(apple, kind, dt) {
     ctx.drawImage(glow, x - halo, y - halo, halo * 2, halo * 2);
   }
   ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = blink;
   const span = art[kind].span * born * (1 + beat * 0.04);
+  // Spiegelbild im polierten Boden
+  ctx.save();
+  ctx.translate(x, y + 0.84);
+  ctx.scale(1, -0.62);
+  ctx.globalAlpha = 0.2 * blink;
+  ctx.drawImage(art[kind], -span / 2, -span / 2, span, span);
+  ctx.restore();
+  ctx.globalAlpha = blink;
   ctx.drawImage(art[kind], x - span / 2, y - span / 2, span, span);
 
   ctx.lineCap = 'butt';
@@ -1306,6 +1325,17 @@ function shatter(dt) {
   }
 }
 
+/** Smaragdlicht, das der Kopf auf die Fliesen wirft */
+function headLight() {
+  if (!path.x.length) return;
+  const at = (v) => (game.wrap ? ((v % N) + N) % N : v), r = 2.4 + glowAt(0) * 1.2;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.2 + glowAt(0) * 0.14;
+  ctx.drawImage(light(MINT, false), at(path.x[0]) - r, at(path.y[0]) - r, r * 2, r * 2);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 function draw(dt) {
   const { dpr, cell, ox, oy } = layout, s = dpr * cell;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1315,6 +1345,7 @@ function draw(dt) {
   drawDust(dt);
   if (game.food) drawApple(game.food, 'food', dt);
   if (game.bonus) drawApple(game.bonus, 'bonus', dt);
+  if (state !== 'dead') headLight();
   if (state === 'dead' && game.end !== 'full') shatter(dt);
   if (state !== 'dead' || shattered < path.body || game.end === 'full') drawSnake(dt);
   fx.update(dt);
@@ -1415,6 +1446,7 @@ const events = {
     flare(orb, color);
     if (bonus) fx.ring(x, y, 3.4, color);
     if (bonus) fx.word(TEXTS.bonus, x, y - 0.6);
+    else if (!calm.matches) fx.word(TEXTS.food, x, y - 1.2, 0.7);
     sky.pulse(bonus ? 0.8 : 0.32, bonus ? 0.05 : 0);
     if (game.eaten % 12 === 0) sky.stage(game.eaten / 12);
 
