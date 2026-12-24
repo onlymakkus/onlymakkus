@@ -190,6 +190,7 @@
   </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 
+<script src="leaderboard-widget.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1171,23 +1172,7 @@ addEventListener('blur', pause);
 // ═════════ Bestenliste ═════════
 // Gemeinsame Tabelle aller Spiele der Seite, Flappy steht mit „FB:“ vor dem Namen darin.
 // Ist sie nicht erreichbar, läuft das Spiel normal weiter.
-const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
-const API_KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
-const PREFIX = 'FB:', MAX_SCORE = 2000;
-const SINCE = '2026-12-23T09:26:02Z'; // Neustart der Liste, ältere Einträge bleiben gespeichert, zählen aber nicht mehr
-
-async function request(query, options = {}) {
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
-  try {
-    const r = await fetch(API + query, {
-      ...options, signal: stop.signal,
-      headers: { apikey: API_KEY, Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json', ...options.headers },
-    });
-    if (!r.ok) throw new Error(`Bestenliste: HTTP ${r.status}`);
-    const text = await r.text();
-    return text ? JSON.parse(text) : null;
-  } finally { clearTimeout(timer); }
-}
+const MAX_SCORE = 2000;
 
 /** Angemeldetes Profil der Seite oder null */
 function profile() {
@@ -1200,10 +1185,10 @@ function profile() {
 async function showList() {
   const info = $('listInfo');
   try {
-    const rows = await request(`?name=like.${PREFIX}*&created_at=gte.${SINCE}&select=name,score&order=score.desc&limit=10`);
+    const rows = await window.OMLeaderboard.top('flappy', { limit: 10 });
     $('list').replaceChildren(...rows.map((r, i) => {
       const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name.slice(PREFIX.length);
+      name.textContent = r.name;
       score.textContent = fmt(r.score);
       li.append(`${i + 1}.`, name, score);
       return li;
@@ -1227,11 +1212,8 @@ $('save').addEventListener('submit', async (e) => {
   $('saveBtn').disabled = true;
   say('');
   try {
-    const row = { name: PREFIX + (p?.name || name), score };
-    if (p) row.profile_id = p.id;
-    await request('', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
-    if (!p) store.set(NAME, name);
-    if (round === flight) { $('save').hidden = true; say('Eingetragen.'); }
+    const { offline } = await window.OMLeaderboard.submitScore('flappy', name, score);
+    if (round === flight) { $('save').hidden = true; say(offline ? 'Offline gespeichert. Wird später übertragen.' : 'Eingetragen.'); }
     showList();
   } catch {
     if (round === flight) say('Das hat nicht geklappt. Versuch es gleich noch mal.');

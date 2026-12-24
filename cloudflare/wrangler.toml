@@ -1,0 +1,12 @@
+name = "om-scores"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "om-scores"
+database_id = "HIER-DIE-ID-AUS-SCHRITT-2"
+
+# Alle 6 Stunden eine kleine Anfrage an Supabase, damit die Datenbank nicht pausiert
+[triggers]
+crons = ["0 */6 * * *"]

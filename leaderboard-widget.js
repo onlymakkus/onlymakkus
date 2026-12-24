@@ -4,7 +4,7 @@
  *
  *   OMLeaderboard.getBest(gameId)                       → Platz 1 als {name, score, me} oder null
  *   OMLeaderboard.renderMini(selector, gameId, options) → Top-5-Karte
- *   OMLeaderboard.submitScore(gameId, name, score)      → {newPersonalBest, top3, rank}
+ *   OMLeaderboard.submitScore(gameId, name, score)      → {newPersonalBest, top3, rank, offline}
  *   OMLeaderboard.badge(selector, gameId)               → Ziel-Badge mit update(score) und refresh()
  *
  * gameId: tetris, blockblast, snake, flappy, cadet. Die Liste unten gilt auch für
@@ -52,59 +52,142 @@ function periodStart(period) {
 }
 
 // ═════════ Speicher ═════════
-// Nur dieser Block spricht mit der Datenbank. Für ein anderes Backend reicht es, die drei
-// Funktionen neu zu schreiben, der Rest der Datei bleibt.
-const backend = (() => {
+// Nur dieser Block spricht mit der Datenbank.
+
+// Adresse des Cloudflare-Workers, z. B. 'https://om-scores.<dein-name>.workers.dev'
+// (Anleitung in cloudflare/README.md). Leer = alles läuft weiter über Supabase.
+const WORKER_URL = '';
+
+async function http(url, options = {}) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+  options.signal?.addEventListener('abort', () => stop.abort());
+  try {
+    const r = await fetch(url, { ...options, signal: stop.signal });
+    if (!r.ok) throw Object.assign(new Error(`Bestenliste: HTTP ${r.status}`), { status: r.status });
+    const text = await r.text();
+    return { data: text ? JSON.parse(text) : null, headers: r.headers };
+  } finally { clearTimeout(timer); }
+}
+
+/** Ab wann Einträge zählen: Neustart der Liste oder Beginn des Zeitraums, je nachdem was später ist. */
+const startOf = (game, from) => [game.since && new Date(game.since), from].filter(Boolean).sort((a, b) => b - a)[0];
+
+// Beide Backends liefern {name, score, profileId, createdAt}, beste zuerst.
+const supabase = (() => {
   const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
   const KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
-
-  async function request(query, options = {}) {
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
-    options.signal?.addEventListener('abort', () => stop.abort());
-    try {
-      const r = await fetch(`${API}?${query}`, {
-        ...options, signal: stop.signal,
-        headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...options.headers },
-      });
-      if (!r.ok) throw new Error(`Bestenliste: HTTP ${r.status}`);
-      const text = await r.text();
-      return text ? JSON.parse(text) : null;
-    } finally { clearTimeout(timer); }
-  }
-
-  /** Filter auf die Einträge eines Spiels, frühestens ab `from`. */
-  function filter(game, from) {
-    const query = new URLSearchParams();
-    if (game.prefix) query.append('name', `like.${game.prefix}*`);
-    else for (const g of GAMES) if (g.prefix) query.append('name', `not.like.${g.prefix}*`);
-    const start = [game.since && new Date(game.since), from].filter(Boolean).sort((a, b) => b - a)[0];
-    if (start) query.append('created_at', `gte.${start.toISOString()}`);
-    return query;
-  }
+  const request = (query, options = {}) => http(`${API}?${query}`, {
+    ...options,
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...options.headers },
+  });
 
   return {
-    /**
-     * Beste Einträge als {name, score, profileId}. from: erst ab diesem Zeitpunkt,
-     * min: erst ab diesem Ergebnis, player: nur dieser Spieler ({profileId} oder {name}).
-     */
     async list(game, { limit, from, min, player, signal }) {
-      const query = filter(game, from);
+      const query = new URLSearchParams();
+      if (game.prefix) query.append('name', `like.${game.prefix}*`);
+      else for (const g of GAMES) if (g.prefix) query.append('name', `not.like.${g.prefix}*`);
+      const start = startOf(game, from);
+      if (start) query.append('created_at', `gte.${start.toISOString()}`);
       if (min !== undefined) query.set('score', `gte.${min}`);
       if (player?.profileId != null) query.set('profile_id', `eq.${player.profileId}`);
       else if (player) query.append('name', `eq.${game.prefix}${player.name}`);
-      query.set('select', 'name,score,profile_id');
+      query.set('select', 'name,score,profile_id,created_at');
       query.set('order', game.order);
       query.set('limit', limit);
-      const rows = await request(query, { signal });
-      return rows.map((r) => ({ name: String(r.name).slice(game.prefix.length), score: r.score, profileId: r.profile_id }));
+      const { data } = await request(query, { signal });
+      return data.map((r) => ({ name: String(r.name).slice(game.prefix.length), score: r.score, profileId: r.profile_id, createdAt: r.created_at }));
     },
     async insert(game, { name, score, profileId }) {
       const row = { name: game.prefix + name, score };
       if (profileId != null) row.profile_id = profileId;
       await request('', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
     },
+    async count() {
+      const { headers } = await request('select=id', { headers: { Prefer: 'count=exact', Range: '0-0' } });
+      return Number(headers.get('content-range')?.split('/')[1]);
+    },
   };
 })();
+
+const cloudflare = {
+  async list(game, { limit, from, min, player, signal }) {
+    // Nach Spieler oder Mindestpunktzahl filtert der Worker nicht, das passiert hier in den besten 100
+    const filtered = player || min !== undefined;
+    const query = new URLSearchParams({ game: game.id, limit: filtered ? 100 : limit });
+    const start = startOf(game, from);
+    if (start) query.set('since', start.toISOString());
+    const { data } = await http(`${WORKER_URL}/scores?${query}`, { signal });
+    const rows = data.map((r) => ({ name: r.player_name, score: r.score, profileId: r.profile_id, createdAt: r.created_at }));
+    return filtered ? rows.filter((r) => matches(r, { min, player })).slice(0, limit) : rows;
+  },
+  async insert(game, { name, score, profileId }) {
+    await http(`${WORKER_URL}/scores`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ game_id: game.id, player_name: name, score, profile_id: profileId ?? null }),
+    });
+    // Die Gaming-Erfolge im Profil zählt Supabase selbst, dafür geht eine Kopie dorthin
+    if (profileId != null) supabase.insert(game, { name, score, profileId }).catch(() => {});
+  },
+  async count() { return (await http(`${WORKER_URL}/scores/count`)).data.count; },
+};
+
+const remote = WORKER_URL ? cloudflare : supabase;
+
+// ---------- Rückfall auf localStorage ----------
+// om_lb_liste_<spiel>: zuletzt geladene Gesamtliste. om_lb_offen: noch nicht übertragene Ergebnisse.
+const PENDING = 'om_lb_offen';
+const stored = (key) => { try { const v = JSON.parse(read(key)); return Array.isArray(v) ? v : []; } catch { return []; } };
+const keep = (key, value) => write(key, JSON.stringify(value));
+const matches = (r, { min, player }) => (min === undefined || r.score >= min)
+  && (!player || (player.profileId != null ? String(r.profileId) === String(player.profileId) : r.name === player.name));
+/** Keine Verbindung oder Server kaputt. Eine Ablehnung (4xx) zählt nicht dazu. */
+const unreachable = (error) => !error.status || error.status >= 500;
+
+let flushing = false;
+async function flush() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    for (let entry; (entry = stored(PENDING)[0]);) {
+      try { await remote.insert(gameOf(entry.game), entry); } catch (error) { if (unreachable(error)) break; }
+      keep(PENDING, stored(PENDING).slice(1));
+    }
+  } finally { flushing = false; }
+}
+
+const backend = {
+  async list(game, options) {
+    const key = `om_lb_liste_${game.id}`;
+    try {
+      await flush();
+      const rows = await remote.list(game, options);
+      if (!options.from && !options.player && options.min === undefined && (options.limit >= stored(key).length || rows.length < options.limit)) keep(key, rows);
+      return rows;
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      const start = startOf(game, options.from);
+      const rows = [...stored(key), ...stored(PENDING).filter((e) => e.game === game.id)]
+        .filter((r) => (!start || new Date(r.createdAt) >= start) && matches(r, options))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, options.limit);
+      if (!rows.length) throw error; // nichts gespeichert: die Seite zeigt „nicht erreichbar“
+      rows.offline = true;
+      return rows;
+    }
+  },
+  /** true, wenn das Ergebnis erst einmal nur auf dem Gerät liegt. */
+  async insert(game, entry) {
+    try {
+      await remote.insert(game, entry);
+      return false;
+    } catch (error) {
+      if (!unreachable(error)) throw error;
+      keep(PENDING, [...stored(PENDING), { game: game.id, ...entry, createdAt: new Date().toISOString() }].slice(-50));
+      return true;
+    }
+  },
+};
+addEventListener('online', flush);
 
 /** Die besten Einträge: {name, score, me}. */
 async function top(gameId, { limit = 5, period = 'all', signal } = {}) {
@@ -112,10 +195,12 @@ async function top(gameId, { limit = 5, period = 'all', signal } = {}) {
   const rows = await backend.list(game, { limit, from: periodStart(period), signal });
   // Mit Profil zählt die Profil-ID, sonst der auf diesem Gerät zuletzt benutzte Name
   const session = profile(), guest = read(game.nameKey);
-  return rows.map(({ name, score, profileId }) => ({
+  const result = rows.map(({ name, score, profileId }) => ({
     name, score,
     me: profileId == null ? !!guest && name === guest : !!session && String(profileId) === String(session.id),
   }));
+  result.offline = !!rows.offline;
+  return result;
 }
 
 const getBest = async (gameId) => (await top(gameId, { limit: 1 }))[0] || null;
@@ -133,15 +218,15 @@ async function submitScore(gameId, name, score) {
   // Vor dem Eintragen fragen: eigener bisheriger Rekord und wer mindestens gleich gut war
   // (bei Gleichstand bleibt der ältere Eintrag vorn)
   const [before, better] = await Promise.all([
-    backend.list(game, { limit: 1, player: session ? { profileId: session.id } : { name: player } }),
-    backend.list(game, { limit: 3, min: score }),
+    remote.list(game, { limit: 1, player: session ? { profileId: session.id } : { name: player } }),
+    remote.list(game, { limit: 3, min: score }),
   ]).catch(() => [null, null]);
 
-  await backend.insert(game, { name: player, score, profileId: session?.id });
+  const offline = await backend.insert(game, { name: player, score, profileId: session?.id });
   if (!session) write(game.nameKey, player);
 
-  const rank = better && better.length < 3 ? better.length + 1 : null;
-  return { newPersonalBest: !!before && (!before.length || score > before[0].score), top3: rank !== null, rank };
+  const rank = !offline && better && better.length < 3 ? better.length + 1 : null;
+  return { newPersonalBest: !offline && !!before && (!before.length || score > before[0].score), top3: rank !== null, rank, offline };
 }
 
 /** Der Satz unter dem eigenen Ergebnis. rows: aktuelle Liste, saved: steht es schon drin? */
@@ -248,6 +333,7 @@ async function renderMini(containerSelector, gameId, { limit = 5, highlightScore
     if (elsewhere) elsewhere.textContent = text;
     else head.after(el('p', 'omlb-msg', text));
   }
+  if (rows.offline) head.firstChild.textContent = `Top ${limit} · offline`;
   box.replaceChildren(card);
   return rows;
 }
@@ -288,5 +374,7 @@ function badge(containerSelector, gameId) {
   return api;
 }
 
-window.OMLeaderboard = { games: GAMES, profile, top, getBest, submitScore, renderMini, badge, motivation };
+const count = () => remote.count();
+
+window.OMLeaderboard = { cloud: !!WORKER_URL, count, games: GAMES, profile, top, getBest, submitScore, renderMini, badge, motivation };
 })();
