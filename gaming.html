@@ -94,7 +94,7 @@
 
     /* ---------- COVER: bleiben in beiden Designs dunkel ----------
        .art            Rahmen, läuft im dunklen Design weich in den Kartentext aus (--aus = Richtung)
-       Motiv (canvas)  einmal gebacken, zoomt beim Hover
+       Motiv (img)     gerechnetes 3D-Bild aus covers/, zoomt beim Hover; fehlt es, die gebackene SVG-Szene (canvas)
        .art::after     Raster, Scanlines, Glasglanz, Vignette und Verlauf zum Text
        .art::before    Lichtstreifen, läuft beim Hover einmal durch */
     .art{--aus:to bottom;position:relative;overflow:hidden;background:#06070d;line-height:0;-webkit-mask-image:linear-gradient(var(--aus),#000 80%,transparent);mask-image:linear-gradient(var(--aus),#000 80%,transparent)}
@@ -106,14 +106,14 @@
     a:hover .art>.live{opacity:1;visibility:visible;transition-delay:0s}
     .art::after{content:'';position:absolute;inset:0;pointer-events:none;background:
       linear-gradient(to top,rgba(5,6,11,.72),rgba(5,6,11,.24) 18%,transparent 38%),
-      linear-gradient(118deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 30%,transparent 30.4%),
-      radial-gradient(75% 80% at 50% 46%,transparent 52%,rgba(3,4,8,.62)),
+      linear-gradient(118deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 30%,transparent 30.4%),
+      radial-gradient(75% 80% at 50% 46%,transparent 56%,rgba(3,4,8,.42)),
       repeating-linear-gradient(rgba(214,226,255,.05) 0 1px,transparent 1px 3px),
       repeating-linear-gradient(90deg,rgba(214,226,255,.04) 0 1px,transparent 1px 24px)}
     .art::before{content:'';position:absolute;z-index:1;top:-10%;bottom:-10%;left:0;width:42%;pointer-events:none;transform:translateX(-170%) skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.05) 25%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.05) 75%,transparent)}
     @media(hover:hover){
-      :is(.compact-card,.strip-card,.feature-card):hover .art>:is(canvas,svg,img){transform:scale(1.06)}
-      :is(.compact-card,.strip-card,.feature-card):hover .art::before{transform:translateX(330%) skewX(-20deg);transition:transform .85s cubic-bezier(.3,.1,.3,1)}
+      :is(.compact-card,.strip-card,.feature-card,.daily-card):hover .art>:is(canvas,svg,img){transform:scale(1.06)}
+      :is(.compact-card,.strip-card,.feature-card,.daily-card):hover .art::before{transform:translateX(330%) skewX(-20deg);transition:transform .85s cubic-bezier(.3,.1,.3,1)}
     }
     /* Bewegte Teile im Motiv laufen nur beim Hover, sonst müsste das Cover dauernd neu gezeichnet werden */
     .sweep{transform-origin:240px 150px;animation:turn 5s linear infinite}
@@ -195,22 +195,28 @@
     .dailies-info b{font-weight:500;color:var(--ink)}
     .komplett .dailies-info b{color:var(--ok)}
     .dailies-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-    .daily-card{--spiel:#3fe0a0;position:relative;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:3px 13px;padding:13px 14px;border-radius:14px;border:1px solid var(--edge);background:radial-gradient(90% 120% at 0 0,color-mix(in srgb,var(--spiel) 12%,transparent),transparent 65%),var(--glass);box-shadow:inset 0 1px 0 var(--shine);transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+    /* Kachel = Cover, Text liegt unten auf dem dunklen Verlauf und bleibt darum in beiden Designs hell */
+    .daily-card{--spiel:#3fe0a0;--offen:#ffb454;--ok:#3fe0a0;--aus:#d9a3a0;--faint:#b4bacb;--amber:#ffc06a;isolation:isolate;position:relative;overflow:hidden;min-width:0;min-height:204px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:14px;border-radius:14px;border:1px solid var(--edge);background:#07080e;color:#f5f3f0;box-shadow:inset 0 1px 0 var(--shine);transition:transform .25s var(--ease-out),border-color .25s var(--ease),box-shadow .25s var(--ease)}
+    .daily-card .art{position:absolute;inset:0;z-index:-1;-webkit-mask-image:none;mask-image:none;background:radial-gradient(80% 70% at 50% 30%,color-mix(in srgb,var(--spiel) 45%,#07080e),#07080e)}
+    .daily-card .art>:is(canvas,svg,img){height:76%}
+    .daily-card .art::after{background:
+      linear-gradient(to top,#07080e 24%,rgba(7,8,14,.8) 38%,rgba(7,8,14,.12) 58%,transparent 70%),
+      linear-gradient(118deg,rgba(255,255,255,.11),rgba(255,255,255,.03) 30%,transparent 30.4%),
+      repeating-linear-gradient(rgba(214,226,255,.05) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(90deg,rgba(214,226,255,.04) 0 1px,transparent 1px 24px)}
     .daily-card[data-daily="prism"]{--spiel:#ffb454}
     .daily-card[data-daily="vector"]{--spiel:#56d8ff}
     .daily-card[data-daily="cipher"]{--spiel:#c074ff}
     .daily-card[href]:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 70%,var(--amber));box-shadow:inset 0 1px 0 var(--shine),0 0 20px -8px var(--amber),0 12px 30px -16px var(--accent)}
     .daily-card[href]:active{transform:scale(.985)}
-    .daily-icon{grid-row:1/3;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#0a0c14;border:1px solid color-mix(in srgb,var(--spiel) 38%,transparent)}
-    .daily-icon svg{width:28px;height:28px;display:block}
     .daily-title{display:flex;align-items:baseline;gap:8px;min-width:0;font-family:'Big Shoulders Display';font-weight:800;font-size:1.55rem;line-height:1;text-transform:uppercase}
     .daily-title small{font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:.7rem;text-transform:none;color:var(--faint)}
-    .daily-state{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.5;color:var(--offen)}
+    .daily-state{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.5;color:var(--offen)}
     .daily-state::before{content:'';display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:currentColor;vertical-align:.06em}
     .daily-state.solved{color:var(--ok)}
     .daily-state.failed{color:var(--aus)}
     .daily-state.soon{color:var(--faint)}
-    .daily-streak{position:absolute;top:9px;right:11px;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.3;color:var(--amber)}
+    .daily-streak{position:absolute;top:9px;right:9px;padding:3px 7px;border-radius:7px;background:rgba(6,7,12,.78);border:1px solid rgba(255,255,255,.14);font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:.72rem;line-height:1.3;color:var(--amber)}
     .daily-streak[hidden]{display:none}
 
     /* ---------- THEMEN-REIHEN ---------- */
@@ -269,7 +275,6 @@
     footer a{padding:8px 0;transition:color .15s var(--ease)}
     footer a:hover{color:var(--accent-text);text-decoration:underline;text-underline-offset:4px}
 
-    @media(min-width:961px) and (max-width:1099px){.daily-title{flex-direction:column;gap:2px}}
     @media(max-width:960px){
       .dailies-grid{grid-template-columns:repeat(2,1fr)}
       .hero-body{grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px}
@@ -326,13 +331,9 @@
       .dailies-head{padding:4px 4px 11px}
       .dailies-info{flex-basis:100%;margin:0;justify-content:space-between}
       .dailies-grid{gap:8px}
-      .daily-card{grid-template-columns:34px minmax(0,1fr);gap:9px 10px;padding:11px}
-      .daily-icon{grid-row:1;width:34px;height:34px;border-radius:10px}
-      .daily-icon svg{width:22px;height:22px}
-      .daily-title{flex-direction:column;gap:2px;font-size:1.4rem}
-      .daily-title small{font-size:.68rem;line-height:1.2}
-      .daily-state{grid-column:1/-1}
-      .daily-streak{top:12px;right:10px;font-size:.68rem}
+      .daily-card{min-height:176px;padding:11px}
+      .daily-title{font-size:1.4rem}
+      .daily-streak{top:7px;right:7px;font-size:.68rem}
       .acct-name{display:none}
       .strip-card{column-gap:12px}
       .strip-card .art{width:104px}
@@ -343,15 +344,11 @@
     }
     @media(max-width:389px){
       .strip-go span{display:none}
-      .daily-card{grid-template-columns:28px minmax(0,1fr);gap:9px 8px;padding:10px}
-      .daily-icon{width:28px;height:28px;border-radius:8px}
-      .daily-icon svg{width:19px;height:19px}
+      .daily-card{padding:10px}
       .daily-title{font-size:1.2rem}
-      .daily-streak{right:8px;font-size:.62rem}
       .daily-state{font-size:.66rem}
       .daily-state::before{margin-right:5px}
     }
-    @media(max-width:349px){.daily-title{align-self:start}.daily-title small{display:none}.daily-streak{top:29px}}
 
     /* ---------- APP-HINWEIS (pwa.js blendet ihn ein) ---------- */
     .app-hint{position:fixed;z-index:900;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:6px;padding:5px;border-radius:14px;font-size:.84rem;line-height:1.35;background:linear-gradient(160deg,var(--line),transparent 50%),color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:fadeHint .4s var(--ease-out) both}
@@ -492,9 +489,9 @@
         <div class="carousel-slide" data-game="schwarmkern">
           <a href="schwarmkern/" class="feature-card glass" data-name="Schwarmkern">
             <div class="feature-visual">
-              <!-- Eigener Screenshot: Bild ins Repo legen und den Pfad eintragen, z. B. data-shot="bilder/schwarmkern.jpg".
-                   Leer oder nicht ladbar: Dann erscheint die gezeichnete Szene "schwarmkern" aus dem letzten Skript. -->
-              <div class="art" data-art="schwarmkern" data-shot=""><div class="badges"><span>SOLO</span><span>ARCADE</span></div></div>
+              <!-- Cover: data-shot zeigt auf das Bild, data-art auf die gezeichnete Szene, die einspringt, wenn das Bild fehlt.
+                   Neu rechnen: scripts/cover/README.md -->
+              <div class="art" data-art="schwarmkern" data-shot="covers/schwarmkern.webp"><div class="badges"><span>SOLO</span><span>ARCADE</span></div></div>
             </div>
             <div class="feature-content">
               <div class="feature-badge">Sci-Fi-Horde-Survivor</div>
@@ -508,7 +505,7 @@
         <div class="carousel-slide" data-game="rover-9">
           <a href="rover-9/" class="feature-card glass" data-name="ROVER-9">
             <div class="feature-visual">
-              <div class="art" data-art="rover" data-shot=""><div class="badges"><span class="hot">RPG</span><span>SOLO</span></div></div>
+              <div class="art" data-art="rover" data-shot="covers/rover.webp"><div class="badges"><span class="hot">RPG</span><span>SOLO</span></div></div>
             </div>
             <div class="feature-content">
               <div class="feature-badge">Sci-Fi-RPG-Adventure</div>
@@ -522,7 +519,7 @@
         <div class="carousel-slide" data-game="obsidian-drift">
           <a href="obsidian-drift/" class="feature-card glass" data-name="Obsidian Drift">
             <div class="feature-visual">
-              <div class="art" data-art="drift" data-shot=""><div class="badges"><span>3D</span><span>SOLO</span></div></div>
+              <div class="art" data-art="drift" data-shot="covers/drift.webp"><div class="badges"><span>3D</span><span>SOLO</span></div></div>
             </div>
             <div class="feature-content">
               <div class="feature-badge">3D-Antigrav-Racer</div>
@@ -536,7 +533,7 @@
         <div class="carousel-slide" data-game="shard-runner">
           <a href="shard-runner/" class="feature-card glass" data-name="Shard Runner">
             <div class="feature-visual">
-              <div class="art" data-art="shard" data-shot=""><div class="badges"><span>3D</span><span>SOLO</span></div></div>
+              <div class="art" data-art="shard" data-shot="covers/shard.webp"><div class="badges"><span>3D</span><span>SOLO</span></div></div>
             </div>
             <div class="feature-content">
               <div class="feature-badge">3D-Boss-Rush</div>
@@ -566,25 +563,25 @@
     </div>
     <div class="dailies-grid">
       <a href="wordle/" class="daily-card" data-daily="wordle" data-name="Wordle">
-        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><g stroke="#3fe0a0" stroke-width="1.6"><rect x="2" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="10.5" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0" fill-opacity=".16"/><rect x="19" y="4" width="7" height="7" rx="1.8" fill="#3fe0a0" fill-opacity=".16"/><rect x="2" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="10.5" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/><rect x="19" y="16" width="7" height="7" rx="1.8" fill="#3fe0a0"/></g></svg></span>
+        <span class="art" data-art="wordle" data-shot="covers/wordle.webp" aria-hidden="true"></span>
         <span class="daily-title">Wordle<small>Wort</small></span>
         <span class="daily-state">Offen</span>
         <span class="daily-streak" hidden></span>
       </a>
       <a href="prism/" class="daily-card" data-daily="prism" data-name="Prism">
-        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><defs><linearGradient id="prismKante" x1="3" y1="24" x2="23" y2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#ff5a4a"/><stop offset=".5" stop-color="#ffb454"/><stop offset="1" stop-color="#ffe28a"/></linearGradient></defs><path d="M1 17l8-3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M13 4L22 22H4Z" fill="#ffb454" fill-opacity=".14" stroke="url(#prismKante)" stroke-width="2" stroke-linejoin="round"/><g stroke-width="1.8" stroke-linecap="round"><path d="M19 12l8-1" stroke="#ff5a4a"/><path d="M20 15l7 1" stroke="#3fe0a0"/><path d="M21.5 18l5.5 3" stroke="#6f9bff"/></g></svg></span>
+        <span class="art" data-art="prism" data-shot="covers/prism.webp" aria-hidden="true"></span>
         <span class="daily-title">Prism<small>Farbe</small></span>
         <span class="daily-state">Offen</span>
         <span class="daily-streak" hidden></span>
       </a>
       <a href="vector/" class="daily-card" data-daily="vector" data-name="Vector">
-        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M4 22L15.5 22A11.5 11.5 0 0 0 11.5 13.2Z" fill="#56d8ff" fill-opacity=".22"/><path d="M15.5 22A11.5 11.5 0 0 0 11.5 13.2" stroke="#56d8ff" stroke-width="1.6"/><path d="M25 22H4L18.5 4.5" stroke="#56d8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="22" r="2.4" fill="#ffb454"/></svg></span>
+        <span class="art" data-art="vector" data-shot="covers/vector.webp" aria-hidden="true"></span>
         <span class="daily-title">Vector<small>Winkel</small></span>
         <span class="daily-state">Offen</span>
         <span class="daily-streak" hidden></span>
       </a>
       <a href="cipher/" class="daily-card" data-daily="cipher" data-name="Cipher">
-        <span class="daily-icon" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><g stroke-width="1.8" stroke-linejoin="round"><circle cx="8" cy="8" r="4.5" fill="#ff5a5a" stroke="#ff5a5a"/><path d="M20 3.5l5 9H15Z" stroke="#c074ff" fill="#c074ff" fill-opacity=".2"/><rect x="3.5" y="16" width="9" height="9" rx="1.5" stroke="#c074ff" fill="#c074ff" fill-opacity=".2"/><path d="M20 15l5.5 5.5-5.5 5.5-5.5-5.5Z" fill="#ff5a5a" stroke="#ff5a5a"/></g></svg></span>
+        <span class="art" data-art="cipher" data-shot="covers/cipher.webp" aria-hidden="true"></span>
         <span class="daily-title">Cipher<small>Code</small></span>
         <span class="daily-state">Offen</span>
         <span class="daily-streak" hidden></span>
@@ -607,42 +604,42 @@
     <div class="row-head"><h2 id="party-titel">Party &amp; Multiplayer</h2><p>Raumcode teilen und loslegen</p></div>
     <div class="compact-grid reveal">
       <a href="obsidian-imposter/" class="compact-card glass liste" data-name="Obsidian Imposter">
-        <div class="art" data-art="imposter"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="imposter" data-shot="covers/imposter.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">OBSIDIAN IMPOSTER</div>
         <div class="compact-sub">3–12 Spieler · QR</div>
         <p class="compact-desc">QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="obsidian-wizard/" class="compact-card glass liste" data-name="Obsidian Wizard">
-        <div class="art" data-art="wizard"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="wizard" data-shot="covers/wizard.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">OBSIDIAN WIZARD</div>
         <div class="compact-sub">3–6 Spieler</div>
         <p class="compact-desc">Sag deine Stiche voraus. Mit Freunden oder gegen Bots.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="obsidian-uno/" class="compact-card glass liste" data-name="Obsidian Uno">
-        <div class="art" data-art="uno"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="uno" data-shot="covers/uno.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">OBSIDIAN UNO</div>
         <div class="compact-sub">2–6 Spieler</div>
         <p class="compact-desc">Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="obsidian-disco/" class="compact-card glass liste" data-name="Obsidian Disco">
-        <div class="art" data-art="disco"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="disco" data-shot="covers/disco.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">OBSIDIAN DISCO</div>
         <div class="compact-sub">Companion · Bingo/Klassik</div>
         <p class="compact-desc">Begleiter für deine Hitster-Karten: scannen, Discokugel drehen, Song raten.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="schiffeversenken/" class="compact-card glass liste" data-name="Schiffe versenken">
-        <div class="art" data-art="schiffe"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="schiffe" data-shot="covers/schiffe.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">SCHIFFE VERSENKEN</div>
         <div class="compact-sub">1v1 · 3D</div>
         <p class="compact-desc">Per Einladungslink gegen Freunde oder gegen die KI.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="tetris-duell/" class="compact-card glass liste" data-name="Tetris">
-        <div class="art" data-art="tetris"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
+        <div class="art" data-art="tetris" data-shot="covers/tetris.webp"><div class="badges"><span class="mp" title="Multiplayer">MP</span></div></div>
         <div class="compact-title">TETRIS</div>
         <div class="compact-sub">1v1 / Solo</div>
         <p class="compact-desc">Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord.</p>
@@ -654,42 +651,42 @@
     <div class="row-head"><h2 id="action-titel">3D &amp; Große Action</h2><p>Nimm dir etwas Zeit</p></div>
     <div class="compact-grid grid-gross reveal">
       <a href="schwarmkern/" class="compact-card glass gross" data-name="Schwarmkern">
-        <div class="art" data-art="schwarmkern"><div class="badges"><span>SURVIVOR</span></div></div>
+        <div class="art" data-art="schwarmkern" data-shot="covers/schwarmkern.webp"><div class="badges"><span>SURVIVOR</span></div></div>
         <div class="compact-title">SCHWARMKERN</div>
         <div class="compact-sub">Horde, Bosse, Upgrades</div>
         <p class="compact-desc">Im Exosuit gegen den Schwarm. Halte durch, bis der Kern glüht.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="rover-9/" class="compact-card glass gross" data-name="ROVER-9">
-        <div class="art" data-art="rover"><div class="badges"><span>RPG-ADVENTURE</span></div></div>
+        <div class="art" data-art="rover" data-shot="covers/rover.webp"><div class="badges"><span>RPG-ADVENTURE</span></div></div>
         <div class="compact-title">ROVER-9</div>
         <div class="compact-sub">Der letzte Leuchtturm</div>
         <p class="compact-desc">Vier Sektoren, vier Leuchttürme, ein kleiner Roboter.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="obsidian-drift/" class="compact-card glass liste" data-name="Obsidian Drift">
-        <div class="art" data-art="drift"><div class="badges"><span>3D-RACER</span></div></div>
+        <div class="art" data-art="drift" data-shot="covers/drift.webp"><div class="badges"><span>3D-RACER</span></div></div>
         <div class="compact-title">OBSIDIAN DRIFT</div>
         <div class="compact-sub">Antigrav-Rennen</div>
         <p class="compact-desc">Drei Kurse, drei Runden, gegen deinen eigenen Ghost.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="shard-runner/" class="compact-card glass liste" data-name="Shard Runner">
-        <div class="art" data-art="shard"><div class="badges"><span>3D-BOSS-RUSH</span></div></div>
+        <div class="art" data-art="shard" data-shot="covers/shard.webp"><div class="badges"><span>3D-BOSS-RUSH</span></div></div>
         <div class="compact-title">SHARD RUNNER</div>
         <div class="compact-sub">Bosskämpfe</div>
         <p class="compact-desc">Drei Kolosse, eine Lichtklinge. Parieren oder ausweichen.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="signal-jump/" class="compact-card glass liste" data-name="Signal Jump">
-        <div class="art" data-art="signal"><div class="badges"><span>3D-PLATTFORMER</span></div></div>
+        <div class="art" data-art="signal" data-shot="covers/signal.webp"><div class="badges"><span>3D-PLATTFORMER</span></div></div>
         <div class="compact-title">SIGNAL JUMP</div>
         <div class="compact-sub">Parkour auf Zeit</div>
         <p class="compact-desc">Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="funke.html" class="strip-card lang glass" data-name="Der letzte Funke">
-        <div class="art" data-art="funke"></div>
+        <div class="art" data-art="funke" data-shot="covers/funke.webp"></div>
         <div class="strip-text">
           <div class="strip-title">Der letzte Funke</div>
           <div class="strip-sub">Text-Adventure</div>
@@ -703,28 +700,28 @@
     <div class="row-head"><h2 id="arcade-titel">Arcade &amp; Klassiker</h2><p>Kurz rein, Rekord jagen</p></div>
     <div class="compact-grid grid-klein reveal">
       <a href="obsidian-cadet/" class="compact-card glass" data-name="Obsidian Cadet">
-        <div class="art" data-art="cadet"><div class="badges"><span>FLIPPER</span></div></div>
+        <div class="art" data-art="cadet" data-shot="covers/cadet.webp"><div class="badges"><span>FLIPPER</span></div></div>
         <div class="compact-title">OBSIDIAN CADET</div>
         <div class="compact-sub">Space-Cadet-Style</div>
         <p class="compact-desc">Bumper treffen, Kugel retten, Highscore jagen.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="blockblast.html" class="compact-card glass" data-name="Block Blast">
-        <div class="art" data-art="blockblast"><div class="badges"><span>PUZZLE</span></div></div>
+        <div class="art" data-art="blockblast" data-shot="covers/blockblast.webp"><div class="badges"><span>PUZZLE</span></div></div>
         <div class="compact-title">BLOCK BLAST</div>
         <div class="compact-sub">Puzzle Edition</div>
         <p class="compact-desc">Blöcke platzieren, Reihen löschen, Combos bauen.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="snake.html" class="compact-card glass" data-name="Snake">
-        <div class="art" data-art="snake"><div class="badges"><span>CLASSIC</span></div></div>
+        <div class="art" data-art="snake" data-shot="covers/snake.webp"><div class="badges"><span>CLASSIC</span></div></div>
         <div class="compact-title">SNAKE</div>
         <div class="compact-sub">Classic Edition</div>
         <p class="compact-desc">Nicht gegen die Wand. Nicht in dich selbst.</p>
         <div class="compact-arrow">→</div>
       </a>
       <a href="flappy.html" class="compact-card glass" data-name="Flappy Makkus">
-        <div class="art" data-art="flappy"><div class="badges"><span>ARCADE</span></div></div>
+        <div class="art" data-art="flappy" data-shot="covers/flappy.webp"><div class="badges"><span>ARCADE</span></div></div>
         <div class="compact-title">FLAPPY MAKKUS</div>
         <div class="compact-sub">Ein Tap. Viel Frust.</div>
         <p class="compact-desc">Durch die Röhren fliegen ohne zu crashen.</p>
@@ -1447,9 +1444,9 @@
         schlange=schlange.then(function(){return backe(el,n);}).then(function(){return new Promise(function(r){setTimeout(r);});});
         if(bewegt[n])lebendig(el,n);
       }
-      // data-shot="pfad.jpg" zeigt ein Bild statt der Szene; fehlt die Datei, kommt die Szene zurück
+      // data-shot zeigt das gerechnete Bild; lädt es nicht, springt die gezeichnete Szene ein
       if(el.dataset.shot){
-        var img=new Image();img.alt='';img.onerror=function(){img.remove();draw();};
+        var img=new Image();img.alt='';img.loading='lazy';img.decoding='async';img.onerror=function(){img.remove();draw();};
         img.src=el.dataset.shot;el.insertBefore(img,el.firstChild);
       }else draw();
     });
