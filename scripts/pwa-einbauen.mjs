@@ -86,6 +86,7 @@ for (const [datei, spiel] of seiten) {
   }
 }
 for (const datei of ['manifest.json', 'pwa.js', 'icons/arcade-icon.svg', 'icons/arcade-icon-192.png']) eintragen(datei, 'hub');
+for (const name of readdirSync(join(site, 'covers')).sort()) if (ERLAUBT.has(extname(name))) eintragen(`covers/${name}`, 'hub');
 
 const sw = lesen('sw.js');
 const fertig = sw
