@@ -36,7 +36,9 @@ function aufnehmen(href) {
   if (ziel) aufnehmen(ziel);
   return true;
 }
-if (seiten.size < 2) throw new Error(`Keine Spiele in ${HUB} gefunden. Heißen die Klassen der Kacheln noch *-card?`);
+const spiele = seiten.size;
+aufnehmen('bestenliste.html'); // keine Kachel, gehört aber zur App
+if (spiele < 2) throw new Error(`Keine Spiele in ${HUB} gefunden. Heißen die Klassen der Kacheln noch *-card?`);
 
 // ---------- Kopf der Seiten ergänzen ----------
 // Eigene Angaben eines Spiels (z. B. interactive-widget) bleiben erhalten.
