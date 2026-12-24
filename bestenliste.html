@@ -125,23 +125,15 @@
   </main>
   <noscript>Die Bestenliste braucht JavaScript.</noscript>
 
+<script src="leaderboard-widget.js"></script>
 <script>
 (() => {
 'use strict';
 
-// Nur lesen. Tabelle, Filter und Sortierung sind dieselben wie in den Listen der Spiele:
-// eine gemeinsame Tabelle, das Spiel steckt als Präfix im Namen, Snake steht ohne Präfix.
-// since: Neustart der jeweiligen Liste, ältere Einträge zählen nicht (wie im Spiel).
-const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores';
-const KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf den anderen Seiten
+// Nur lesen. Spiele, Filter und Sortierung stehen in leaderboard-widget.js, das auch die
+// Listen in den Spielen zeichnet.
 const LIMIT = 25;
-const GAMES = [
-  { id: 'tetris', label: 'Tetris', prefix: 'TT:', since: '2026-12-23T08:20:58Z', order: 'score.desc,id.asc', nameKey: 'tt_name', href: 'tetris-duell/' },
-  { id: 'blockblast', label: 'Block Blast', prefix: 'BB:', since: '2026-12-23T08:58:54Z', order: 'score.desc', nameKey: 'bb_name', href: 'blockblast.html' },
-  { id: 'snake', label: 'Snake', prefix: '', order: 'score.desc', nameKey: 'sn_name', href: 'snake.html' },
-  { id: 'flappy', label: 'Flappy Makkus', prefix: 'FB:', since: '2026-12-23T09:26:02Z', order: 'score.desc', nameKey: 'fb_name', href: 'flappy.html' },
-  { id: 'cadet', label: 'Obsidian Cadet', prefix: 'PB:', order: 'score.desc,id.asc', nameKey: 'om_cadet_name', href: 'obsidian-cadet/' },
-];
+const GAMES = OMLeaderboard.games;
 const PERIODS = [
   { id: 'all', label: 'Gesamt', hint: '' },
   { id: 'today', label: 'Heute', hint: 'seit 0 Uhr' },
@@ -167,44 +159,10 @@ const icon = (name) => {
   box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; // feste Zeichen von oben
   return box.firstChild;
 };
-const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-
 const params = new URLSearchParams(location.search);
 let game = GAMES.find((g) => g.id === params.get('spiel')) || GAMES[0];
 let period = PERIODS.find((p) => p.id === params.get('zeit')) || PERIODS[0];
 let running = null;
-
-/** Beginn des Zeitraums (Ortszeit), nie früher als der Neustart der Liste. */
-function start() {
-  let from = game.since ? new Date(game.since) : null;
-  if (period.id !== 'all') {
-    const day = new Date();
-    day.setHours(0, 0, 0, 0);
-    if (period.id === 'week') day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-    if (!from || day > from) from = day;
-  }
-  return from?.toISOString();
-}
-
-async function fetchRows(signal) {
-  const query = new URLSearchParams({ select: 'name,score,profile_id', order: game.order, limit: LIMIT });
-  if (game.prefix) query.append('name', `like.${game.prefix}*`);
-  else for (const g of GAMES) if (g.prefix) query.append('name', `not.like.${g.prefix}*`);
-  const from = start();
-  if (from) query.append('created_at', `gte.${from}`);
-  const r = await fetch(`${API}?${query}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, signal });
-  if (!r.ok) throw new Error(`Bestenliste: HTTP ${r.status}`);
-  return r.json();
-}
-
-/** Mit Profil zählt die Profil-ID, sonst der auf diesem Gerät zuletzt benutzte Name. */
-function isMe() {
-  let session = null;
-  try { session = JSON.parse(read('om_profile_session') || 'null'); } catch { /* kaputt = abgemeldet */ }
-  const guest = read(game.nameKey);
-  return (row) => (session?.id && row.profile_id != null && String(row.profile_id) === String(session.id))
-    || (row.profile_id == null && !!guest && row.name === guest);
-}
 
 const badge = () => {
   const b = el('span', 'du', 'DU');
@@ -260,7 +218,6 @@ function skeleton() {
 async function load() {
   running?.abort();
   const request = running = new AbortController();
-  const timer = setTimeout(() => request.abort(), 10000);
   const board = $('board');
   board.setAttribute('aria-busy', 'true');
   // Schnelle Antworten sollen nicht aufblitzen: Skeleton erst nach kurzem Warten
@@ -268,10 +225,7 @@ async function load() {
   const wait = setTimeout(() => board.replaceChildren(...skeleton()), 120);
   const what = `${game.label}, ${period.label}`;
   try {
-    const me = isMe();
-    const rows = (await fetchRows(request.signal)).map((r) => ({
-      name: String(r.name).slice(game.prefix.length), score: r.score, profile_id: r.profile_id,
-    })).map((r) => ({ ...r, me: me(r) }));
+    const rows = await OMLeaderboard.top(game.id, { limit: LIMIT, period: period.id, signal: request.signal });
     if (running !== request) return;
     if (!rows.length) {
       const play = el('a', 'btn', `${game.label} spielen`);
@@ -290,7 +244,6 @@ async function load() {
     board.replaceChildren(state('off', 'Keine Verbindung', 'Die Bestenliste ist gerade nicht erreichbar.', retry));
     $('live').textContent = `${what}: nicht erreichbar`;
   } finally {
-    clearTimeout(timer);
     clearTimeout(wait);
     if (running === request) board.removeAttribute('aria-busy');
   }
