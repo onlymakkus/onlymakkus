@@ -2,7 +2,7 @@
 // kurz aufleuchten. Der Nebel wird sehr klein gemalt, das Vergrößern auf den
 // ganzen Bildschirm übernimmt per CSS der Browser (kostet fast nichts).
 const TAU = Math.PI * 2;
-const HUES = [222, 204, 186, 262, 232, 300, 168, 212, 340, 246]; // je Level, danach von vorn
+const HUES = [262, 222, 300, 204, 278, 232, 186, 318, 212, 246]; // je Level, danach von vorn
 
 const CLOUDS = [
   { x: 0.18, y: 0.24, r: 0.62, dh: 0, a: 0.5, sx: 0.07, sy: 0.05 },

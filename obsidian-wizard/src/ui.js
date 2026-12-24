@@ -2,6 +2,9 @@
 // sich aus dem Unterschied zur vorherigen Sicht, hier wird nichts entschieden.
 import { COLORS, COLOR_NAMES, isJester, isWizard, leadColor } from './gameEngine.js';
 import { TINT, backSvg, cardName, cardSvg, defs, glyph } from './cards.js';
+import { atmosphere, burst, confetti, flash, popup, ring, shake, tapGlow } from './polish.js';
+
+const GOLD = '#ffd27a', VIOLET = '#a46bff';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,6 +34,8 @@ function slab() {
 export function createUI({ sound, act, isHost }) {
   $('defs').innerHTML = defs();
   slab();
+  atmosphere({ after: $('slab'), grid: false });
+  tapGlow('.btn, #panel button');
 
   let msg = null; // letzte Nachricht vom Host
   let geo = {};
@@ -247,6 +252,18 @@ export function createUI({ sound, act, isHost }) {
           }
           node.animate([{ transform: start }, { transform: target }], { duration: 460, easing: 'cubic-bezier(.2,.9,.3,1)' });
         }
+        const [px, py] = trickSpot(seat), tint = TINT[card[0]] ?? GOLD;
+        setTimeout(() => {
+          if (!node.isConnected) return;
+          if (isWizard(card)) {
+            burst(px, py, { colors: [VIOLET, GOLD, '#fff'], count: 44, speed: 430, gravity: 160, life: 1 });
+            ring(px, py, { color: VIOLET, radius: 150, width: 5 });
+            ring(px, py, { color: GOLD, radius: 100, delay: 0.12 });
+            flash(VIOLET, 0.3);
+            shake($('trick'), 7);
+          } else if (isJester(card)) burst(px, py, { colors: ['#c8d0e8', '#8c99b5'], count: 12, speed: 180, gravity: 120 });
+          else burst(px, py, { colors: [tint, '#fff'], count: 12, speed: 220 });
+        }, calm.matches ? 0 : 400);
         if (isWizard(card)) sound.wizard();
         else if (isJester(card)) sound.jester();
         sound.card();
@@ -370,6 +387,12 @@ export function createUI({ sound, act, isHost }) {
       if (!box.open) box.showModal();
       if (!next.disabled) next.focus();
       if (won) sound.victory(); else if (over || mine.points < 0) sound.miss(); else sound.hit();
+      if (won) confetti({ colors: [GOLD, VIOLET, '#fff', '#6fd3ff'], count: 140 });
+      else if (!over && mine.points > 0) {
+        const r = $('resultTitle').getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, { colors: [GOLD, '#fff', VIOLET], count: 46, speed: 430 });
+        popup(signed(mine.points), r.left + r.width / 2, r.top - 8, { color: GOLD, size: 46 });
+      }
     }, 650);
   }
 
@@ -403,6 +426,10 @@ export function createUI({ sound, act, isHost }) {
       setTimeout(() => {
         banner(mine ? 'Dein Stich' : `Stich für ${msg.seats[view.winner]?.name ?? ''}`);
         sound.trick(mine);
+        const [px, py] = trickSpot(view.winner);
+        burst(px, py, { colors: mine ? [GOLD, '#fff', VIOLET] : [VIOLET, '#c8b8ff'], count: mine ? 36 : 18, speed: mine ? 380 : 260 });
+        ring(px, py, { color: mine ? GOLD : VIOLET, radius: mine ? 130 : 80, width: 4 });
+        if (mine) popup('+1 Stich', px, py - geo.tw, { color: GOLD, size: 34 });
       }, 560);
     } else if (turned && view.turn === view.seat) setTimeout(() => sound.turn(), fresh ? 700 : 150);
   }

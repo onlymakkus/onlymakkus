@@ -194,3 +194,15 @@ h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
   .callout.go { animation: calm 1.5s !important; }
   @keyframes calm { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* ---------- Politur: Smaragd und Bernstein vom Cover ---------- */
+:root { --fx1: #2ff0a0; --fx2: #ffb347; --fx3: #8fe9ff; --teal: #2ff0a0; }
+.atmo .atmo-light { opacity: .45; }
+.atmo .atmo-vignette { opacity: .75; }
+.glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 20px 55px rgba(0, 0, 0, .42), 0 0 44px -22px rgba(47, 240, 160, .6); border-color: rgba(150, 255, 215, .16); }
+.btn.primary:not(.fire) { background: linear-gradient(180deg, #8dfdd0, #2ff0a0 55%, #14c47e); color: #022014; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 10px 28px -12px rgba(47, 240, 160, .9); }
+.btn.primary:not(.fire):hover:not(:disabled) { background: linear-gradient(180deg, #aaffdd, #4cf7b0 55%, #1fd68d); }
+.fire { background: linear-gradient(180deg, #ff7a5c, #ff453a 55%, #d92b25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 30px -6px rgba(255, 69, 58, .9); }
+.panel h1 { background: linear-gradient(175deg, #fff 30%, #9dffd6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fleet .hull b.hit { box-shadow: 0 0 10px #ff7a3c; }
+.callout.hit { text-shadow: 0 0 34px rgba(255, 140, 60, .8), 0 4px 30px rgba(0, 0, 0, .7); }

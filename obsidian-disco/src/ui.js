@@ -1,6 +1,7 @@
 // Darstellung: zeigt den Stand, den der Host geschickt hat. Kennt den Song erst,
 // wenn aufgelöst ist.
 import { create as createQr } from 'qrcode';
+import { atmosphere, burst, centerOf, flash, ring, tapGlow } from './polish.js';
 import { answerFor, category, decadeOf, isJoker, WHEELS } from './game.js';
 import { Disco } from './disco.js';
 
@@ -26,12 +27,21 @@ export class UI {
     this.state = null;
     this.music = { state: 'none' };
     this.shownAt = 0;
+    atmosphere({ after: document.querySelector('.light') });
+    tapGlow('.btn, .buzz, .modes button');
     this.disco = new Disco($('disco'), {
       onClick: (speed) => { if (this.state?.host) sound.click(speed); },
       onLand: (silent) => {
         if (!silent && this.state?.host) { sound.land(); navigator.vibrate?.(40); }
         this.#lights(false);
         this.#paint();
+        const hit = this.state?.category && category(this.state.category, this.state.options.pivot);
+        if (!silent && hit && $('stage').clientWidth) {
+          const at = centerOf($('stage'));
+          ring(at.x, at.y, { color: hit.color, radius: at.w * 0.62, width: 6, life: 0.8 });
+          burst(at.x, at.y - at.h * 0.4, { colors: [hit.color, '#fff'], count: 34, speed: 380 });
+          flash(hit.color, 0.3);
+        }
       },
     });
     this.disco.setTimer(() => {
@@ -123,6 +133,34 @@ export class UI {
     if (state.bingo.names.length && (!old || state.bingo.n > old.bingo.n)) this.#celebrate(state, !old);
     else if (!state.bingo.names.length && $('win').open) $('win').close();
     this.#paint();
+    if (old) this.#juice(old, state);
+  }
+
+  /** Nur Optik: Was hat sich seit dem letzten Stand getan? */
+  #juice(old, s) {
+    const at = (id) => ($(id)?.clientWidth ? centerOf($(id)) : null);
+    if (old.phase !== 'solution' && s.phase === 'solution') {
+      const p = at('solution') ?? at('boardStage') ?? { x: innerWidth / 2, y: innerHeight * 0.35 };
+      burst(p.x, p.y - (p.h ?? 0) / 2, { colors: ['#ffc247', '#ff3d9a', '#35d6f0', '#fff'], count: 44, speed: 460 });
+      flash('#ffc247', 0.28);
+    }
+    if (s.buzz.holder >= 0 && !(old.buzz.holder >= 0)) {
+      const p = at('buzz') ?? at('buzzed');
+      if (p) {
+        ring(p.x, p.y, { color: '#ff3d9a', radius: 180, width: 6 });
+        burst(p.x, p.y, { colors: ['#ff3d9a', '#fff'], count: 30, speed: 420 });
+      }
+    }
+    if (!s.board || !old.board || old.board.cells.length !== s.board.cells.length) return;
+    for (const grid of ['grid', 'ownGrid']) {
+      if (!$(grid).clientWidth) continue;
+      s.board.cells.forEach((c, i) => {
+        if (!c.mark || old.board.cells[i].mark) return;
+        const p = centerOf($(grid).children[i]), color = category(c.k, s.options.pivot).color;
+        burst(p.x, p.y, { colors: [color, '#fff'], count: 24, speed: 260 });
+        ring(p.x, p.y, { color, radius: 60 });
+      });
+    }
   }
 
   get spinning() { return !!this.disco.spinning; }

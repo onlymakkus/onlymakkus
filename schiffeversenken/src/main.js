@@ -13,6 +13,7 @@ import { CODE_LENGTH, Room, cleanCode } from './net/room.js';
 import { createSound } from './audio.js';
 import { ENEMY, OWN, World } from './scene/world.js';
 import { $, hud } from './ui/hud.js';
+import { atmosphere, burst, confetti, flash, ring, shake, tapGlow } from './polish.js';
 
 const sound = createSound();
 const canvas = $('sea');
@@ -231,6 +232,7 @@ const on = {
       hud.status();
       $('leave').hidden = true;
       $('over').dataset.won = won ? 1 : 0;
+      if (won) confetti({ colors: ['#2ff0a0', '#ffb347', '#fff', '#8fe9ff'], count: 140 });
       $('overTitle').textContent = won ? 'Sieg' : 'Untergegangen';
       $('overText').textContent = won
         ? 'Die gegnerische Flotte liegt auf Grund.'
@@ -266,13 +268,34 @@ async function handOver(turn, wait) {
   await look(mine ? 'enemy' : 'own');
 }
 
+/** Feld auf dem Wasser → Punkt auf dem Bildschirm, nur für die Effekte. */
+function onScreen(board, x, y) {
+  const p = world.cellPos(board, x, y).project(world.camera);
+  return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight };
+}
+function sparks(board, x, y, kind) {
+  const p = onScreen(board, x, y);
+  if (kind === 'miss') {
+    ring(p.x, p.y, { color: '#8fe9ff', radius: 70 });
+    ring(p.x, p.y, { color: '#8fe9ff', radius: 45, delay: 0.16 });
+    return;
+  }
+  const big = kind === 'sunk';
+  burst(p.x, p.y, { colors: ['#ffb347', '#ff5a3c', '#fff3c4'], count: big ? 70 : 34, speed: big ? 560 : 380 });
+  ring(p.x, p.y, { color: '#ffb347', radius: big ? 170 : 90, width: big ? 6 : 4 });
+  flash(board === OWN ? '#ff453a' : '#ffb347', big ? 0.55 : 0.3);
+  if (board === OWN || big) shake($(board === OWN ? 'ownFleet' : 'enemyFleet'), big ? 12 : 8);
+}
+
 async function impact(board, { x, y, hit, sunk, over }) {
   if (!hit) {
     world.splash(board, x, y);
+    sparks(board, x, y, 'miss');
     hud.callout('miss', 'Wasser', coord(x, y), y);
     return pause(0.75);
   }
   world.hit(board, x, y);
+  sparks(board, x, y, sunk ? 'sunk' : 'hit');
   if (!sunk) {
     hud.callout('hit', 'Treffer', coord(x, y), y);
     return pause(1);
@@ -495,3 +518,7 @@ if (invited) {
   if (invited.length === CODE_LENGTH) openRoom(invited);
   else hud.notice('Der Einladungslink ist unvollständig.');
 }
+
+// Vignette über dem Wasser, Ring unter dem Finger auf den Knöpfen.
+atmosphere({ after: $('sea'), grid: false, motes: 0 });
+tapGlow('.btn');

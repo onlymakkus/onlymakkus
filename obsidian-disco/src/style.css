@@ -308,3 +308,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; }
 }
+
+/* ---------- Politur: Magenta, Gold und Cyan vom Cover ---------- */
+:root { --fx1: #ff3d9a; --fx2: #35d6f0; --fx3: #ffc247; }
+.btn.hot { background: linear-gradient(100deg, #ff3d9a, #ff6a4d 52%, #ffc247); color: #210512; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 12px 32px -10px rgba(255, 61, 154, .8); }
+.hero h1 span { background: linear-gradient(100deg, #ff7ac0, #ffc247 55%, #7fe9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.glass { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 24px 60px rgba(0, 0, 0, .45), 0 0 50px -24px rgba(255, 61, 154, .6); }
+#grid button.mark, #ownGrid button.mark { box-shadow: 0 0 18px -4px var(--c), inset 0 1px 0 rgba(255, 255, 255, .35); }
