@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "om-scores"
-database_id = "HIER-DIE-ID-AUS-SCHRITT-2"
+database_id = "56a937f4-d2e1-4712-b077-05f3845b35ed"
 
 # Alle 6 Stunden eine kleine Anfrage an Supabase, damit die Datenbank nicht pausiert
 [triggers]

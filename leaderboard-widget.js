@@ -56,7 +56,7 @@ function periodStart(period) {
 
 // Adresse des Cloudflare-Workers, z. B. 'https://om-scores.<dein-name>.workers.dev'
 // (Anleitung in cloudflare/README.md). Leer = alles läuft weiter über Supabase.
-const WORKER_URL = '';
+const WORKER_URL = 'https://om-scores.onlymakkus.workers.dev';
 
 async function http(url, options = {}) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
