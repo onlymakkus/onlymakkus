@@ -1,0 +1,20 @@
+/* Atmosphäre und Treffer-Feedback über dem Bild, unter den Anzeigen. Nur transform und opacity, damit es flüssig bleibt. */
+.juice { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.juice::before, .juice::after { content: ''; position: absolute; inset: 0; }
+.juice-edge { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 14vmin 2vmin currentColor; }
+.juice-pop { position: fixed; z-index: 3; pointer-events: none; white-space: nowrap; letter-spacing: .03em; text-transform: uppercase; font-variant-numeric: tabular-nums; text-shadow: 0 0 16px currentColor, 0 2px 4px rgba(0, 0, 0, .9); }
+.juice-pop { font-family: 'Big Shoulders Display', sans-serif; font-weight: 800; }
+/* Welt: dunkle Ecken, warmes Licht und langsam treibender Staub */
+.juice::before { background: radial-gradient(ellipse 80% 76% at 50% 48%, transparent 54%, rgba(4, 4, 10, .55) 100%), radial-gradient(ellipse 46% 40% at 50% 50%, rgba(255, 190, 110, .07), transparent 70%); opacity: 0; transition: opacity .5s; }
+.playing .juice::before { opacity: 1; }
+.juice::after {
+  inset: -260px 0 0; opacity: 0; animation: motes 26s linear infinite;
+  background: radial-gradient(1.6px 1.6px at 30px 40px, rgba(255, 214, 160, .7), transparent 100%), radial-gradient(1.2px 1.2px at 170px 190px, rgba(190, 215, 255, .55), transparent 100%), radial-gradient(1px 1px at 250px 90px, rgba(255, 255, 255, .45), transparent 100%);
+  background-size: 260px 260px;
+}
+.playing .juice::after { opacity: .55; }
+@keyframes motes { to { transform: translate3d(0, 260px, 0); } }
+@media (prefers-reduced-motion: reduce) { .juice::after { animation: none; } }
+/* Anzeigen bleiben über dem Randschatten */
+.map { z-index: 2; }
+[data-sheet='pause'] .juice-pop, [data-sheet='bench'] .juice-pop { visibility: hidden; }

@@ -3,6 +3,7 @@ import '@fontsource/chakra-petch/latin-600.css';
 import '@fontsource/chakra-petch/latin-700-italic.css';
 import '@fontsource/martian-mono/latin-500.css';
 import './style.css';
+import { clear, flash, pop } from './juice.js';
 import * as THREE from 'three';
 import { Sound } from './audio.js';
 import { ChaseCamera } from './camera.js';
@@ -95,7 +96,7 @@ class Game {
   }
 
   menu() {
-    this.state = 'menu'; this.input.release(); this.input.unlock();
+    this.state = 'menu'; clear(); this.input.release(); this.input.unlock();
     this.ui.courses(COURSES, this.bests, this.open, this.index);
     this.ui.screen('menu');
   }
@@ -111,7 +112,7 @@ class Game {
 
   /** Alles auf Anfang. Gebaut wird nichts neu, deshalb gibt es keine Ladezeit. */
   begin() {
-    this.sim.reset(); this.recorder.reset();
+    this.sim.reset(); this.recorder.reset(); clear();
     this.best = this.bests[this.index];
     const held = this.playing ? [...this.input.held] : [];
     this.input.release(); held.forEach((c) => this.input.held.add(c)); // wer W hält, läuft nach dem Neustart sofort weiter
@@ -193,7 +194,7 @@ class Game {
       case 'jump': sound.jump(); waves.add(x, y, z, 1.1, 0.3); sparks.burst(8, x, y, z, { color: PALE, spread: 4, lift: 2, life: 0.3 }); break;
       case 'double': sound.double(); waves.add(x, y, z, 1.7, 0.38); sparks.burst(16, x, y + 0.3, z, { color: CYAN, spread: 6, lift: -3, life: 0.35, pull: 6 }); break;
       case 'dash':
-        sound.dash(); eye.kick(1); this.dashLine = 1; this.flash = 1;
+        sound.dash(); eye.kick(1); this.dashLine = 1; this.flash = 1; flash('#ffab2e', 0.28, 280);
         for (let i = 0; i < 22; i++) sparks.emit(x + (Math.random() - 0.5) * 0.7, y + 0.3 + Math.random() * 1.2, z + (Math.random() - 0.5) * 0.7, sim.vx * (0.1 + Math.random() * 0.5), 0, sim.vz * (0.1 + Math.random() * 0.5), i % 3 ? AMBER : PALE, 0.3, 0);
         break;
       case 'land': {
@@ -207,11 +208,12 @@ class Game {
       case 'pad':
         this.at = this.spots.get(e.pad.block); this.world.padHit(e.pad, this.clock);
         sound.pad(); eye.kick(0.55); runner.land(20); waves.add(x, y, z, 3, 0.5);
+        pop('Schub', '#8ff0ff'); flash('#38dcff', 0.5);
         sparks.burst(46, x, y, z, { color: CYAN, spread: 3.5, lift: 17, life: 0.75, ring: 1.1, pull: 24 });
         this.#hint(e.pad.block); break;
       case 'ring': {
         const r = this.course.rings[e.index]; this.at = this.rings.get(e.index);
-        sound.ring(); eye.kick(0.3); this.flash = 1;
+        sound.ring(); eye.kick(0.3); this.flash = 1; pop('Dash bereit', '#9cc4ff'); flash('#5a9dff', 0.45);
         const rx = Math.cos(r.yaw), rz = -Math.sin(r.yaw);
         for (let i = 0; i < 34; i++) { const a = (i / 34) * 6.2832, c = Math.cos(a), s = Math.sin(a); sparks.emit(r.x + rx * c * 1.75, r.y + s * 1.75, r.z + rz * c * 1.75, rx * c * 5 + sim.vx * 0.3, s * 5, rz * c * 5 + sim.vz * 0.3, i % 2 ? BLUE : PALE, 0.5, 3); }
         break;
@@ -221,11 +223,12 @@ class Game {
       case 'gate': {
         const g = this.course.gates[e.index], old = this.best?.splits[e.index];
         sound.gate(); waves.add(g.x, g.y, g.z, 4, 0.6);
+        flash(old === undefined || old === null ? '#38dcff' : e.time < old ? '#5dffb0' : '#ff6a78', 0.45, 550);
         sparks.burst(30, g.x, g.y, g.z, { color: CYAN, spread: 2, lift: 8, life: 0.7, ring: g.half, pull: 8 });
         this.ui.split(e.index, e.time, old === undefined || old === null ? null : e.time - old);
         break;
       }
-      case 'die': sound.die(e.cause === 'laser'); eye.jolt(e.cause === 'laser' ? 1 : 0.3); sparks.burst(60, x, y + 0.8, z, { color: e.cause === 'laser' ? RED : CYAN, spread: 9, lift: 5, life: 0.5 }); break;
+      case 'die': flash('#ff3546', 0.75, 600); pop(e.cause === 'laser' ? 'Laser' : 'Absturz', '#ff8a94', 0.5, 0.42, 42); sound.die(e.cause === 'laser'); eye.jolt(e.cause === 'laser' ? 1 : 0.3); sparks.burst(60, x, y + 0.8, z, { color: e.cause === 'laser' ? RED : CYAN, spread: 9, lift: 5, life: 0.5 }); break;
       case 'spawn':
         this.from.x = x; this.from.y = y; this.from.z = z; this.fresh = true;
         this.at = sim.gate < 0 ? 0 : this.spots.get(this.course.gates[sim.gate].block);
@@ -243,6 +246,7 @@ class Game {
     if (run) this.bests[index] = run;
     let unlocked = null;
     if (index + 2 > this.open && index + 1 < COURSES.length) { this.open = index + 2; saveOpen(this.open); unlocked = COURSES[index + 1]; }
+    flash(run ? '#ffd27a' : '#38dcff', 0.85, 1100);
     this.sound.finish(!!run); this.eye.kick(0.8); this.world.arrive(true); this.ui.hint(null);
     for (let i = 0; i < 90; i++) {
       const a = Math.random() * 6.2832, c = Math.cos(a), s = Math.sin(a), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);

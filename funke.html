@@ -192,6 +192,20 @@ html[data-mood="fire"] .glow-fire,html[data-mood="wind"] .glow-cold,html[data-mo
 .toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translate(-50%,6px);width:max-content;max-width:calc(100vw - 32px);text-align:center;background:var(--solid);border:1px solid var(--edge);border-radius:999px;color:var(--ink);font-family:var(--f-mono);font-size:.68rem;letter-spacing:.06em;line-height:1.6;padding:10px 20px;z-index:700;opacity:0;box-shadow:0 0 30px var(--glow);transition:opacity .25s var(--ease),transform .25s var(--ease-out);pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* Fundstück: ein warmer Atemzug am Rand, der Rucksack antwortet */
+.fund{position:fixed;inset:0;z-index:14;pointer-events:none;opacity:0;background:radial-gradient(115% 100% at 50% 50%,transparent 55%,var(--glow) 82%,rgba(240,150,60,.3) 100%)}
+.fund.run{animation:fund 1.6s var(--ease)}
+@keyframes fund{30%{opacity:1}}
+#btnInventory.neu{animation:neu .7s var(--ease-out)}
+@keyframes neu{35%{transform:scale(1.14);border-color:var(--accent);color:var(--accent-text);box-shadow:0 0 22px var(--glow)}}
+/* Entscheidungen erscheinen nacheinander */
+.choices.show .choice-btn:not(.locked){animation:wahl .45s var(--ease-out) backwards}
+.choices.show .choice-btn:nth-child(2){animation-delay:.08s}
+.choices.show .choice-btn:nth-child(3){animation-delay:.16s}
+.choices.show .choice-btn:nth-child(n+4){animation-delay:.24s}
+@keyframes wahl{from{opacity:0;transform:translateY(8px)}}
+.screen-inner.skip .choice-btn{animation:none}
+
 /* SCROLLBAR */
 #screen::-webkit-scrollbar,.drawer-body::-webkit-scrollbar{width:6px}
 #screen::-webkit-scrollbar-thumb,.drawer-body::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
@@ -2488,6 +2502,10 @@ goTo('title', true);
   var drawer = document.getElementById('drawer');
   var ruhig = window.matchMedia('(prefers-reduced-motion: reduce)');
   var ort = null;
+  var besitz = null;   /* Zahl der Dinge im Rucksack beim letzten Bild */
+  var fund = document.createElement('div');
+  fund.className = 'fund'; fund.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(fund);
 
   /* Stimmung folgt der Klang-Szene der Story (Feuer, Wind, Generator, Stille) */
   function stimmung(){
@@ -2516,6 +2534,11 @@ goTo('title', true);
   function zaehler(){
     var n = state.node === 'title' ? 0 : state.inventory.length;
     if(n) btnInv.dataset.count = n; else delete btnInv.dataset.count;
+    /* Nur beim Weiterspielen: nach Titelbild oder Laden ist nichts neu gefunden */
+    if(besitz !== null && n > besitz && !ruhig.matches){
+      [[fund,'run'],[btnInv,'neu']].forEach(function(p){ p[0].classList.remove(p[1]); void p[0].offsetWidth; p[0].classList.add(p[1]); });
+    }
+    besitz = state.node === 'title' ? null : n;
   }
   new MutationObserver(function(muts){
     if(muts.some(function(m){ return m.removedNodes.length; })) neueSzene();

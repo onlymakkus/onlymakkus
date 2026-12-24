@@ -5,6 +5,7 @@ import { SECTORS } from './sectors/index.js';
 import { Minimap } from './minimap.js';
 import { INK } from './sprites.js';
 import { portrait } from './renderer.js';
+import { clear, flash, pop } from './juice.js';
 
 const $ = (id) => document.getElementById(id);
 const CPS = 46; // Buchstaben pro Sekunde
@@ -30,9 +31,17 @@ export class Ui {
       cells.replaceChildren(...Array.from({ length: max / 2 }, (_, i) => make('i', hp >= i * 2 + 2 ? 'full' : hp === i * 2 + 1 ? 'half' : '')));
       cells.setAttribute('aria-label', `Akku: ${(hp / 2).toLocaleString('de-DE')} von ${max / 2} Zellen`);
       $('hud').classList.toggle('low', hp <= 2);
-      if (l.hp > hp) { $('cells').classList.remove('hit'); void $('cells').offsetWidth; $('cells').classList.add('hit'); }
+      if (l.hp > hp) { $('cells').classList.remove('hit'); void $('cells').offsetWidth; $('cells').classList.add('hit'); flash('#ff5d4a', 0.7); }
+      else if (l.hp !== undefined && hp > l.hp && l.max === max) flash('#6df5b8', 0.35);
       Object.assign(l, { hp, max });
     }
+    // Neu dazugekommener Schrott steigt neben dem Zähler auf
+    if (l.scrap !== undefined && s.scrap > l.scrap) {
+      const at = $('scrap').closest('.status').getBoundingClientRect();
+      pop(`+${s.scrap - l.scrap}`, '#ffbe6e', (at.right + 30) / innerWidth, (at.top + at.height / 2) / innerHeight, 30);
+      $('scrap').animate([{ transform: 'scale(1.5)', color: '#ffbe6e' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    }
+    l.scrap = s.scrap;
     set($('scrap'), String(s.scrap));
     if ((this.goalT = (this.goalT ?? 0) - dt) <= 0) {
       this.goalT = 0.25;
@@ -41,6 +50,10 @@ export class Ui {
       const key = side.join('|');
       if (l.side !== key) { l.side = key; $('side').replaceChildren(...side.map((t) => make('li', '', t))); }
       const { text, on } = game.def.status(game), lit = `${game.def.id}${on.map(Number).join('')}`;
+      const count = on.filter(Boolean).length;
+      // Ein neues Licht geht an: warmer Schein am Rand
+      if (l.sector === game.def.id && count > l.count) { flash('#ffbe6e', 0.65, 1200); pop(`${text} ${count}/${on.length}`, '#ffd9a0', 0.5, 0.3, 36); }
+      Object.assign(l, { sector: game.def.id, count });
       if (l.lit !== lit) { l.lit = lit; $('relays').replaceChildren(...on.map((v) => make('i', v ? 'on' : ''))); $('relays').setAttribute('aria-label', `${text}: ${on.filter(Boolean).length} von ${on.length}`); $('relays').title = text; }
       const label = game.mode === 'play' ? game.spot()?.label || '' : '';
       if (l.label !== label) { l.label = label; set($('act').lastElementChild, label); $('act').hidden = !label; }
@@ -181,6 +194,7 @@ export class Ui {
   // ---------- Fenster ----------
   /** Zeigt genau ein Fenster: menu, pause, bench, ship, codex, end oder keines */
   open(name) {
+    if (name === 'menu') clear();
     for (const el of document.querySelectorAll('.sheet')) el.hidden = el.id !== name;
     $('veil').hidden = !name;
     document.body.dataset.sheet = name || '';
