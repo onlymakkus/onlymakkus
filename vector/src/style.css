@@ -154,3 +154,17 @@ h1 small { font: 500 .7rem var(--mono); letter-spacing: .04em; color: var(--ambe
   header { grid-column: 1 / -1; }
   .stage { position: sticky; top: 0; height: 100dvh; align-self: start; }
 }
+
+/* ---------- Politur: Cyan und Bernstein wie auf dem Cover ---------- */
+/* Das Radar selbst bekommt keine Skala und keine Punkte: sie wären ein Winkelmesser. */
+body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 90% at 50% 42%, transparent 52%, rgba(0,0,0,.55)), radial-gradient(1.5px 1.5px at 9% 17%, rgba(255,255,255,.45), transparent), radial-gradient(1px 1px at 27% 63%, rgba(255,255,255,.3), transparent), radial-gradient(1.5px 1.5px at 44% 9%, rgba(255,255,255,.28), transparent), radial-gradient(1px 1px at 68% 31%, rgba(255,255,255,.34), transparent), radial-gradient(1.5px 1.5px at 86% 12%, rgba(255,255,255,.4), transparent), radial-gradient(1px 1px at 92% 58%, rgba(255,255,255,.3), transparent), radial-gradient(1px 1px at 6% 82%, rgba(255,255,255,.28), transparent), radial-gradient(1.5px 1.5px at 74% 84%, rgba(255,255,255,.26), transparent); }
+.panel { padding: 8px; border-radius: 20px; border: 1px solid var(--edge); background: linear-gradient(160deg, rgba(200, 220, 255, .08), rgba(200, 220, 255, .015) 50%), rgba(14, 17, 25, .55); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 18px 40px -20px #000; }
+#radar { box-shadow: 0 0 0 1px rgba(62, 230, 255, .22), 0 0 0 7px rgba(62, 230, 255, .05), 0 0 70px -18px var(--cyan), 0 22px 50px rgba(0, 0, 0, .6); }
+#keys .btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -3px 0 rgba(0, 0, 0, .32), 0 5px 12px rgba(0, 0, 0, .35); font-variant-numeric: tabular-nums; }
+#keys .btn:active { box-shadow: inset 0 0 16px -4px var(--cyan); border-color: var(--cyan); }
+#slots li.new { animation: slot-in .45s cubic-bezier(.23, 1, .32, 1); }
+#result:not([hidden]) { animation: slot-in .5s cubic-bezier(.23, 1, .32, 1); }
+@keyframes slot-in { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+@media (max-width: 859px) { .panel { margin-inline: -4px; padding: 6px; } }
+@media (max-height: 700px) { .panel { padding: 4px 6px; } }
+@media (prefers-reduced-motion: reduce) { #slots li.new, #result:not([hidden]) { animation: none; } }

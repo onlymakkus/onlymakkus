@@ -93,7 +93,7 @@ async function submit() {
     if (enterQueued) { enterQueued = false; submit(); }
     return;
   }
-  if (status === 'won') { ui.celebrate(row); sound.win(); } else sound.lose();
+  if (status === 'won') { ui.celebrate(row); sound.win(); } else { ui.lost(); sound.lose(); }
   setTimeout(() => { if (mine === game && !ui.dialogOpen()) showResult(); }, status === 'won' ? 1900 : 1000);
 }
 

@@ -197,3 +197,22 @@ main { position: fixed; inset: 0; padding: var(--top) 0 var(--bottom); display: 
   .glow, .sheet[open] { animation: none; }
   .key, .btn, .date, .toast { transition: none; }
 }
+
+/* ---------- Politur: Smaragd und Gold wie auf dem Cover ---------- */
+/* Vignette, Sterne und ein Gitterboden. Alles steht still und kostet nach dem ersten Bild nichts. */
+body::before, body::after { content: ''; position: fixed; pointer-events: none; }
+body::before { inset: 0; background: radial-gradient(120% 90% at 50% 42%, transparent 52%, rgba(0,0,0,.55)), radial-gradient(1.5px 1.5px at 9% 17%, rgba(255,255,255,.45), transparent), radial-gradient(1px 1px at 27% 63%, rgba(255,255,255,.3), transparent), radial-gradient(1.5px 1.5px at 44% 9%, rgba(255,255,255,.28), transparent), radial-gradient(1px 1px at 68% 31%, rgba(255,255,255,.34), transparent), radial-gradient(1.5px 1.5px at 86% 12%, rgba(255,255,255,.4), transparent), radial-gradient(1px 1px at 92% 58%, rgba(255,255,255,.3), transparent), radial-gradient(1px 1px at 6% 82%, rgba(255,255,255,.28), transparent), radial-gradient(1.5px 1.5px at 74% 84%, rgba(255,255,255,.26), transparent), radial-gradient(70% 45% at 50% 0%, rgba(79, 227, 172, .12), transparent 70%); }
+body::after {
+  left: -50%; right: -50%; bottom: calc(var(--bottom) + 3 * var(--key) + 8px); height: 34%; opacity: .75; transform-origin: 50% 100%; transform: perspective(360px) rotateX(58deg);
+  background: repeating-linear-gradient(90deg, rgba(79, 227, 172, .2) 0 1px, transparent 1px 46px), repeating-linear-gradient(rgba(79, 227, 172, .16) 0 1px, transparent 1px 34px);
+  -webkit-mask: linear-gradient(transparent, #000 85%); mask: linear-gradient(transparent, #000 85%);
+}
+.day > span:not(.badge) { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--edge); background: var(--glass); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); color: var(--ink); font-weight: 500; }
+.tile { position: relative; text-shadow: 0 2px 3px rgba(0, 0, 0, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 5px 12px rgba(0, 0, 0, .38); }
+.tile::after { content: ''; position: absolute; inset: 2px 3px auto; height: 38%; border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, .13), transparent); pointer-events: none; }
+.tile.filled { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 0 14px rgba(170, 200, 255, .18), 0 5px 12px rgba(0, 0, 0, .38); }
+.tile.correct { box-shadow: inset 0 0 calc(var(--tile) * .3) rgba(96, 255, 192, .42), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 0 20px rgba(60, 220, 160, .34), 0 5px 12px rgba(0, 0, 0, .38); }
+.tile.present { box-shadow: inset 0 0 calc(var(--tile) * .26) rgba(255, 200, 104, .36), inset 0 -3px 0 rgba(0, 0, 0, .28), 0 0 18px rgba(240, 175, 70, .28), 0 5px 12px rgba(0, 0, 0, .38); }
+.tile.absent { box-shadow: inset 0 2px 7px rgba(0, 0, 0, .55); text-shadow: none; }
+.tile.absent::after { opacity: .4; }
+.key:not(.absent) { border-bottom-color: rgba(0, 0, 0, .45); }

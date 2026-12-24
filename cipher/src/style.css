@@ -117,3 +117,14 @@ body.ended .row:not(.done){display:none}
   body.ended .rule,body.ended .over p:not(.next){display:none}
   .over h2{font-size:1.4rem}
 }
+
+/* ---------- Politur: Violett und Neon wie auf dem Cover ---------- */
+.glow{background:radial-gradient(120% 90% at 50% 42%,transparent 52%,rgba(0,0,0,.55)),radial-gradient(1.5px 1.5px at 9% 17%, rgba(255,255,255,.45), transparent),radial-gradient(1px 1px at 27% 63%, rgba(255,255,255,.3), transparent),radial-gradient(1.5px 1.5px at 44% 9%, rgba(255,255,255,.28), transparent),radial-gradient(1px 1px at 68% 31%, rgba(255,255,255,.34), transparent),radial-gradient(1.5px 1.5px at 86% 12%, rgba(255,255,255,.4), transparent),radial-gradient(1px 1px at 92% 58%, rgba(255,255,255,.3), transparent),radial-gradient(1px 1px at 6% 82%, rgba(255,255,255,.28), transparent),radial-gradient(1.5px 1.5px at 74% 84%, rgba(255,255,255,.26), transparent),
+  radial-gradient(70% 45% at 50% 34%,rgba(150,80,255,.2),transparent 70%),radial-gradient(60% 40% at 8% 6%,rgba(34,228,255,.14),transparent 70%),radial-gradient(60% 40% at 94% 74%,rgba(255,70,170,.13),transparent 70%)}
+.glow::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(190,170,255,.14) 1px,transparent 1.4px);background-size:26px 26px;-webkit-mask:radial-gradient(70% 60% at 50% 45%,#000,transparent);mask:radial-gradient(70% 60% at 50% 45%,#000,transparent)}
+.panel{border-color:rgba(176,120,255,.42);box-shadow:var(--shine),0 0 34px -12px rgba(160,90,255,.75),inset 0 0 30px -18px rgba(160,90,255,.8)}
+.slot.full,.pin{box-shadow:0 0 16px -3px var(--c),inset 0 0 12px -4px var(--c),inset 0 2px 0 rgba(255,255,255,.22),inset 0 -4px 8px rgba(0,0,0,.35),0 6px 10px -4px #000}
+.secret .slot:not(.full){border-color:rgba(176,120,255,.45);color:#c9b4ff;box-shadow:inset 0 3px 8px rgba(0,0,0,.7),0 0 12px -4px rgba(160,90,255,.8)}
+.secret .slot.full{animation:unlock .45s cubic-bezier(.23,1,.32,1) backwards}
+.secret .slot:nth-child(2){animation-delay:.08s}.secret .slot:nth-child(3){animation-delay:.16s}.secret .slot:nth-child(4){animation-delay:.24s}
+@keyframes unlock{from{transform:rotateY(90deg) scale(.7);opacity:0}}

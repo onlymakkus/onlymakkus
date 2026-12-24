@@ -1,5 +1,6 @@
 import { SLOTS, TRIES, COLORS, dateKey, puzzleNumber, dailyCode, makeCode, score, statusOf, validGuess, currentStreak, recordResult, shareText, hubRecord } from './game.js';
 import * as audio from './audio.js';
+import { burst, popup, shake } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -183,6 +184,7 @@ function put(c) {
   game.draft[i] = c;
   renderRow(game.guesses.length);
   renderControls();
+  burst(rows[game.guesses.length].slots[i], COLORS[c].hex, { count: 8, speed: 110, size: 5 });
 }
 function clearSlot(r, i) {
   if (!playing() || r !== game.guesses.length || game.draft[i] === null) return;
@@ -227,6 +229,7 @@ async function check() {
     if (mine !== run) return;
     lamps[i].className = `${kinds[i]} pop`;
     audio.led(kinds[i]);
+    if (kinds[i] !== 'miss') burst(lamps[i], kinds[i] === 'exact' ? '#22e4ff' : '#ffac1f', { count: 7, speed: 90, size: 4 });
   }
   await wait(calm.matches ? 80 : 260);
   if (mine !== run) return;
@@ -235,6 +238,11 @@ async function check() {
   if (state === 'lost') audio.lose();
   $('live').textContent = state === 'won' ? 'Code geknackt' : state === 'lost' ? `Nicht geknackt. Der Code war ${game.code.map((c) => COLORS[c].name).join(', ')}.` : `Versuch ${r + 1}: ${resultWords(result)}`;
   render();
+  if (state === 'won') {
+    popup($('title').parentElement, 'Geknackt!', '#22e4ff');
+    secret.forEach((el, i) => burst(el, [COLORS[game.code[i]].hex, '#ffffff'], { count: 18, speed: 260 }));
+    shake(document.querySelector('main'), 4);
+  } else if (state === 'lost') shake(document.querySelector('main'), 8);
 }
 
 // ---------- Teilen ----------
