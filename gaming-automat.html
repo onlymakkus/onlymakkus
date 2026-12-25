@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4efe2">
+<title>Spielheft mit Automat — onlymakkus</title>
+<link rel="icon" href="icons/arcade-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+/* Experiment: das Spielheft (gaming-concept.html) mit dem 3D-Automaten (gaming-arcade.html). gaming.html bleibt der eigentliche Hub. */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --paper:#f4efe2;--ink:#16120f;--soft:#5a5147;--rule:#16120f;--red:#d62f14;--blue:#2436c9;--acid:#c6ee3b;
+  --disp:'Bricolage Grotesque','Arial Narrow',sans-serif;--serif:'Instrument Serif',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif;
+  --out:cubic-bezier(.23,1,.32,1);
+  --pad:clamp(16px,4vw,56px);
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+html{background:var(--paper);-webkit-text-size-adjust:100%;scroll-snap-type:y mandatory}
+body{color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;overflow-x:clip}
+/* Papierkorn: eine kleine, einmal gerasterte Kachel */
+body::after{content:'';position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.09;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img{display:block;max-width:100%;height:auto}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;z-index:60;background:var(--ink);color:var(--paper);padding:12px 16px}
+.skip:focus{top:calc(8px + var(--top))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{padding-left:calc(var(--pad) + var(--l));padding-right:calc(var(--pad) + var(--r))}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square}
+h2{font:800 clamp(3rem,11vw,9.5rem)/.82 var(--disp);font-stretch:75%;letter-spacing:-.015em;text-transform:uppercase}
+.aside{font:italic 400 clamp(1.25rem,2.2vw,1.9rem)/1.15 var(--serif);color:var(--soft);max-width:26ch}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 32px;padding-bottom:18px;border-bottom:3px solid var(--rule);margin-bottom:28px}
+
+/* ---------- Kopf ---------- */
+.top{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:2px solid var(--ink);padding-top:var(--top)}
+.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font:800 1.5rem/1 var(--disp);font-stretch:80%;display:flex;align-items:center;min-height:44px}
+.logo i{font-style:normal;color:var(--red)}
+.nav{position:relative;display:flex;margin-left:auto}
+.nav a,.nav button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:112px;font-weight:600;font-size:.95rem;z-index:1;transition:color .18s ease,transform .14s var(--out)}
+.nav .ind{position:absolute;left:0;top:0;width:112px;height:44px;background:var(--ink);border-radius:999px;opacity:0;transition:transform .26s var(--out),opacity .2s ease}
+.nav a[aria-current]{color:var(--paper)}
+.who{display:flex;align-items:center;min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;font-weight:600;font-size:.9rem;white-space:nowrap;max-width:180px;overflow:hidden;transition:transform .14s var(--out)}
+.who span{overflow:hidden;text-overflow:ellipsis}
+
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);font-weight:600;transition:transform .14s var(--out),background-color .18s ease,color .18s ease}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn b{font-weight:600;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* ---------- Kopf über den Titelseiten ---------- */
+.top{position:fixed;left:0;right:0;background:transparent;border-color:transparent;color:var(--t-now,var(--ink));transition:color .25s ease}
+.top .who{border-color:currentColor}
+.top .logo i{color:inherit}
+.top .nav{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s}
+.top.solid{background:var(--paper);border-color:var(--ink);color:var(--ink)}
+.top.solid .logo i{color:var(--red)}
+.top.solid .nav{opacity:1;visibility:visible}
+
+/* ---------- Bühne: steht fest, der Scroll blättert sie ---------- */
+.stage{position:fixed;inset:0 0 auto;z-index:0;height:100vh;height:100dvh;overflow:hidden;background:var(--paper)}
+.sheet{position:absolute;inset:0;background:var(--c);color:var(--t);box-shadow:0 -12px 34px rgba(22,18,15,.28);will-change:transform}
+.sheet:first-child{box-shadow:none}
+.masthead{position:absolute;left:0;right:0;top:var(--mast-top,70px);text-align:center;white-space:nowrap;
+  font:800 var(--fs,120px)/.82 var(--disp);font-stretch:75%;letter-spacing:-.02em;text-transform:uppercase}
+.masthead span{display:inline-block}
+.sheet:first-child .masthead span+span{color:var(--red)}
+.story,.stub{position:absolute;width:var(--side,300px);top:var(--under,45%);bottom:calc(64px + var(--bot));display:flex;flex-direction:column;justify-content:center}
+.story{left:calc(var(--pad) + var(--l))}
+.stub{right:calc(var(--pad) + var(--r))}
+.kicker{font:italic 400 clamp(1.3rem,2vw,1.8rem)/1.1 var(--serif);padding-bottom:10px;border-bottom:3px solid currentColor;margin-bottom:14px}
+.story p{font-size:clamp(1rem,1.25vw,1.15rem);font-weight:500;max-width:34ch;text-wrap:pretty}
+.stage .foot{margin-top:18px;font-weight:600;font-size:.85rem}
+
+/* Abreißticket mit Rekord */
+.board{position:relative;background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:8px 10px 0 rgba(22,18,15,.28);--hole:var(--c)}
+.sheet:first-child .board{background:var(--ink);color:var(--paper);--hole:var(--paper)}
+.tear{position:relative;border-top:3px dashed currentColor;padding:14px 16px 16px}
+.tear::before,.tear::after{content:'';position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--hole)}
+.tear::before{left:-10px}.tear::after{right:-10px}
+.record{padding:16px 18px 18px}
+.record h3{font:italic 400 1.3rem/1.2 var(--serif)}
+.value{display:block;font:800 clamp(3.4rem,6vw,5.6rem)/.95 var(--disp);font-stretch:75%;font-variant-numeric:tabular-nums;text-transform:uppercase}
+.value.text{font-size:2.6rem;line-height:1;padding:8px 0 4px}
+.board .holder{font-weight:600;font-size:.92rem;min-height:1.5em}
+.rows{list-style:none;margin-top:10px}
+.rows li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid currentColor;padding:5px 0;font-size:.85rem}
+.rows b{font-variant-numeric:tabular-nums}
+.stage .play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;margin:0;border-radius:999px;background:var(--ink);color:var(--paper);
+  font:800 1.6rem var(--disp);font-stretch:75%;text-transform:uppercase;letter-spacing:.02em;transition:transform .14s var(--out),background-color .18s ease,color .18s ease}
+.stage .play:active{transform:scale(.97)}
+.board .actions{flex-direction:column}
+.board .actions .btn{justify-content:center;border-color:var(--paper);min-width:0}
+.board .actions .btn.solid{background:var(--paper);color:var(--ink)}
+.board .big{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.board .big b{font:800 3.6rem/1 var(--disp);font-stretch:75%;font-variant-numeric:tabular-nums}
+
+/* ---------- Der Automat: bedruckter Karton in echtem 3D ---------- */
+.machine{position:absolute;inset:0;pointer-events:none;z-index:1}
+.fit{position:absolute;left:50%;top:50%;width:0;height:0}
+.shadow{position:absolute;left:-270px;top:292px;width:540px;height:86px;border-radius:50%;background:radial-gradient(closest-side,rgba(22,18,15,.55),rgba(22,18,15,.3) 55%,transparent)}
+.scene{position:absolute;width:0;height:0;perspective:1700px;perspective-origin:0 -190px}
+.cab{position:absolute;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-3deg) rotateY(-16deg)}
+.face{position:absolute;left:0;top:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d;background:var(--paper);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.shade{position:absolute;inset:0;background:#2b1a0c;opacity:0;pointer-events:none}
+.side{position:absolute;left:0;top:0;width:280px;height:640px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:visible}
+.side .edge{fill:none;stroke:var(--ink);stroke-width:5;stroke-linejoin:round}
+.side .art{fill:var(--acc)}
+.side text{font-family:var(--disp);font-weight:800;font-stretch:75%}
+.side .shade-p{fill:#2b1a0c;opacity:0}
+.marquee{position:absolute;inset:8px 12px;border:3px solid var(--ink);border-radius:6px;display:grid;place-content:center;text-align:center;background:var(--acc);color:var(--acc-t)}
+.marquee b{font:800 44px/.95 var(--disp);font-stretch:75%;text-transform:uppercase;white-space:nowrap}
+.marquee small{font:italic 400 13px/1.1 var(--serif)}
+.speaker{position:absolute;inset:9px 26px;background:radial-gradient(circle,var(--ink) 0 2.2px,transparent 2.8px) 0 0/10px 10px;
+  -webkit-mask-image:linear-gradient(90deg,#000 34%,transparent 36%,transparent 64%,#000 66%);mask-image:linear-gradient(90deg,#000 34%,transparent 36%,transparent 64%,#000 66%)}
+.speaker-om{position:absolute;inset:0;display:grid;place-items:center;font:800 24px var(--disp);font-stretch:75%}
+.bezel{position:absolute;inset:6px 12px;border-radius:12px;background:var(--ink)}
+.crt{position:absolute;inset:12px 14px;display:block;overflow:hidden;border-radius:7% / 9%;background:var(--ink);pointer-events:auto;box-shadow:0 0 0 3px var(--acc)}
+.crt img,.title-card{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.title-card{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--paper);font:italic 400 17px var(--serif)}
+.title-card b{font:800 84px/.9 var(--disp);font-stretch:75%}
+.title-card i{font-style:normal;color:var(--red)}
+.crt .glass{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 115% at 50% 46%,transparent 60%,rgba(0,0,0,.5) 86%,#000 101%),radial-gradient(70% 40% at 34% 6%,rgba(255,255,255,.18),transparent 70%)}
+.crt .glare{position:absolute;top:-30%;bottom:-30%;left:0;width:46%;transform:translateX(-60%) rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.1) 45%,transparent)}
+.start{position:absolute;left:0;right:0;bottom:7%;text-align:center;font:700 12px var(--sans);letter-spacing:.3em;color:#fff;text-shadow:0 1px 3px #000;animation:blink 1.6s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.15}}
+.face.deck{background:var(--acc)}
+.deck.away>span{visibility:hidden}
+.stickbase{position:absolute;left:52px;top:26px;width:52px;height:52px;border-radius:50%;background:var(--ink)}
+.stick{position:absolute;left:78px;top:52px;width:0;height:0;transform-style:preserve-3d}
+.rod{position:absolute;left:-4px;top:-38px;width:8px;height:38px;border-radius:4px;transform-origin:50% 100%;background:linear-gradient(90deg,#4a423a,#f4efe2 40%,#6b6156)}
+.ball{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,var(--ink) 40%);box-shadow:0 0 0 2px var(--paper)}
+.btn3d{position:absolute;width:30px;height:30px;transform-style:preserve-3d}
+.btn3d i{position:absolute;inset:0;border-radius:50%;background:#8d8474}
+.btn3d i:first-child{inset:-4px;background:var(--ink)}
+.btn3d i:nth-child(2){transform:translateZ(3px)}
+.btn3d i:nth-child(3){transform:translateZ(6px)}
+.btn3d i:last-child{transform:translateZ(9px);background:var(--paper);box-shadow:inset 0 0 0 2px var(--ink)}
+.lip{position:absolute;inset:0;background:var(--ink)}
+.players{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px;font:700 9px var(--sans);letter-spacing:.2em;color:var(--paper)}
+.coindoor{position:absolute;left:50%;top:14px;width:150px;height:108px;margin-left:-75px;border-radius:8px;border:3px solid var(--ink);display:flex;justify-content:center;gap:22px;padding-top:14px}
+.slot{width:36px;height:52px;border-radius:6px;background:var(--acc);border:3px solid var(--ink);display:grid;justify-items:center;align-content:center;gap:5px}
+.slot::before{content:'';width:5px;height:24px;border-radius:3px;background:var(--ink)}
+.slot::after{content:'1 OM';font:700 7px var(--sans);color:var(--acc-t)}
+.lock{position:absolute;bottom:9px;left:50%;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:var(--ink)}
+.kick{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--ink) 0 4px,#3a332c 4px 8px)}
+.back-art{position:absolute;inset:26px 30px;border:3px solid var(--ink);border-radius:10px;display:grid;align-content:space-between;justify-items:center;padding:28px 12px;font-weight:600}
+.back-art b{font:800 110px/1 var(--disp);font-stretch:75%}
+.back-art i{font-style:normal;color:var(--acc)}
+.vents{width:170px;height:110px;background:repeating-linear-gradient(var(--ink) 0 5px,transparent 5px 14px)}
+.dim{position:absolute;inset:0;z-index:2;background:var(--ink);opacity:0;pointer-events:none}
+
+.dots{position:absolute;z-index:1;left:50%;bottom:calc(8px + var(--bot));translate:-50% 0;display:flex;align-items:center;white-space:nowrap;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:0 6px}
+.dots button{min-width:40px;height:44px;display:grid;place-items:center}
+.dots button i{width:9px;height:9px;border-radius:99px;background:#b8ad98;transition:transform .2s var(--out),background-color .2s}
+.dots button[aria-current="true"] i{background:var(--ink);transform:scale(1.55)}
+.dots .all{display:flex;gap:6px;padding:0 12px;font-weight:600;font-size:.85rem}
+.stop{height:100vh;height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
+.library{position:relative;z-index:3;min-height:100svh;scroll-snap-align:start;box-shadow:0 -14px 40px rgba(22,18,15,.35)}
+
+/* ---------- Heute ---------- */
+.today{background:var(--ink);color:var(--paper);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px)}
+.today .head{--rule:var(--paper)}
+.today .aside{color:#cfc5b2}
+.tickets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,22px)}
+.ticket{position:relative;display:flex;flex-direction:column;background:var(--c);color:var(--ink);border-radius:14px;transition:transform .2s var(--out)}
+.ticket img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px 14px 0 0}
+.tbody{display:flex;flex-direction:column;padding:14px 16px 16px;border-bottom:3px dashed var(--ink)}
+.tbody strong{font:800 clamp(2rem,3.4vw,3.4rem)/.9 var(--disp);font-stretch:75%;text-transform:uppercase}
+.tbody em{font:italic 400 1.25rem/1.2 var(--serif)}
+.tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 16px 14px;font-weight:600;font-size:.92rem}
+/* Stanzlöcher an der Abrisskante */
+.ticket::before,.ticket::after{content:'';position:absolute;bottom:38px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.ticket::before{left:-10px}.ticket::after{right:-10px}
+.stamp{position:absolute;right:10px;top:10px;padding:6px 12px;background:var(--paper);border:3px double var(--ink);font:800 1.3rem/1 var(--disp);font-stretch:75%;text-transform:uppercase;transform:rotate(8deg);opacity:0}
+.ticket.solved .stamp{opacity:1;animation:stamp .26s var(--out)}
+@keyframes stamp{from{opacity:0;transform:rotate(8deg) scale(1.35)}}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:22px}
+.meter i{height:10px;background:#453d35}
+.meter i.on{background:var(--acid)}
+
+/* ---------- Index ---------- */
+.index{position:relative;isolation:isolate;padding-top:clamp(56px,8vw,112px);padding-bottom:clamp(56px,8vw,112px);--fg:var(--ink)}
+.flood{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .22s ease}
+.flood.on{opacity:1}
+.index.lit{color:var(--fg)}
+.index.lit .head,.index.lit .row,.index.lit .filters button{border-color:var(--fg)}
+.index.lit .aside{color:var(--fg)}
+.index.lit :focus-visible{outline-color:var(--fg)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters button{min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;font-weight:600;transition:transform .14s var(--out)}
+.filters sup{margin-left:6px;font-size:.7rem}
+.filters button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg,var(--paper))}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.list{list-style:none}
+.row{border-bottom:2px solid var(--ink)}
+.row .game{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;min-height:92px;padding:14px 0}
+.thumb{display:none}
+.txt{display:block;min-width:0;transition:transform .22s var(--out)}
+.title{display:block;font:800 clamp(2.2rem,5.2vw,5.4rem)/.9 var(--disp);font-stretch:75%;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere}
+.info{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-top:4px}
+.info em{font:italic 400 1.3rem/1.2 var(--serif)}
+.info span{font-size:.85rem;font-weight:500}
+.row .go{font-size:2rem;opacity:0;transform:translateX(-12px);transition:transform .2s var(--out),opacity .2s ease}
+.row .game.cur .go,.row .game:focus-visible .go{opacity:1;transform:none}
+.row.in{animation:drop .28s var(--out) both;animation-delay:calc(var(--i) * 24ms)}
+.viewer{position:sticky;top:calc(96px + var(--top))}
+.screen{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:4px;background:var(--ink);transform:rotate(1.2deg)}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewer p{margin-top:22px;font:italic 400 1.7rem/1.2 var(--serif);max-width:28ch;min-height:2.4em}
+
+/* ---------- Rekorde ---------- */
+.records{background:var(--blue);color:var(--paper);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px)}
+.records .head{--rule:var(--paper)}
+.records .aside{color:var(--paper)}
+.records :focus-visible,.today :focus-visible{outline-color:var(--acid)}
+.champs{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,4vw,64px)}
+.champs a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:18px 0;border-bottom:1px solid rgba(244,239,226,.45);transition:transform .2s var(--out)}
+.champs .g{grid-column:1/-1;font:italic 400 1.3rem/1.2 var(--serif)}
+.champs .n{font:800 clamp(1.8rem,3.4vw,3.2rem)/1 var(--disp);font-stretch:75%;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champs .s{font:600 1.25rem var(--sans);font-variant-numeric:tabular-nums;color:var(--acid)}
+.records .btn{margin-top:28px;border-color:var(--paper)}
+
+/* ---------- Schluss ---------- */
+.club{background:var(--acid);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px);display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between}
+.club p{margin-top:16px;max-width:42ch}
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:20px;padding-bottom:calc(20px + var(--bot));font-size:.9rem;font-weight:500}
+footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+
+/* Hover nur mit Maus */
+@media (hover:hover) and (pointer:fine){
+  .ticket:hover{transform:translateY(-8px) rotate(-1.2deg)}
+  .row .game:hover .txt{transform:translateX(14px)}
+  .champs a:hover{transform:translateX(10px)}
+  .btn:hover{background:var(--ink);color:var(--paper)}
+  .btn.solid:hover{background:var(--red)}
+  .records .btn:hover{background:var(--paper);color:var(--blue)}
+  .nav a:not([aria-current]):hover,.nav button:hover{color:var(--red)}
+}
+.btn:active,.who:active,.filters button:active,.nav a:active,.nav button:active{transform:scale(.97)}
+.ticket:active{transform:scale(.98);transition-duration:.12s}
+.champs a:active,.row .game:active .txt{transform:scale(.98)}
+.row .txt{transform-origin:left center}
+
+/* ---------- Schmaler ---------- */
+@media (max-width:1000px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .viewer{display:none}
+  .thumb{display:block;width:clamp(96px,26vw,190px);aspect-ratio:4/3;overflow:hidden;border-radius:3px;transition:transform .24s var(--out)}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .row .game{grid-template-columns:auto minmax(0,1fr)}
+  .row .go{display:none}
+  .row .game.cur .thumb{transform:rotate(-3deg) scale(1.06)}
+  .tickets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:700px){
+  .title{font-size:clamp(1.9rem,9.4vw,3.4rem);overflow-wrap:normal}
+  .champs{grid-template-columns:minmax(0,1fr)}
+  /* Navigation wandert in Daumennähe */
+  .top .wrap{justify-content:space-between}
+  .top{backdrop-filter:none}
+  .nav{position:fixed;left:calc(10px + var(--l));right:calc(10px + var(--r));bottom:calc(10px + var(--bot));z-index:40;margin:0;padding:5px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;box-shadow:0 8px 24px rgba(22,18,15,.25)}
+  .nav a,.nav button{width:auto;flex:1;font-size:.9rem}
+  .nav .ind{left:5px;top:5px;width:calc((100% - 10px)/4)}
+  footer{padding-bottom:calc(98px + var(--bot))}
+  body:not(.reading) .nav{opacity:0!important;visibility:hidden!important}
+}
+@media (max-width:420px){
+  .tbody,.tfoot{padding-left:12px;padding-right:12px}
+  .ticket::before,.ticket::after{bottom:60px}
+  .tfoot{flex-direction:column;min-height:72px}
+}
+
+/* Der Automat bleibt unscharf hinter dem Heft stehen */
+.today{background:rgba(22,18,15,.93);padding-top:calc(72px + var(--top) + clamp(24px,4vw,56px))}
+.index{background:rgba(244,239,226,.9)}
+.club{background:var(--acid)}
+footer{background:var(--paper)}
+@media (hover:hover) and (pointer:fine){
+  .stage .play:hover{background:var(--acc);color:var(--acc-t)}
+  .board .actions .btn:hover{background:var(--red);border-color:var(--red);color:var(--paper)}
+}
+/* ---------- Hochformat: Titel oben, Ticket unten ---------- */
+@media (max-width:899px) and (orientation:portrait){
+  .story,.stub{left:calc(16px + var(--l));right:calc(16px + var(--r));width:auto;max-width:460px;margin-inline:auto;display:block;bottom:auto}
+  .story{top:var(--under,160px);text-align:center}
+  .stub{top:auto;bottom:calc(64px + var(--bot))}
+  .kicker{font-size:1.25rem;padding-bottom:6px;margin-bottom:8px}
+  .story p{font-size:.92rem;line-height:1.4;margin-inline:auto}
+  .story .foot{display:none}
+  .board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;box-shadow:5px 6px 0 rgba(22,18,15,.28)}
+  .record{padding:10px 14px 12px}
+  .record h3{font-size:1rem}
+  .value{font-size:2.6rem}.value.text{font-size:1.5rem;padding:4px 0}
+  .board .holder{font-size:.78rem;line-height:1.3}
+  .rows{display:none}
+  .tear{border-top:0;border-left:3px dashed currentColor;display:flex;align-items:center;padding:12px}
+  .tear::before,.tear::after{left:-11px;right:auto;top:-10px}
+  .tear::after{top:auto;bottom:-10px}
+  .tear{min-width:0}
+  .tear .play,.tear .actions{width:100%;min-width:0}
+  .board .actions #resume{flex-direction:column;gap:0;line-height:1.25;padding-block:4px}
+  .board .actions #resume b{max-width:100%}
+  .board .big b{font-size:2.6rem}
+  .board .actions{gap:8px}
+  .board .actions .btn{min-height:44px;padding:0 10px;font-size:.85rem}
+  .dots button{min-width:34px}
+}
+@media (max-width:899px) and (orientation:portrait) and (max-height:720px){
+  .story p{display:none}
+}
+/* Flache Fenster (Handy quer) */
+@media (max-height:520px){
+  .story p,.story .foot,.rows,.start{display:none}
+  .stub{top:calc(var(--under,40%) - 8px);bottom:56px}
+  .record{padding:8px 12px}.record h3{font-size:1rem}
+  .value{font-size:2.2rem}.value.text{font-size:1.3rem;padding:2px 0}
+  .board .holder{font-size:.75rem}
+  .tear{padding:8px 12px}
+  .stage .play{min-height:44px;font-size:1.3rem}
+  .board .actions{gap:6px}.board .actions .btn{min-height:44px}
+  .board .big b{font-size:2rem}
+  .sheet:first-child .record{display:none}
+  .sheet:first-child .tear{border-top:0}
+  .sheet:first-child .tear::before,.sheet:first-child .tear::after{display:none}
+}
+@media (max-width:700px){
+  .top:not(.solid) .nav{opacity:0;visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-snap-type:y proximity}
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
+  .ticket:hover,.row .game:hover .txt,.row .game.cur .thumb,.champs a:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol></svg>
+<a class="skip" href="#index">Zu allen Spielen</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="onlymakkus Startseite">OM<i>.</i></a>
+    <nav class="nav" aria-label="Bereiche">
+      <span class="ind" aria-hidden="true"></span>
+      <a href="#heute">Heute</a>
+      <a href="#index">Spiele</a>
+      <a href="#rekorde">Rekorde</a>
+      <button type="button" data-dice>Würfeln</button>
+    </nav>
+    <a class="who" href="profile.html"><span id="who">Anmelden</span></a>
+  </div>
+</header>
+
+<div class="stage" id="stage">
+  <div id="sheets">
+    <section class="sheet" style="--c:#f4efe2;--t:#16120f" aria-label="Titelseite">
+      <h1 class="masthead" aria-label="Spielheft"><span>Spiel</span><span>heft</span></h1>
+      <div class="story"><p class="kicker" id="date">Gaming Area</p><p>Siebzehn Spiele und vier Rätsel. Alles im Browser, nichts zu installieren.</p><p class="foot">Scrollen zum Blättern ↓</p></div>
+      <div class="stub"><div class="board"><div class="record"><h3>Rätsel von heute</h3><p class="big"><b id="count">0/4</b><span>gelöst</span></p><p class="holder">Neue in <span id="reset">00:00:00</span></p></div>
+        <div class="tear"><div class="actions">
+          <a class="btn solid game" id="resume" href="#index" hidden>Weiter mit <b></b></a>
+          <button type="button" class="btn" data-dice>Such mir eins aus</button>
+        </div></div></div></div>
+    </section>
+  </div>
+  <div class="machine">
+    <div class="fit" id="fit">
+      <div class="shadow" aria-hidden="true"></div>
+      <div class="scene"><div class="cab" id="cab"></div></div>
+    </div>
+  </div>
+  <div class="dim" id="dim"></div>
+  <nav class="dots" id="dots" aria-label="Seiten im Heft"></nav>
+  <p class="sr" id="live" role="status"></p>
+</div>
+
+<main>
+<div aria-hidden="true"><div class="stop"></div><div class="stop"></div><div class="stop"></div><div class="stop"></div><div class="stop"></div></div>
+<div class="library" id="library">
+<section class="today wrap" id="heute" aria-labelledby="h-heute">
+  <div class="head">
+    <div><h2 id="h-heute">Heute</h2><p class="aside">Vier Rätsel, ein Versuch pro Tag.</p></div>
+  </div>
+  <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="tickets">
+<a class="game ticket" href="wordle/" data-daily="wordle" data-name="Wordle" style="--c:#3fbf6b">
+<img src="covers/wordle.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Wordle</strong><em>Wort</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="prism/" data-daily="prism" data-name="Prism" style="--c:#ffb629">
+<img src="covers/prism.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Prism</strong><em>Farbe</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="vector/" data-daily="vector" data-name="Vector" style="--c:#46c9f0">
+<img src="covers/vector.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Vector</strong><em>Winkel</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="cipher/" data-daily="cipher" data-name="Cipher" style="--c:#c7a3ff">
+<img src="covers/cipher.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Cipher</strong><em>Code</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+  </div>
+</section>
+
+<section class="index wrap" id="index" aria-labelledby="h-index">
+  <div class="flood" aria-hidden="true"></div><div class="flood" aria-hidden="true"></div>
+  <div class="head">
+    <h2 id="h-index">Alle Spiele</h2>
+    <p class="aside">Fahr drüber, und das Heft nimmt die Farbe des Spiels an.</p>
+  </div>
+  <div class="filters" role="group" aria-label="Spiele filtern">
+    <button type="button" data-f="" aria-pressed="true">Alle</button>
+    <button type="button" data-f="party" aria-pressed="false">Zusammen</button>
+    <button type="button" data-f="action" aria-pressed="false">Abenteuer &amp; Action</button>
+    <button type="button" data-f="arcade" aria-pressed="false">Kurz mal</button>
+  </div>
+  <p class="sr" role="status" id="filterInfo"></p>
+  <div class="split">
+    <ul class="list">
+<li class="row" data-cats="action"><a class="game" href="schwarmkern/" data-name="Schwarmkern" data-c="#c8280f" data-t="#f4efe2" data-shot="covers/schwarmkern.webp" data-desc="Im Exosuit gegen den Schwarm. Kerne sammeln, Waffen entwickeln, Bosse legen.">
+<span class="thumb"><img src="covers/schwarmkern.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Schwarmkern</span><span class="info"><em>Horde-Survivor</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-imposter/" data-name="Obsidian Imposter" data-c="#9c0f4c" data-t="#f4efe2" data-shot="covers/imposter.webp" data-desc="QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.">
+<span class="thumb"><img src="covers/imposter.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Imposter</span><span class="info"><em>Partyspiel</em><span>3 bis 12 Spieler, QR</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="rover-9/" data-name="ROVER-9" data-c="#ffb629" data-t="#16120f" data-shot="covers/rover.webp" data-desc="Ein kleiner Roboter, vier dunkle Sektoren und vier Leuchttürme, die wieder leuchten sollen.">
+<span class="thumb"><img src="covers/rover.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">ROVER-9</span><span class="info"><em>RPG-Adventure</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action arcade"><a class="game" href="obsidian-getaway/" data-name="Obsidian Getaway" data-c="#2436c9" data-t="#f4efe2" data-shot="covers/getaway.webp" data-desc="Liefern, driften, abhauen: eine Neon-Stadt von oben, mit Polizei im Nacken.">
+<span class="thumb"><img src="covers/getaway.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Getaway</span><span class="info"><em>Open-City-Racer</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-uno/" data-name="Obsidian Uno" data-c="#127a43" data-t="#f4efe2" data-shot="covers/uno.webp" data-desc="Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.">
+<span class="thumb"><img src="covers/uno.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Uno</span><span class="info"><em>Kartenspiel</em><span>2 bis 6 Spieler</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="obsidian-drift/" data-name="Obsidian Drift" data-c="#ff5b23" data-t="#16120f" data-shot="covers/drift.webp" data-desc="Drei Kurse, drei Runden, ein Gegner: dein eigener Ghost.">
+<span class="thumb"><img src="covers/drift.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Drift</span><span class="info"><em>Antigrav-Rennen</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party arcade"><a class="game" href="tetris-duell/" data-name="Tetris" data-c="#5b2bd6" data-t="#f4efe2" data-shot="covers/tetris.webp" data-desc="Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord.">
+<span class="thumb"><img src="covers/tetris.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Tetris</span><span class="info"><em>Blockduell</em><span>1v1 oder Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="shard-runner/" data-name="Shard Runner" data-c="#7e1420" data-t="#f4efe2" data-shot="covers/shard.webp" data-desc="Du, eine Lichtklinge und drei Kolosse. Parieren oder ausweichen.">
+<span class="thumb"><img src="covers/shard.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Shard Runner</span><span class="info"><em>Boss-Rush</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-wizard/" data-name="Obsidian Wizard" data-c="#c9b6ff" data-t="#16120f" data-shot="covers/wizard.webp" data-desc="Sag deine Stiche voraus. Mit Freunden oder gegen Bots.">
+<span class="thumb"><img src="covers/wizard.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Wizard</span><span class="info"><em>Stichspiel</em><span>3 bis 6 Spieler</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="snake.html" data-name="Snake" data-c="#c6ee3b" data-t="#16120f" data-shot="covers/snake.webp" data-desc="Nicht gegen die Wand. Nicht in dich selbst.">
+<span class="thumb"><img src="covers/snake.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Snake</span><span class="info"><em>Klassiker</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="signal-jump/" data-name="Signal Jump" data-c="#27c8e8" data-t="#16120f" data-shot="covers/signal.webp" data-desc="Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.">
+<span class="thumb"><img src="covers/signal.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Signal Jump</span><span class="info"><em>Parkour auf Zeit</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-disco/" data-name="Obsidian Disco" data-c="#ff6fb5" data-t="#16120f" data-shot="covers/disco.webp" data-desc="Begleiter für deine Hitster-Karten: scannen, Discokugel drehen, Song raten.">
+<span class="thumb"><img src="covers/disco.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Disco</span><span class="info"><em>Musikraten</em><span>Begleit-App</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="blockblast.html" data-name="Block Blast" data-c="#1d4ed8" data-t="#f4efe2" data-shot="covers/blockblast.webp" data-desc="Blöcke legen, Reihen löschen, Combos bauen.">
+<span class="thumb"><img src="covers/blockblast.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Block Blast</span><span class="info"><em>Puzzle</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="schiffeversenken/" data-name="Schiffe versenken" data-c="#0b5d66" data-t="#f4efe2" data-shot="covers/schiffe.webp" data-desc="Per Einladungslink gegen Freunde oder gegen die KI.">
+<span class="thumb"><img src="covers/schiffe.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Schiffe versenken</span><span class="info"><em>Seeschlacht</em><span>1v1 oder KI, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="flappy.html" data-name="Flappy Makkus" data-c="#ffd93b" data-t="#16120f" data-shot="covers/flappy.webp" data-desc="Durch die Röhren fliegen, ohne zu crashen.">
+<span class="thumb"><img src="covers/flappy.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Flappy Makkus</span><span class="info"><em>Ein Tap, viel Frust</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="funke.html" data-name="Der letzte Funke" data-c="#4a2a17" data-t="#f4efe2" data-shot="covers/funke.webp" data-desc="Drei Jahre nach dem großen Absturz. Nur du und das, was du entscheidest.">
+<span class="thumb"><img src="covers/funke.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Der letzte Funke</span><span class="info"><em>Text-Adventure</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="obsidian-cadet/" data-name="Obsidian Cadet" data-c="#3a1c8f" data-t="#f4efe2" data-shot="covers/cadet.webp" data-desc="Bumper treffen, Kugel retten, Highscore jagen.">
+<span class="thumb"><img src="covers/cadet.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Cadet</span><span class="info"><em>Flipper</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+    </ul>
+    <aside class="viewer" aria-hidden="true">
+      <a class="screen" id="screen" href="schwarmkern/" tabindex="-1"><img src="covers/schwarmkern.webp" alt=""></a>
+      <p id="desc">Im Exosuit gegen den Schwarm. Kerne sammeln, Waffen entwickeln, Bosse legen.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="records wrap" id="rekorde" aria-labelledby="h-rekorde">
+  <div class="head"><h2 id="h-rekorde">Rekorde</h2><p class="aside">Wer gerade vorne liegt. Noch.</p></div>
+  <ul class="champs" id="champs"></ul>
+  <a class="btn" href="bestenliste.html">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</section>
+
+<section class="club wrap">
+  <div><h2>Komm<br>vorbei</h2><p>Challenges, Gaming, Nonsens: alles an einem Ort. Wer nicht dabei ist, verpasst was. Oder auch nicht. Aber trotzdem.</p></div>
+  <a class="btn solid" href="https://discord.gg/MdUsVKcAZ5" target="_blank" rel="noopener">Discord beitreten<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</section>
+<footer class="wrap">
+  <a href="gaming.html">Zum bisherigen Hub</a>
+  <a href="gaming-concept.html">Spielheft</a>
+  <a href="gaming-arcade.html">Arcade-Automat</a>
+  <a href="impressum.html">Impressum</a>
+  <a href="datenschutz.html">Datenschutz</a>
+</footer>
+
+</div>
+</main>
+
+<script src="leaderboard-widget.js"></script>
+<script>
+'use strict';
+(() => {
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const json = (k) => { try { return JSON.parse(read(k)); } catch { return null; } };
+const num = new Intl.NumberFormat('de-DE');
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (v) => v * v * (3 - 2 * v);
+const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+/* ═════ Die Seiten: Titelblatt und vier Titelgeschichten. c = Papierfarbe, t = Druckfarbe darauf ═════ */
+const PAGES = [
+  { sign: 'Spielheft', c: '#f4efe2', t: '#16120f', acc: '#d62f14', accT: '#f4efe2' },
+  { id: 'schwarmkern', name: 'Schwarmkern', sign: 'Schwarmkern', url: 'schwarmkern/', shot: 'covers/schwarmkern.webp', c: '#c8280f', t: '#f4efe2', genre: 'Horde-Survivor', desc: 'Sie kommen von allen Seiten. Sammle Kerne, wähle Upgrades und halte durch.' },
+  { id: 'rover', name: 'ROVER-9', sign: 'ROVER-9', url: 'rover-9/', shot: 'covers/rover.webp', c: '#ffb629', t: '#16120f', genre: 'RPG-Adventure', desc: 'Der letzte Leuchtturm wartet auf einen sehr kleinen Helden.' },
+  { id: 'getaway', name: 'Obsidian Getaway', sign: 'Getaway', url: 'obsidian-getaway/', shot: 'covers/getaway.webp', c: '#2436c9', t: '#f4efe2', genre: 'Open-City-Racer', desc: 'Neon-Stadt, volle Ladefläche, Blaulicht im Rückspiegel.' },
+  { id: 'drift', name: 'Obsidian Drift', sign: 'Drift', url: 'obsidian-drift/', shot: 'covers/drift.webp', c: '#ff5b23', t: '#16120f', genre: 'Antigrav-Rennen', desc: 'Drei Kurse, drei Runden, ein Gegner: dein eigener Ghost.' },
+];
+const LAST_I = PAGES.length - 1;
+
+/* ═════ Seiten und Punkte ═════ */
+const sheets = [$('.sheet')], dots = [];
+PAGES.forEach((g, i) => {
+  if (i) {
+    const sheet = node(`<section class="sheet" style="--c:${g.c};--t:${g.t}" aria-label="${g.name}">
+      <h2 class="masthead"><span>${g.sign}</span></h2>
+      <div class="story"><p class="kicker">${g.genre}</p><p>${g.desc}</p><p class="foot">${g.name} · Seite ${i + 1}</p></div>
+      <div class="stub"><div class="board" data-score="${g.id}"><div class="record"><h3></h3><b class="value"></b><p class="holder"></p><ul class="rows"></ul></div>
+        <div class="tear"><a class="play game" style="--acc:${g.c};--acc-t:${g.t}" href="${g.url}" data-name="${g.name}" aria-label="${g.name} spielen">Spielen <svg aria-hidden="true"><use href="#arrow"/></svg></a></div></div></div>
+    </section>`);
+    $('#sheets').append(sheet); sheets.push(sheet);
+  }
+  const dot = node(`<button type="button" aria-label="${g.name || 'Titelseite'}"><i></i></button>`);
+  dot.addEventListener('click', () => go(i));
+  $('#dots').append(dot); dots.push(dot);
+});
+const allBtn = node('<button type="button" class="all">Alle Spiele <span aria-hidden="true">↓</span></button>');
+allBtn.addEventListener('click', () => go(PAGES.length));
+$('#dots').append(allBtn);
+
+/* ═════ Rekorde: nur echte Werte, sonst ein ehrlicher Ersatz ═════ */
+const lapTime = (t) => { const c = Math.round(t * 100); return Math.floor(c / 6000) + ':' + String(Math.floor(c / 100) % 60).padStart(2, '0') + '.' + String(c % 100).padStart(2, '0'); };
+const row = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
+function show(id, title, value, who, rows = '') {
+  const box = $(`[data-score="${id}"]`);
+  $('h3', box).textContent = title;
+  const v = $('.value', box);
+  v.textContent = value;
+  v.classList.toggle('text', !/^[\d.:\/]+$/.test(value));
+  $('.holder', box).textContent = who;
+  $('.rows', box).innerHTML = rows; // nur Zahlen und feste Wörter, keine fremden Texte
+}
+let worldAsk = 0;
+function paintScores() {
+  // Getaway: als einziges der vier mit Online-Bestenliste
+  const mine = Math.floor(Number(read('om_getaway_rekord'))) || 0;
+  const own = mine ? row('Dein Rekord auf diesem Gerät', num.format(mine)) : '';
+  const ask = ++worldAsk;
+  const local = (who) => show('getaway', 'Dein Highscore', mine ? num.format(mine) : 'Noch keiner', mine ? who : 'Starte deine erste Schicht.');
+  if (!window.OMLeaderboard) local('Bestenliste gerade nicht erreichbar');
+  else {
+    show('getaway', 'Aktueller Highscore', '…', 'Bestenliste lädt', own);
+    OMLeaderboard.getBest('getaway').then((top) => {
+      if (ask !== worldAsk) return;
+      if (top) show('getaway', 'Aktueller Highscore', num.format(top.score), top.me ? 'Von dir' : 'Von ' + top.name, own);
+      else show('getaway', 'Aktueller Highscore', 'Noch frei', 'Der erste Platz wartet.', own);
+    }).catch(() => { if (ask === worldAsk) local('Dein Rekord, Bestenliste gerade offline'); });
+  }
+
+  // ROVER-9 kennt keine Punkte: Fortschritt aus dem Spielstand
+  const rover = json('om_rover9_stand');
+  if (rover && rover.v === 2) {
+    const lit = [1, 2, 3, 4].filter((n) => rover.flags?.['lit' + n] > 0).length;
+    show('rover', 'Dein Fortschritt', lit + '/4', 'Leuchttürme brennen', row('Sektoren offen', clamp(Math.floor(rover.unlockedSectors) || 1, 1, 4) + '/4') + row('Schrott', num.format(Math.floor(rover.scrap) || 0)));
+  } else show('rover', 'Dein Fortschritt', rover ? 'Unterwegs' : 'Noch dunkel', rover ? 'Spielstand gefunden' : 'Noch kein Spielstand auf diesem Gerät.');
+
+  // Schwarmkern: Rekord aus dem Kern-Labor
+  const best = json('schwarmkern:labor')?.best;
+  if (best && best.wave > 0) show('schwarmkern', 'Dein Rekord', String(Math.floor(best.wave)), 'Höchste Welle', row('Zeit', lapTime(best.time || 0).slice(0, -3)) + row('Kills in einem Lauf', num.format(Math.floor(best.kills) || 0)));
+  else show('schwarmkern', 'Dein Rekord', 'Noch keiner', 'Überlebe deine erste Welle.');
+
+  // Drift: beste Fahrt je Strecke
+  const runs = [['skyline', 'Skyline Circuit'], ['helix', 'Crimson Helix'], ['apex', 'Apex Sector']].map(([id, label]) => {
+    const run = json('om_drift_' + id);
+    return { label, time: run?.v === 1 && run.time > 0 ? run.time : 0 };
+  });
+  const top = runs.filter((r) => r.time).sort((a, b) => a.time - b.time)[0];
+  show('drift', 'Deine Bestzeit', top ? lapTime(top.time) : 'Noch keine', top ? top.label : 'Fahr dein erstes Rennen.',
+    runs.map((r) => row(r.label, r.time ? lapTime(r.time) : '–')).join(''));
+}
+
+/* ═════ Automat bauen ═════ */
+const W = 330, H = 640;
+// Seitenprofil von oben nach unten: [Tiefe z, Höhe y]. Daraus entstehen Front und Seitenwände.
+const P = [[-110, 0], [96, 0], [96, 90], [62, 108], [50, 150], [84, 382], [170, 420], [170, 448], [100, 470], [100, 604], [84, 640], [-110, 640]];
+const cab = $('#cab'), faces = [];
+function face(from, to, html = '', cls = '', lit = false) {
+  const [z1, y1] = from, [z2, y2] = to, len = Math.hypot(z2 - z1, y2 - y1), a = Math.atan2(z2 - z1, y2 - y1);
+  const el = node(`<div class="face ${cls}">${html}${lit ? '' : '<div class="shade"></div>'}</div>`);
+  // Die Rückwand läuft von unten nach oben: um Y drehen, sonst stünde ihr Aufdruck Kopf
+  const turned = y2 < y1 ? 'rotateY(180deg)' : `rotateX(${a}rad)`;
+  el.style.cssText = `width:${W}px;height:${len + 1}px;transform:translate3d(${-W / 2}px,${(y1 + y2) / 2 - H / 2 - (len + 1) / 2}px,${(z1 + z2) / 2}px) ${turned}`;
+  cab.append(el);
+  if (!lit) faces.push({ shade: el.querySelector(':scope > .shade'), n: [0, -Math.sin(a), Math.cos(a)] });
+  return el;
+}
+const button = (x, y) => `<span class="btn3d" style="left:${x}px;top:${y}px"><i></i><i></i><i></i><i></i></span>`;
+face(P[0], P[1]);                                                                   // Dach
+face(P[1], P[2], '<div class="marquee"><small>onlymakkus</small><b id="sign"></b></div>', '', true);
+face(P[2], P[3]);
+face(P[3], P[4], '<div class="speaker"></div><div class="speaker-om">OM</div>');
+face(P[4], P[5], `<div class="bezel"><a class="crt game" id="crt" tabindex="-1" aria-hidden="true">${PAGES.map((g) => g.shot ? `<img src="${g.shot}" alt="" decoding="async">` : '<span class="title-card"><b>OM<i>.</i></b>Heft auf, los geht&#8217;s</span>').join('')}<span class="glare" id="glare"></span><span class="glass"></span><span class="start">DRÜCK START</span></a></div>`, '', true);
+const deck = face(P[5], P[6], `<span class="stickbase"></span><span class="stick"><span class="rod" id="rod"></span><span class="ball" id="ball"></span></span>${button(150, 46)}${button(192, 24)}${button(238, 20)}${button(184, 62)}${button(230, 58)}${button(276, 48)}`, 'deck');
+face(P[6], P[7], '<div class="lip"></div><div class="players"><span>1 PLAYER</span><span>2 PLAYERS</span></div>');
+face(P[7], P[8]);
+face(P[8], P[9], '<div class="coindoor"><span class="slot"></span><span class="slot"></span><span class="lock"></span></div>');
+face(P[9], P[10], '<div class="kick"></div>');
+face(P[11], P[0], '<div class="back-art"><span class="mono">Automat No. 1</span><b>OM<i>.</i></b><span class="vents"></span></div>'); // Rückwand
+const deckTilt = Math.atan2(P[6][0] - P[5][0], P[6][1] - P[5][1]);
+
+// Seitenwände: ein SVG je Seite, rechts gespiegelt
+const ZMIN = -110, DEPTH = 280;
+function side(dir) {
+  const x = (z) => (dir < 0 ? z - ZMIN : DEPTH - (z - ZMIN));
+  const pts = P.map(([z, y]) => `${x(z)},${y}`).join(' ');
+  const edge = P.slice(1, 11).map(([z, y]) => `${x(z)},${y}`).join(' ');
+  const tx = x(-12);
+  const svg = node(`<svg xmlns="http://www.w3.org/2000/svg" class="side" viewBox="0 0 ${DEPTH} ${H}" aria-hidden="true">
+    <defs><clipPath id="cut${dir}"><polygon points="${pts}"/></clipPath></defs>
+    <polygon points="${pts}" fill="#f4efe2"/>
+    <g clip-path="url(#cut${dir})"><path class="art" d="M-40 470 320 220v92L-40 562z"/><path fill="#16120f" d="M-40 580 320 330v26L-40 606z"/><path class="art" d="M-40 622 320 372v10L-40 632z"/>
+      <text x="${tx}" y="262" text-anchor="middle" font-size="140" fill="#16120f">OM<tspan class="art">.</tspan></text><text x="${tx}" y="296" text-anchor="middle" font-size="30" letter-spacing="4" fill="#16120f">SPIELHEFT</text></g>
+    <polygon class="edge" points="${pts}"/>
+    <polygon class="shade-p" points="${pts}"/></svg>`);
+  svg.style.transform = `translate3d(${dir * W / 2 - DEPTH / 2}px,${-H / 2}px,${ZMIN + DEPTH / 2}px) rotateY(${dir * 90}deg)`;
+  cab.append(svg);
+  faces.push({ shade: svg.querySelector('.shade-p'), n: [dir, 0, 0] });
+}
+side(-1); side(1);
+
+const stage = $('#stage'), fit = $('#fit'), dim = $('#dim'), glare = $('#glare'), ball = $('#ball'), rod = $('#rod'), crt = $('#crt');
+const shots = $$('img,.title-card', crt), sign = $('#sign'), top = $('.top'), dotsEl = $('#dots');
+
+/* ═════ Maße: Überschrift auf Breite setzen, Automat in den Platz darunter ═════ */
+let step = innerHeight, tall = false;
+function measure() {
+  step = $('.stop').offsetHeight || innerHeight;
+  const vw = document.documentElement.clientWidth, vh = stage.offsetHeight;
+  tall = vw < 900 && vh >= vw;
+  const flat = vh < 520 && !tall;
+  const head = $('.top').offsetHeight, pad = parseFloat(getComputedStyle(sheets[0].querySelector('.story')).left) || 16;
+  const mastTop = head + (flat ? 0 : 8);
+  stage.style.setProperty('--mast-top', mastTop + 'px');
+  const heights = sheets.map((s) => {
+    const h = $('.masthead', s);
+    h.style.setProperty('--fs', '100px');
+    const width = [...h.children].reduce((n, c) => n + c.offsetWidth, 0);
+    const size = Math.min((vw - 2 * pad) / width * 100, vh * (tall ? .19 : .34));
+    h.style.setProperty('--fs', size + 'px');
+    return size * .86;
+  });
+  let scale, mid;
+  if (tall) {
+    sheets.forEach((s, i) => $('.story', s).style.setProperty('--under', mastTop + heights[i] + 10 + 'px'));
+    // Platz zwischen dem höchsten Titelblock und dem höchsten Ticket
+    const from = Math.max(...sheets.map((s) => { const t = $('.story', s); return t.offsetTop + t.offsetHeight; })) + 8;
+    const to = Math.min(...sheets.map((s) => $('.stub', s).offsetTop)) - 6;
+    scale = Math.min((to - from) / 672, vw / 450, 1);
+    mid = (from + to) / 2 - 8 * scale;
+  } else {
+    // Der Automat ragt ein Stück in die Überschrift, wie auf einem Heftcover
+    const overlap = flat ? .9 : .82, mast = Math.min(...heights), floor = vh - (flat ? 60 : 66);
+    scale = Math.min((floor - mastTop - mast * overlap) / 672, vw * .34 / 400, 1.2);
+    mid = floor - 340 * scale;
+    const side = clamp((vw - 440 * scale) / 2 - pad - 12, 170, 340);
+    stage.style.setProperty('--side', side + 'px');
+    sheets.forEach((s, i) => ['.story', '.stub'].forEach((q) => $(q, s).style.setProperty('--under', mastTop + heights[i] + 8 + 'px')));
+  }
+  fit.style.top = mid + 'px';
+  fit.style.transform = `scale(${Math.max(.2, scale)})`;
+}
+
+/* ═════ Zeichnen: eine Schleife, die nur läuft, solange sich etwas bewegt ═════ */
+const LIGHT = [-.34, -.62, .71];
+let pos = null, frame = 0, last = 0, shown = -1, blur = 0, tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
+
+function swap(i) {
+  shown = i;
+  const g = PAGES[i];
+  stage.style.setProperty('--acc', g.acc || g.c);
+  stage.style.setProperty('--acc-t', g.accT || g.t);
+  sign.textContent = g.sign;
+  sign.style.fontSize = Math.min(50, 500 / g.sign.length) + 'px';
+  shots.forEach((el, n) => { el.style.opacity = n === i ? 1 : 0; });
+  if (g.url) { crt.href = g.url; crt.dataset.name = g.name; }
+  else { crt.removeAttribute('href'); delete crt.dataset.name; }
+  dots.forEach((d, n) => d.setAttribute('aria-current', n === i));
+}
+crt.addEventListener('click', () => { if (!shown) go(1); });
+
+function draw(now) {
+  frame = 0;
+  const dt = Math.min(64, now - last || 16);
+  last = now;
+  const target = clamp(scrollY / step, 0, PAGES.length);
+  const k = calm.matches ? 1 : 1 - Math.exp(-dt / 85);
+  pos = pos === null ? target : pos + (target - pos) * k;
+  if (Math.abs(target - pos) < .0008) pos = target;
+  tiltX += (aimX - tiltX) * k; tiltY += (aimY - tiltY) * k;
+
+  const p = Math.min(pos, LAST_I), base = Math.floor(p), f = p - base;
+  const near = Math.round(p);
+  if (near !== shown) swap(near);
+  // Jede Seite eine volle Drehung: getauscht wird bei 180°, also auf der Rückseite
+  const turn = calm.matches ? 0 : 360 * smooth(clamp((f - .1) / .8));
+  const angle = -16 + turn + tiltY;
+  cab.style.transform = `rotateX(${-3 + tiltX}deg) rotateY(${angle + (calm.matches ? 0 : base * 360)}deg)`;
+
+  const rad = angle * Math.PI / 180, sin = Math.sin(rad), cos = Math.cos(rad);
+  for (const { shade, n } of faces) {
+    const dot = (n[0] * cos + n[2] * sin) * LIGHT[0] + n[1] * LIGHT[1] + (n[2] * cos - n[0] * sin) * LIGHT[2];
+    shade.style.opacity = clamp(.36 - .46 * dot, 0, .55).toFixed(3);
+  }
+  // Joystick und Knöpfe stehen über der Fläche und würden sonst durch die Rückwand scheinen
+  deck.classList.toggle('away', cos < .12);
+  const lean = calm.matches ? 0 : Math.sin(pos * Math.PI * 2) * 13;
+  const reach = 38 * Math.sin(lean * Math.PI / 180);
+  rod.style.transform = `translateZ(0) rotateZ(${lean}deg) rotateX(-90deg)`;
+  ball.style.transform = `translate3d(${reach}px,0,38px) rotateX(${-deckTilt}rad) rotateY(${-angle}deg)`;
+  glare.style.transform = `translateX(${-60 + Math.sin(rad) * 260 + 90}%) rotate(18deg)`;
+
+  // Blättern: jede Seite schiebt sich von unten über die vorige
+  sheets.forEach((s, i) => {
+    const rest = i ? clamp(i - p) : 0;
+    if (calm.matches) s.style.opacity = i && rest > .5 ? 0 : 1;
+    s.style.transform = calm.matches ? '' : `translateY(${rest * 100}%)`;
+    s.style.visibility = rest < 1 && p - i < 1 ? '' : 'hidden';
+    s.inert = i !== near || pos > LAST_I + .4;
+  });
+  // Bild flackert erst wieder auf, wenn die Drehung fast steht
+  const settled = smooth(clamp(1 - Math.abs(p - near) * 2.6));
+  crt.style.opacity = calm.matches ? 1 : .15 + .85 * settled;
+
+  // Unschärfe zum Heft hin
+  const d = smooth(clamp(pos - LAST_I));
+  const wantBlur = calm.matches ? (d > .5 ? 7 : 0) : Math.round(d * (tall ? 7 : 10));
+  if (wantBlur !== blur) { blur = wantBlur; stage.style.filter = blur ? `blur(${blur}px)` : ''; }
+  dim.style.opacity = (d * .35).toFixed(3);
+  // Die letzte Überschrift verblasst, sonst geistert sie durchs Heft
+  $('.masthead', sheets[LAST_I]).style.opacity = clamp(1 - d * 1.6);
+  crt.style.pointerEvents = d < .2 ? '' : 'none';
+  dotsEl.style.opacity = clamp(1 - d * 3);
+  dotsEl.inert = d > .2;
+  // Kopfzeile: Druckfarbe der Seite, darunter im Heft wieder Papier
+  const solid = scrollY > step * PAGES.length - 70;
+  top.classList.toggle('solid', solid);
+  top.style.setProperty('--t-now', PAGES[near].t);
+  document.body.classList.toggle('reading', scrollY > step * (PAGES.length - .5));
+
+  if (pos !== target || Math.abs(aimX - tiltX) > .01 || Math.abs(aimY - tiltY) > .01) request();
+  else last = 0;
+}
+function request() { if (!frame) frame = requestAnimationFrame(draw); }
+
+function go(i) {
+  scrollTo({ top: i < PAGES.length ? i * step : $('#library').offsetTop, behavior: calm.matches ? 'auto' : 'smooth' });
+  $('#live').textContent = i < PAGES.length ? PAGES[i].name || 'Titelseite' : 'Alle Spiele';
+}
+addEventListener('scroll', request, { passive: true });
+const relayout = () => { measure(); pos = null; request(); };
+addEventListener('resize', relayout);
+calm.addEventListener('change', relayout);
+// Leichte Neigung zur Maus, nur mit echtem Zeiger
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) addEventListener('pointermove', (e) => {
+  if (calm.matches || scrollY > step * LAST_I + 4) return;
+  aimY = (e.clientX / innerWidth - .5) * 9;
+  aimX = (.5 - e.clientY / innerHeight) * 4;
+  request();
+}, { passive: true });
+
+paintScores();
+measure();
+request();
+document.fonts?.ready.then(relayout);
+addEventListener('pageshow', (e) => { if (e.persisted) { paintScores(); relayout(); } });
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+const narrow = matchMedia('(max-width: 1000px)');
+const EASE = 'cubic-bezier(.23,1,.32,1)';
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+/* ---------- Konto und Weiterspielen (gleiche Schlüssel wie der Hub) ---------- */
+const LAST = 'om_zuletzt_gespielt';
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.game[data-name]');
+  if (a) try { localStorage.setItem(LAST, JSON.stringify({ name: a.dataset.name, url: a.getAttribute('href') })); } catch {}
+});
+function paintMe() {
+  const s = read('om_profile_session');
+  $('#who').textContent = s && s.id ? (s.displayName || s.name || 'Profil') : 'Anmelden';
+  const last = read(LAST), resume = $('#resume');
+  const hit = last && $$('a.game[data-name]:not(#resume)').find((a) => a.getAttribute('href') === last.url);
+  resume.hidden = !hit;
+  if (hit) { resume.href = last.url; resume.dataset.name = hit.dataset.name; $('b', resume).textContent = hit.dataset.name; }
+}
+
+/* ---------- Tages-Rätsel ---------- */
+const two = (n) => String(n).padStart(2, '0');
+const dayKey = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+function daily(name, now) {
+  const today = dayKey(now), d = read('daily_' + name) || {}, out = { status: 'open', attempts: '', score: '', streak: 0 };
+  const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  if (d.date === today || (d.status === 'solved' && d.date === yesterday)) out.streak = Math.floor(Number(d.streak)) || 0;
+  if (d.date === today) {
+    if (d.status === 'solved' || d.status === 'failed') out.status = d.status;
+    out.attempts = String(d.attempts || ''); out.score = String(d.score || '');
+  } else if (name === 'wordle') {
+    const w = read('om_wordle_' + today);
+    if (w && (w.status === 'won' || w.status === 'lost')) { out.status = w.status === 'won' ? 'solved' : 'failed'; out.attempts = w.tries + '/6'; }
+  }
+  return out;
+}
+function paintDailies() {
+  const now = new Date(), tickets = $$('.ticket');
+  let done = 0;
+  for (const t of tickets) {
+    const d = daily(t.dataset.daily, now), solved = d.status === 'solved';
+    if (solved) done++;
+    t.classList.toggle('solved', solved);
+    $('.state', t).textContent = solved ? (d.score || 'Gelöst' + (d.attempts ? ' · ' + d.attempts : '')) : d.status === 'failed' ? 'Beendet' : 'Offen' + (/^[1-9]/.test(d.attempts) ? ' · ' + d.attempts : '');
+    const streak = $('.streak', t);
+    streak.hidden = !(d.streak > 0);
+    streak.textContent = 'Serie ' + d.streak;
+  }
+  $('#count').textContent = done + '/' + tickets.length;
+  $$('#meter i').forEach((i, n) => i.classList.toggle('on', n < done));
+}
+let shownDay = '';
+function tick() {
+  if (document.hidden) return;
+  const now = new Date(), s = Math.max(0, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  $('#reset').textContent = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+  if (shownDay !== dayKey(now)) {
+    shownDay = dayKey(now);
+    $('#date').textContent = 'Ausgabe vom ' + now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    paintDailies();
+  }
+}
+
+/* ---------- Index: Farbflut und Schaufenster ---------- */
+const index = $('#index'), floods = $$('.flood'), games = $$('.row .game'), screen = $('#screen'), desc = $('#desc');
+let cur = null, layer = 0, shot = 0;
+function show(a, instant) {
+  if (a === cur) return;
+  cur?.classList.remove('cur');
+  cur = a;
+  if (!a) { floods.forEach((f) => f.classList.remove('on')); index.classList.remove('lit'); index.style.removeProperty('--fg'); index.style.removeProperty('--bg'); return; }
+  a.classList.add('cur');
+  const { c, t } = a.dataset;
+  layer ^= 1;
+  floods.forEach((f) => { f.style.transitionDuration = instant ? '0s' : ''; });
+  floods[layer].style.background = c;
+  floods[layer].classList.add('on'); floods[layer ^ 1].classList.remove('on');
+  index.style.setProperty('--fg', t); index.style.setProperty('--bg', c);
+  index.classList.add('lit');
+  if (!narrow.matches) swapShot(a, instant);
+}
+async function swapShot(a, instant) {
+  const me = ++shot, img = new Image();
+  img.alt = ''; img.src = a.dataset.shot;
+  screen.href = a.getAttribute('href'); screen.classList.add('game'); screen.dataset.name = a.dataset.name;
+  desc.textContent = a.dataset.desc;
+  try { await img.decode(); } catch { return; }
+  if (me !== shot) return;
+  screen.append(img);
+  const drop = () => { while (img.previousElementSibling) img.previousElementSibling.remove(); };
+  if (instant || calm.matches) return drop();
+  img.animate([{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.08)' }, { clipPath: 'inset(0 0 0 0)', transform: 'scale(1)' }], { duration: 280, easing: EASE }).onfinish = drop;
+}
+for (const a of games) {
+  a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(a); });
+  // Tastatur: Wechsel ohne Animation
+  a.addEventListener('focus', () => { if (a.matches(':focus-visible')) show(a, true); });
+}
+$('.split').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !narrow.matches) show(null); });
+$('.list').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const list = games.filter((a) => !a.closest('.row').hidden), i = list.indexOf(document.activeElement);
+  const next = list[i + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (next) { e.preventDefault(); next.focus(); }
+});
+// Am Handy gibt es kein Hover: die Zeile in der Bildschirmmitte gibt die Farbe an
+let queued = false;
+function follow() {
+  queued = false;
+  if (fine.matches) return;
+  const mid = innerHeight * .5;
+  show(games.find((a) => { const r = a.getBoundingClientRect(); return r.height && r.top <= mid && r.bottom > mid; }) || null);
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
+
+/* ---------- Filter ---------- */
+const filters = $$('.filters button'), rows = $$('.row');
+for (const b of filters) {
+  const n = rows.filter((r) => !b.dataset.f || r.dataset.cats.split(' ').includes(b.dataset.f)).length;
+  const sup = document.createElement('sup'); sup.textContent = n; b.append(sup);
+  b.addEventListener('click', (e) => {
+    filters.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    let i = 0;
+    for (const r of rows) {
+      r.hidden = !!b.dataset.f && !r.dataset.cats.split(' ').includes(b.dataset.f);
+      r.classList.remove('in');
+      if (!r.hidden) r.style.setProperty('--i', Math.min(i++, 8));
+    }
+    if (e.detail) { void index.offsetWidth; rows.forEach((r) => r.classList.toggle('in', !r.hidden)); }
+    show(null);
+    if (!narrow.matches) swapShot(rows.find((r) => !r.hidden).firstElementChild, !e.detail);
+    $('#filterInfo').textContent = i + ' Spiele';
+  });
+}
+
+/* ---------- Würfeln ---------- */
+let rolled = null;
+$$('[data-dice]').forEach((b) => b.addEventListener('click', (e) => {
+  $('.filters button[data-f=""]').click();
+  const pool = games.filter((a) => a !== rolled);
+  rolled = pool[Math.floor(Math.random() * pool.length)];
+  rows.forEach((r) => r.classList.remove('in'));
+  rolled.scrollIntoView({ block: 'center', behavior: calm.matches || !e.detail ? 'auto' : 'smooth' });
+  rolled.focus({ preventScroll: true });
+  show(rolled, !e.detail);
+}));
+
+/* ---------- Navigation ---------- */
+const links = $$('.nav a'), ind = $('.nav .ind');
+const sections = links.map((a) => $(a.getAttribute('href')));
+let active = -1;
+function spy() {
+  const line = innerHeight * .4;
+  const i = sections.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= line && r.bottom > line; });
+  if (i === active) return;
+  active = i;
+  links.forEach((a, n) => n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  ind.style.opacity = i < 0 ? 0 : 1;
+  if (i >= 0) ind.style.transform = `translateX(${i * 100}%)`;
+}
+addEventListener('scroll', spy, { passive: true });
+// Der Automat meldet, wann die Titelseiten vorbei sind
+
+
+/* ---------- Rekorde ---------- */
+async function champions() {
+  const lb = window.OMLeaderboard, ul = $('#champs');
+  if (!lb) return;
+  const make = (cls, text, el) => { const s = el.appendChild(document.createElement('span')); s.className = cls; s.textContent = text; return s; };
+  for (const g of lb.games) {
+    const li = ul.appendChild(document.createElement('li')), a = li.appendChild(document.createElement('a'));
+    a.href = 'bestenliste.html?spiel=' + g.id;
+    make('g', g.label, a);
+    const name = make('n', 'Lädt …', a), score = make('s', '', a);
+    lb.getBest(g.id).then((best) => {
+      name.textContent = best ? best.name : 'Noch frei';
+      score.textContent = best ? Number(best.score).toLocaleString('de-DE') : '';
+    }, () => { name.textContent = 'Gerade nicht erreichbar'; });
+  }
+}
+
+function paint() { paintMe(); paintDailies(); tick(); }
+champions();
+paint();
+spy();
+setInterval(tick, 1000);
+addEventListener('pageshow', paint);
+addEventListener('storage', paint);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+// iOS zeigt :active nur mit Touch-Listener
+document.addEventListener('touchstart', () => {}, { passive: true });
+})();
+</script>
+</body>
+</html>
