@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#08090d">
+  <title>Klassische Ansicht — onlymakkus</title>
+  <link rel="stylesheet" href="stil.css">
+  <script src="stil.js"></script>
+  <script>if (!window.OMStil) location.replace('gaming.html');</script>
+</head>
+<body class="k">
+  <div class="lade" id="lade">Lädt …</div>
+  <noscript>Diese Ansicht braucht JavaScript. <a href="gaming.html">Zum Hub</a></noscript>
+<script>
+/* Der Aufbau von gaming.html in den Farben eines Stils. Inhalt und Skripte kommen beim Laden
+ * direkt aus gaming.html, neue Spiele stehen also von selbst auch hier. */
+(async () => {
+'use strict';
+const stil = window.OMStil;
+if (!stil) return;
+document.title = `Klassisch (${stil.name}) — onlymakkus`;
+try {
+  const antwort = await fetch('gaming.html');
+  if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+  const hub = new DOMParser().parseFromString(await antwort.text(), 'text/html');
+
+  const nav = hub.querySelector('nav');
+  nav.querySelector('.theme-toggle')?.remove(); // jeder Stil hat sein festes Farbschema
+  const zurueck = nav.querySelector('.nav-logo');
+  zurueck.href = stil.seite;
+  zurueck.textContent = `← ${stil.name}`;
+
+  const main = document.createElement('main');
+  main.append(...hub.querySelectorAll('body > .sheet, body > .section, body > .discord-section'));
+  const fuss = hub.querySelector('footer');
+  const links = main.querySelectorAll('a[href="bestenliste.html"]');
+  links.forEach((a) => { a.href = `bestenliste.html?stil=${stil.id}`; });
+  document.body.classList.add('k');
+  document.getElementById('lade').replaceWith(nav, main, fuss);
+
+  // Konto, Karussell, Zähler/Filter/Daily, Cover und OM-Logo: dieselben Skripte wie im Hub
+  const skripte = [...hub.querySelectorAll('script:not([src]):not([type])')].map((s) => s.textContent);
+  for (const merkmal of ["getElementById('acct')", 'HIGHLIGHT CAROUSEL', 'SPIELEZÄHLER', 'omHero(']) {
+    const code = skripte.find((s) => s.includes(merkmal));
+    if (!code) continue;
+    const script = document.createElement('script');
+    script.textContent = code;
+    document.body.append(script);
+  }
+} catch (error) {
+  console.error(error);
+  const lade = document.getElementById('lade');
+  if (lade) lade.innerHTML = 'Die Ansicht konnte nicht geladen werden. <a href="gaming.html">Zum Hub</a>';
+}
+})();
+</script>
+</body>
+</html>

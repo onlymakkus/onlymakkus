@@ -507,7 +507,7 @@ footer{background:var(--paper)}
 <section class="records wrap" id="rekorde" aria-labelledby="h-rekorde">
   <div class="head"><h2 id="h-rekorde">Rekorde</h2><p class="aside">Wer gerade vorne liegt. Noch.</p></div>
   <ul class="champs" id="champs"></ul>
-  <a class="btn" href="bestenliste.html">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  <a class="btn" href="bestenliste.html?stil=foto">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </section>
 
 <section class="club wrap">
@@ -515,6 +515,7 @@ footer{background:var(--paper)}
   <a class="btn solid" href="https://discord.gg/MdUsVKcAZ5" target="_blank" rel="noopener">Discord beitreten<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </section>
 <footer class="wrap">
+  <a href="klassisch.html?stil=foto">Klassische Ansicht</a>
   <a href="gaming.html">Zum bisherigen Hub</a>
   <a href="gaming-concept.html">Spielheft</a>
   <a href="gaming-arcade.html">Arcade-Automat</a>
@@ -997,7 +998,7 @@ async function champions() {
   const make = (cls, text, el) => { const s = el.appendChild(document.createElement('span')); s.className = cls; s.textContent = text; return s; };
   for (const g of lb.games) {
     const li = ul.appendChild(document.createElement('li')), a = li.appendChild(document.createElement('a'));
-    a.href = 'bestenliste.html?spiel=' + g.id;
+    a.href = 'bestenliste.html?stil=foto&spiel=' + g.id;
     make('g', g.label, a);
     const name = make('n', 'Lädt …', a), score = make('s', '', a);
     lb.getBest(g.id).then((best) => {
