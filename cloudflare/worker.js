@@ -4,7 +4,7 @@
 //   GET  /scores/count   (Zähler auf der Startseite)
 
 // Erlaubte Spiele mit der höchsten glaubhaften Punktzahl. Neues Spiel = neue Zeile.
-const GAMES = { snake: 500, flappy: 2000, blockblast: 100_000, tetris: 10_000_000, cadet: 100_000_000 };
+const GAMES = { snake: 500, flappy: 2000, blockblast: 100_000, tetris: 10_000_000, cadet: 100_000_000, getaway: 10_000_000 };
 const ORIGINS = ['https://onlymakkus.de', 'https://www.onlymakkus.de'];
 const MAX_NAME = 32;
 

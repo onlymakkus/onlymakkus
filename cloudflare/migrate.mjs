@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 
 const API = 'https://bsubsesbcxdaqofmkiqg.supabase.co/rest/v1/snake_scores?select=*&order=id.asc';
 const KEY = 'sb_publishable_fA2Dca6SVp0eB8k_WuqLrw_zplTnXBU'; // öffentlicher Schlüssel, wie auf der Seite
-const PREFIX = { 'BB:': 'blockblast', 'TT:': 'tetris', 'FB:': 'flappy', 'PB:': 'cadet' };
+const PREFIX = { 'BB:': 'blockblast', 'TT:': 'tetris', 'FB:': 'flappy', 'PB:': 'cadet', 'GA:': 'getaway' };
 const text = (value) => (value == null ? 'NULL' : `'${String(value).replace(/\0/g, '').replace(/'/g, "''")}'`);
 
 const rows = [];
