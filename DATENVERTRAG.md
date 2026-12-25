@@ -143,7 +143,7 @@ Zusätzlich: `admin.html` hat eine generische RPC-Aufruf-Funktion (`rpcTry`, Zei
 | `om_flappy_rekord` | Zahl (String) | Flappy, eigener Rekord seit dem Neustart (`fb_hi` wird nicht mehr gelesen) |
 | `fb_name` | String | Flappy, zuletzt eingetragener Name |
 | `om_flappy_stumm` | `'0'`\|`'1'` | Flappy, Ton aus |
-| `om_getaway_rekord` / `om_getaway_name` / `om_getaway_stumm` | Zahl / String / `'0'`\|`'1'` | Obsidian Getaway, eigener Rekord, zuletzt eingetragener Name, Ton aus |
+| `om_getaway_rekord` / `om_getaway_name` / `om_getaway_stumm` / `om_getaway_motor` | Zahl / String / `'0'`\|`'1'` | Obsidian Getaway, eigener Rekord, zuletzt eingetragener Name, Ton aus, Motor und Sirene aus (`'0'`) |
 | `om_cadet_rekord` / `om_cadet_name` / `om_cadet_stumm` | Zahl / String / `'0'`\|`'1'` | Obsidian Cadet (Flipper), eigener Rekord, zuletzt eingetragener Name, Ton aus |
 | `schwarmkern:muted` / `schwarmkern:aimMode` | `'0'`\|`'1'` / `'auto'`\|`'manual'` | Schwarmkern |
 | `schwarmkern:labor` | JSON (`emptyLab()` in `schwarmkern/src/meta.js`) | Schwarmkern: Kern-Splitter, Ausbau, Meilensteine, Rekord (nur in diesem Browser) |
