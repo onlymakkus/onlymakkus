@@ -19,7 +19,7 @@ export function createRadar(canvas, beam) {
   function resize() {
     const box = canvas.parentElement.getBoundingClientRect();
     const next = Math.floor(Math.min(box.width, box.height));
-    const ratio = Math.min(3, window.devicePixelRatio || 1);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
     if (next <= 0 || (next === size && ratio === dpr)) return;
     size = next;
     dpr = ratio;

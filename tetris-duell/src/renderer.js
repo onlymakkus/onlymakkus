@@ -184,7 +184,7 @@ export class Renderer {
   resize() {
     const w = innerWidth, h = innerHeight;
     // Volle Schärfe, nur bei riesigen Fenstern begrenzt
-    this.dpr = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(this.maxPixels / (w * h))));
+    this.dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(this.maxPixels / (w * h))));
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.w = w;

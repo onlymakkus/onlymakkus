@@ -98,7 +98,7 @@ h1 small { font: 500 .7rem var(--mono); letter-spacing: .04em; color: var(--ambe
 }
 #matrix circle { fill: rgba(62, 230, 255, .09); }
 #matrix circle.on { fill: var(--cyan); filter: drop-shadow(0 0 2.5px var(--cyan)); }
-#slider { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; touch-action: none; }
+#slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin-block: -6px; background: transparent; cursor: pointer; touch-action: none; }
 #slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(62, 230, 255, .65), rgba(255, 178, 62, .65)); }
 #slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(62, 230, 255, .65), rgba(255, 178, 62, .65)); }
 #slider::-webkit-slider-thumb {
@@ -124,13 +124,13 @@ h1 small { font: 500 .7rem var(--mono); letter-spacing: .04em; color: var(--ambe
 /* Niedrige Handys: alles etwas enger */
 @media (max-height: 700px) {
   .stage { min-height: 150px; }
-  header .btn { min-height: 38px; }
+  header .btn { min-height: 44px; }
   .readout .step { font-size: 1.3rem; }
   .app { gap: 5px; }
   .panel, #entry, #result { gap: 5px; }
   #mode { display: none; }
   #slots li { height: 40px; }
-  .btn { min-height: 40px; }
+  .btn { min-height: 44px; }
   .btn.primary { min-height: 44px; }
   #matrix { height: 52px; }
   #result { padding: 10px; }

@@ -111,7 +111,7 @@ const CSS = `
 .om-empty{padding:12px;border-radius:11px;text-align:center;color:var(--om-muted);border:1px dashed rgba(255,255,255,.1)}
 .om-after{order:8;display:flex;flex-direction:column;gap:12px}
 .om-legal{order:9;display:flex;justify-content:center;gap:10px;padding-top:11px;border-top:1px solid rgba(255,255,255,.07);font-size:12px}
-.om-legal a{color:var(--om-muted);text-underline-offset:3px}
+.om-legal a{display:inline-block;padding:13px 6px;margin:-7px 0;color:var(--om-muted);text-underline-offset:3px}
 .om-legal a:hover{color:var(--om-ink)}
 @keyframes om-fade{from{opacity:0}}
 @keyframes om-lift{from{transform:translateY(20px)}}

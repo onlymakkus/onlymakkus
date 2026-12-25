@@ -52,7 +52,7 @@
     }
     .top > * { pointer-events: auto; }
     .back, .tool {
-      height: 40px; min-width: 40px; border-radius: 12px; padding: 0 13px; color: var(--ink);
+      height: 44px; min-width: 44px; border-radius: 12px; padding: 0 13px; color: var(--ink);
       display: flex; align-items: center; justify-content: center; gap: 8px; transition: border-color .18s, opacity .3s, visibility .3s;
     }
     .back { text-decoration: none; font: 500 12px var(--mono); }
@@ -668,7 +668,7 @@ function resize() {
   view.x = clamp(view.w * 0.28, 80, 300);
   view.ahead = view.w - view.x + PAD + 10;
   view.behind = view.x + PAD + 10;
-  view.dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(maxPixels / (w * h)));
+  view.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(maxPixels / (w * h)));
   canvas.width = Math.round(w * view.dpr);
   canvas.height = Math.round(h * view.dpr);
 

@@ -6,6 +6,14 @@
 const alsApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 const hinweis = document.getElementById('appHinweis'); // gibt es nur im Hub
 
+// ---------- Touch ----------
+// Kein Doppeltipp-Zoom, keine Textmarkierung und kein Lupen-Menü auf Knöpfen und Spielflächen.
+// :where() hat kein Gewicht, ein Spiel kann jede Regel mit eigenem CSS überschreiben.
+const touch = document.createElement('style');
+touch.textContent = ':where(button,a,summary,label,input,select,[role=button]){touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+  + ':where(button,summary,[role=button],canvas){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';
+document.head.prepend(touch);
+
 // ---------- Zurück zum Hub ----------
 // Ersetzt das Spiel im Verlauf, statt den Hub dahinter zu hängen. Die Zurück-Geste führt vom
 // Hub also nicht wieder ins beendete Spiel. In den Spielen reicht ein normaler Link.

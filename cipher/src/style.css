@@ -25,10 +25,10 @@ button:disabled{cursor:default}
 
 header,main,.dock{width:100%;max-width:430px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 6px}
-.back,.tool{height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-family:'IBM Plex Mono',monospace;font-size:.74rem}
+.back,.tool{height:44px;min-width:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-family:'IBM Plex Mono',monospace;font-size:.74rem}
 .back{padding:0 12px;white-space:nowrap}
 .tools{display:flex;gap:8px}
-.tool{width:40px}
+.tool{width:44px}
 
 main{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 12px}
 h1{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:clamp(1.7rem,6dvh,2.6rem);line-height:1;letter-spacing:.28em;margin-right:-.28em;text-shadow:0 0 22px rgba(34,228,255,.55)}
@@ -66,10 +66,11 @@ h1{font-family:'Big Shoulders Display',sans-serif;font-weight:800;font-size:clam
 .dock{position:sticky;bottom:0;border-radius:24px 24px 0 0;border-bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background-color:rgba(11,13,21,.94)}
 .pins{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .pin{width:100%;aspect-ratio:1;max-height:56px;border-radius:16px;display:grid;place-items:center;transition:transform .1s,opacity .2s}
+@media (max-width:359px){.pin{aspect-ratio:auto;height:44px}}
 .pin:active:not(:disabled){transform:scale(.9)}
 .pin:disabled{opacity:.45}
 .actions{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;margin-top:10px}
-.btn{min-height:48px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.92rem;text-decoration:none;padding:0 14px}
+.btn{min-height:48px;min-width:0;border-radius:14px;border:1px solid var(--edge);background:var(--glass);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.92rem;text-decoration:none;padding:0 14px}
 .btn.primary{border-color:var(--exact);color:#021318;background:var(--exact);box-shadow:0 0 22px -6px var(--exact);letter-spacing:.06em}
 .btn:disabled{opacity:.35;box-shadow:none}
 .btn:active:not(:disabled){transform:scale(.97)}
@@ -106,7 +107,7 @@ dialog .btn{width:100%}
 @keyframes set{from{transform:scale(.6)}}
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.45)}}
 @keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
-@media (max-height:620px){.rule{display:none}.panel{margin:4px 0;padding:5px 8px}.dock{padding-top:8px}.btn{min-height:42px}}
+@media (max-height:620px){.rule{display:none}.panel{margin:4px 0;padding:5px 8px}.dock{padding-top:8px}.btn{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Nach dem Ende ist die Leiste unten höher: leere Zeilen weg, auf kurzen Schirmen kleinere Felder */
