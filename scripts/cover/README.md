@@ -22,3 +22,10 @@ v/bin/python -c "from PIL import Image; Image.open('out/snake.png').convert('RGB
 
 Neues Spiel: Szene anlegen, Bild rechnen, in `gaming.html` an der Kachel `data-art="name" data-shot="covers/name.webp"` setzen.
 Lädt ein Bild nicht, zeigt der Hub die gezeichnete Szene gleichen Namens aus `gaming.html`.
+
+`halle.py` ist kein Cover, sondern der Hintergrund von `gaming-arcade.html` (1920 × 1200):
+
+```sh
+v/bin/python mach.py halle final
+v/bin/python -c "from PIL import Image; Image.open('out/halle.png').convert('RGB').save('../../assets/arcade-bg.jpg', quality=82, progressive=True)"
+```
