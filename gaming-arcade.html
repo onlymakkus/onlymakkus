@@ -49,11 +49,16 @@ img{display:block;max-width:100%}
 .tint{position:absolute;inset:0;mix-blend-mode:soft-light;opacity:0;
   background:radial-gradient(75% 65% at 50% 45%,var(--c),color-mix(in srgb,var(--c) 55%,transparent) 55%,color-mix(in srgb,var(--c) 30%,transparent))}
 .shadow-hall{position:absolute;inset:0;background:
-  radial-gradient(115% 95% at 50% 48%,transparent 42%,rgba(6,7,11,.5) 76%,rgba(6,7,11,.88)),
-  linear-gradient(rgba(6,7,11,.6),transparent 18%,transparent 78%,rgba(6,7,11,.6)),
-  rgba(6,7,11,.24)}
+  radial-gradient(120% 105% at 50% 50%,transparent 52%,rgba(6,7,11,.42) 80%,rgba(6,7,11,.78)),
+  linear-gradient(rgba(6,7,11,.45),transparent 15%,transparent 84%,rgba(6,7,11,.5)),
+  rgba(6,7,11,.08)}
 .has-hall .floor{display:none}
-.has-hall .glow{filter:opacity(.55)}
+.has-hall .glow{filter:opacity(.3)}
+/* Spiegelung des Automaten im nassen Boden */
+.mirror{position:absolute;left:-190px;top:306px;width:380px;height:210px;opacity:0;transition:background .3s;
+  background:linear-gradient(var(--acc),transparent 85%);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 24%,rgba(0,0,0,.25) 40%,rgba(0,0,0,.25) 60%,#000 76%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 24%,rgba(0,0,0,.25) 40%,rgba(0,0,0,.25) 60%,#000 76%,#000 86%,transparent)}
+.has-hall .mirror{opacity:.2}
 
 /* ═════ Bühne: steht fest, der Scroll steuert sie ═════ */
 .stage{position:fixed;inset:0 0 auto;z-index:0;height:100vh;height:100dvh;overflow:hidden}
@@ -270,8 +275,8 @@ img{display:block;max-width:100%}
 </header>
 
 <div class="hall" id="hall" aria-hidden="true">
-  <img class="sharp" src="assets/arcade-bg.jpg" alt="" decoding="async">
-  <img class="soft" src="assets/arcade-bg.jpg" alt="" decoding="async">
+  <img class="sharp" src="assets/arcade-lounge.jpg" alt="" decoding="async">
+  <img class="soft" src="assets/arcade-lounge.jpg" alt="" decoding="async">
   <div id="tints"></div>
   <div class="shadow-hall"></div>
 </div>
@@ -283,6 +288,7 @@ img{display:block;max-width:100%}
     <div class="fit" id="fit">
       <div class="pool" aria-hidden="true"></div>
       <div class="shadow" aria-hidden="true"></div>
+      <div class="mirror" aria-hidden="true"></div>
       <div class="scene"><div class="cab" id="cab"></div></div>
     </div>
   </div>
@@ -496,8 +502,8 @@ function measure() {
     scale = Math.min((bottom - top) / 672, vw / 450, 1);
     mid = (top + bottom) / 2;
   } else {
-    scale = Math.min((vh - (vh < 520 ? 96 : 165)) / 672, vw * .34 / 400, 1.2);
-    mid = vh / 2 - (vh < 520 ? 10 : 2);
+    scale = Math.min(vh < 520 ? (vh - 96) / 672 : vh * .7 / 672, vw * .34 / 400, 1.2);
+    mid = vh < 520 ? vh / 2 - 10 : vh * .9 - 336 * scale; // Sockel steht kurz über dem unteren Rand
     const side = clamp((vw - 440 * scale) / 2 - clamp(vw * .04, 18, 64) - 12, 170, 340);
     document.documentElement.style.setProperty('--side', side + 'px');
   }
@@ -566,7 +572,7 @@ function draw(now) {
   GAMES.forEach((g, i) => {
     const hue = (i === base ? 1 - mix : i === base + 1 ? mix : 0).toFixed(3);
     glows[i].style.opacity = hue;
-    tints[i].style.opacity = hue;
+    tints[i].style.opacity = (hue * .4).toFixed(3);
     const v = clamp(1 - (Math.abs(pos - i) - .06) / .3);
     panel(infos[i], v, tall ? -1 : -1);
     panel(scores[i], v, 1);
