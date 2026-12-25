@@ -7,7 +7,7 @@
  *   OMLeaderboard.submitScore(gameId, name, score)      → {newPersonalBest, top3, rank, offline}
  *   OMLeaderboard.badge(selector, gameId)               → Ziel-Badge mit update(score) und refresh()
  *
- * gameId: tetris, blockblast, snake, flappy, cadet. Die Liste unten gilt auch für
+ * gameId: tetris, blockblast, snake, flappy, cadet, getaway. Die Liste unten gilt auch für
  * bestenliste.html, damit Hub und Spiele immer dasselbe zeigen.
  */
 (() => {
@@ -21,6 +21,7 @@ const GAMES = [
   { id: 'snake', label: 'Snake', prefix: '', order: 'score.desc', max: 500, nameKey: 'sn_name', href: 'snake.html' },
   { id: 'flappy', label: 'Flappy Makkus', prefix: 'FB:', since: '2026-12-23T09:26:02Z', order: 'score.desc', max: 2000, nameKey: 'fb_name', href: 'flappy.html' },
   { id: 'cadet', label: 'Obsidian Cadet', prefix: 'PB:', order: 'score.desc,id.asc', nameKey: 'om_cadet_name', href: 'obsidian-cadet/' },
+  { id: 'getaway', label: 'Obsidian Getaway', prefix: 'GA:', order: 'score.desc,id.asc', max: 10000000, nameKey: 'om_getaway_name', href: 'obsidian-getaway/' },
 ];
 
 const NUMBER = new Intl.NumberFormat('de-DE');
