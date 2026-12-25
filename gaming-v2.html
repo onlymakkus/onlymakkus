@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#08090d">
+<title>OM Console — onlymakkus</title>
+<link rel="icon" href="icons/arcade-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+@property --acc{syntax:'<color>';inherits:true;initial-value:#6fa8ff}
+:root{
+  --acc:#6fa8ff;--red:#ff453a;
+  --bg:#08090d;--surface:#101219;--surface-2:#161923;--ink:#f3f1ed;--muted:#b6b9c4;--faint:#8d91a0;
+  --line:rgba(214,220,245,.11);--line-2:rgba(214,220,245,.24);
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);
+  --gut:clamp(16px,4vw,56px);--r:22px;--max:1360px;
+  --display:'Big Shoulders Display',Impact,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark;
+  transition:--acc .6s ease;
+}
+html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 16px/1.55 'Work Sans',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img{display:block;max-width:100%}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.wrap{width:100%;max-width:calc(var(--max) + 2 * var(--gut));margin-inline:auto;padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px))}
+
+/* ───── Stimmung: unscharfes Cover des gewählten Spiels hinter allem ───── */
+.ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;height:100lvh}
+.ambient canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity .7s ease}
+.ambient canvas.on{opacity:.34}
+.ambient::after{content:'';position:absolute;inset:0;background:radial-gradient(90% 60% at 80% 0,color-mix(in srgb,var(--acc) 16%,transparent),transparent 70%),linear-gradient(rgba(8,9,13,.35),var(--bg) 92%)}
+
+/* ───── Kopf ───── */
+.top{position:absolute;inset:0 0 auto;z-index:5;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.top .wrap{display:flex;align-items:center;gap:14px}
+.mark{display:flex;align-items:center;gap:10px;min-height:44px;min-width:44px}
+.mark b{font:800 1.6rem/1 var(--display);letter-spacing:.02em}
+.mark b i{font-style:normal;color:var(--red)}
+.mark span{color:var(--muted);border-left:1px solid var(--line-2);padding-left:10px}
+.clock{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.me{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 14px;border:1px solid var(--line-2);border-radius:99px;background:rgba(8,9,13,.55);font-size:.85rem;font-weight:500}
+.me i{width:32px;height:32px;border-radius:50%;background:var(--surface-2) center/cover;display:grid;place-items:center;font:600 .85rem var(--mono);font-style:normal}
+.me:not(.in){padding:0 16px}
+
+/* ───── Bühne ───── */
+.stage{position:relative;min-height:640px;height:100vh;height:100dvh;max-height:980px;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.art{position:absolute;inset:0 0 34% 0;z-index:-1;overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 52%,transparent 98%);mask-image:linear-gradient(#000 52%,transparent 98%)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.05);transition:opacity .55s ease,transform 1.2s var(--ease-out)}
+.art img.on{opacity:1;transform:none}
+.art::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,9,13,.72),transparent 28%)}
+.info{position:relative;touch-action:pan-y}
+.kicker{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:var(--muted)}
+.kicker b{color:var(--acc);font-weight:600}
+.title{font:800 clamp(3.4rem,11.5vw,8.6rem)/.86 var(--display);text-transform:uppercase;letter-spacing:-.005em;margin:12px 0 14px;max-width:11ch;text-wrap:balance;text-shadow:0 4px 40px rgba(0,0,0,.55)}
+.desc{max-width:46ch;color:var(--muted);min-height:3.1em;text-wrap:pretty}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:99px;font-weight:600;border:1px solid var(--line-2);background:rgba(8,9,13,.5);transition:transform .16s var(--ease-out),background-color .2s ease,border-color .2s ease}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#0a0b10;padding:0 32px 0 26px}
+.btn svg{width:18px;height:18px}
+.record{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;min-height:24px;flex-basis:100%}
+.record svg{width:16px;height:16px;color:var(--acc);flex:none}
+.record b{color:var(--ink);font:600 .9rem var(--mono)}
+
+/* ───── Spiele-Leiste in der Bühne ───── */
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:22px max(var(--gut),env(safe-area-inset-left,0px)) 8px;scroll-padding-inline:var(--gut);max-width:calc(var(--max) + 2 * var(--gut));width:100%;margin-inline:auto;align-items:flex-end}
+.rail::-webkit-scrollbar{display:none}
+.pick{flex:none;scroll-snap-align:start;width:96px;height:68px;position:relative;border-radius:14px;transition:width .0s}
+.pick span{position:absolute;inset:0;border-radius:14px;overflow:hidden;border:1px solid var(--line-2);transform-origin:bottom;transition:transform .28s var(--ease-out),border-color .2s ease,opacity .2s ease;opacity:.62}
+.pick img{width:100%;height:100%;object-fit:cover}
+.pick:focus-visible{outline:none}
+.pick:focus-visible span{outline:2px solid var(--acc);outline-offset:3px}
+.pick[aria-pressed="true"] span{opacity:1;border:2px solid var(--ink);transform:translateY(-8px) scale(1.06)}
+.pick.all span{display:grid;place-items:center;opacity:1;background:var(--surface);color:var(--muted);text-align:center;font:600 .66rem/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+
+/* ───── Abschnitte ───── */
+section.block{padding-top:clamp(64px,9vw,128px);scroll-margin-top:0}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.head h2{font:800 clamp(2.4rem,6vw,4.4rem)/.9 var(--display);text-transform:uppercase}
+.head p{color:var(--faint)}
+
+/* ───── Bento ───── */
+.bento{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,auto)}
+.tile{position:relative;overflow:hidden;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);isolation:isolate;transition:transform .22s var(--ease-out),border-color .22s ease}
+.tile > .shot{position:absolute;inset:0;z-index:-1}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease-out)}
+.shot::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,9,13,0) 30%,rgba(8,9,13,.92) 92%)}
+.hl{display:flex;flex-direction:column;justify-content:flex-end;padding:18px}
+.hl .mono{color:var(--muted)}
+.hl strong{font:800 clamp(1.7rem,3.4vw,2.9rem)/.95 var(--display);text-transform:uppercase}
+.hl em{font-style:normal;color:var(--muted);font-size:.85rem}
+.hl.a{grid-column:span 2;grid-row:span 2;min-height:320px}
+.hl.a strong{font-size:clamp(2.6rem,6vw,5rem)}
+.hl.b{grid-column:span 2;min-height:190px}
+.hl.c{min-height:200px}.hl.c em{display:none}
+.scores{grid-column:span 2;padding:18px 18px 8px;display:flex;flex-direction:column}
+.scores header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.scores h3{font:800 1.9rem/1 var(--display);text-transform:uppercase}
+.scores header a{color:var(--muted);min-height:44px;display:inline-flex;align-items:center}
+.scores ol{list-style:none}
+.scores li a{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line);font-size:.9rem}
+.scores li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li span + span{color:var(--faint)}
+.scores li span.du{color:var(--acc)}
+.scores li b{font:600 .9rem var(--mono);font-variant-numeric:tabular-nums}
+
+/* ───── Daily ───── */
+.dmeta{display:flex;align-items:center;gap:18px}
+.ring{width:64px;height:64px;position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5;stroke:var(--line)}
+.ring circle.val{stroke:var(--ink);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .8s var(--ease-out),opacity .2s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 .85rem var(--mono)}
+.dmeta p{color:var(--faint);font-size:.85rem}
+.dmeta p strong{display:block;color:var(--ink);font:600 1.05rem var(--mono);font-variant-numeric:tabular-nums}
+.dailies{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.daily-card{display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;padding:16px;min-height:220px}
+.daily-bg{position:absolute;inset:0 0 auto 0;height:62%;z-index:-1;opacity:.3;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.daily-bg img{width:100%;height:100%;object-fit:cover}
+.daily-card::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--c)}
+.daily-title{font:800 1.8rem/1 var(--display);text-transform:uppercase}
+.daily-title small{display:block;font:500 .66rem/1.8 var(--mono);letter-spacing:.14em;color:var(--muted)}
+.daily-streak{align-self:end;display:flex;align-items:baseline;gap:8px}
+.daily-streak b{font:800 3.6rem/.85 var(--display);font-variant-numeric:tabular-nums;color:var(--faint)}
+.daily-streak.live b{color:var(--c)}
+.daily-streak small{font:500 .66rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.daily-week{display:flex;gap:4px}
+.daily-week i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.daily-week i.f{background:var(--c)}
+.daily-week i.t{background:var(--line-2)}
+.daily-state{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;font-weight:600}
+.daily-state::after{content:'Spielen →';color:var(--faint);font-weight:500}
+.daily-state.solved{color:var(--c)}.daily-state.solved::after{content:'✓';color:var(--c)}
+.daily-state.failed{color:var(--muted)}.daily-state.failed::after{content:'Morgen wieder'}
+.done-note{margin-top:14px;color:var(--ink);font-weight:600}
+
+/* ───── Bibliothek ───── */
+.cats{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:28px}
+.cat{text-align:left;min-height:128px;display:flex;flex-direction:column;justify-content:flex-end;padding:14px}
+.cat strong{font:800 1.7rem/1 var(--display);text-transform:uppercase}
+.cat small{color:var(--muted);font:500 .68rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.cat .shot{opacity:.45;transition:opacity .25s ease}
+.cat[aria-pressed="true"]{border-color:var(--ink)}
+.cat[aria-pressed="true"] .shot{opacity:.95}
+.cat::after{content:'';position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.5);transition:opacity .2s ease,transform .2s var(--ease-out)}
+.cat[aria-pressed="true"]::after{opacity:1;transform:none}
+.grid{display:grid;gap:28px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.game{display:block;min-width:0;border-radius:16px}
+.game-art{display:block;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:var(--surface);position:relative;margin-bottom:10px}
+.game-art::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line-2)}
+.game-art img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease-out)}
+.game-title{display:block;font:700 1.25rem/1.1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.game-sub{display:block;color:var(--faint);font-size:.8rem}
+.game[data-status="soon"],.tile[data-status="soon"]{opacity:.5;pointer-events:none}
+
+/* ───── Community & Fuß ───── */
+.club{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:clamp(22px,4vw,44px)}
+.club h2{font:800 clamp(2rem,5vw,3.4rem)/.95 var(--display);text-transform:uppercase}
+.club p{color:var(--muted);max-width:48ch}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 24px;color:var(--faint);font-size:.8rem}
+footer a{min-height:44px;display:inline-flex;align-items:center}
+footer span{align-self:center}
+
+/* ───── Quick-Launch-Dock ───── */
+.dock{position:fixed;z-index:20;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;border:1px solid var(--line-2);background:rgba(16,18,25,.82);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.dock a,.dock button{position:relative;z-index:1;width:60px;height:52px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font:500 .68rem/1 'Work Sans',sans-serif;transition:color .2s ease,transform .16s var(--ease-out)}
+.dock svg{width:21px;height:21px}
+.dock [aria-current="true"]{color:var(--ink)}
+.dock .pill{position:absolute;top:6px;left:6px;width:60px;height:52px;border-radius:99px;background:rgba(214,220,245,.12);transition:transform .32s var(--ease-out),opacity .2s ease}
+.dock .go{width:52px;margin-left:6px;background:var(--red);color:#1d0306;overflow:hidden}
+.dock .go svg{width:22px;height:22px}
+
+/* ───── Breite Bildschirme ───── */
+@media (min-width:760px){
+  .stage{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  .art{inset:0 0 0 24%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 46%),linear-gradient(#000 62%,transparent 96%);mask-image:linear-gradient(90deg,transparent,#000 46%),linear-gradient(#000 62%,transparent 96%);-webkit-mask-composite:source-in;mask-composite:intersect}
+  .pick{width:132px;height:84px}
+  .bento{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(190px,auto)}
+  .hl.a{grid-column:span 7;grid-row:span 2}
+  .hl.b{grid-column:span 5}
+  .hl.c{grid-column:span 3}.hl.c em{display:block}
+  .scores{grid-column:span 6;grid-row:span 2}
+  .hl.d{grid-column:span 6}
+  .dailies{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 16px}
+}
+@media (min-width:1200px){ .grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
+@media (max-width:759px){
+  .clock,.mark span{display:none}
+  .me{margin-left:auto}
+  .desc{font-size:.94rem}
+}
+@media (max-height:700px){ .desc{display:none} .title{font-size:clamp(3rem,10vw,5rem)} }
+@media (max-width:360px){ .dock a,.dock button{width:52px} .dock .pill{width:52px} .dock .go{width:48px} }
+
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{background:rgba(214,220,245,.14);border-color:var(--ink)}
+  .btn.primary:hover{background:#fff}
+  .pick:hover span{opacity:1}
+  .tile:hover{border-color:var(--line-2);transform:translateY(-3px)}
+  .tile:hover .shot img,.game:hover .game-art img{transform:scale(1.05)}
+  .dock a:hover,.dock button:hover{color:var(--ink)}
+  .dock .go:hover{color:#1d0306}
+  .scores li a:hover span:first-child{text-decoration:underline;text-underline-offset:4px}
+}
+/* Tipp-Gefühl: sofort spürbar, auch ohne Maus */
+.btn:active,.dock a:active,.dock button:active{transform:scale(.95)}
+.tile:active,.game:active,.pick:active{transform:scale(.97)}
+.game,.pick{transition:transform .16s var(--ease-out)}
+.instant,.instant *{transition:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-property:opacity,color,background-color,border-color!important}
+  .art img{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><canvas width="24" height="15"></canvas><canvas width="24" height="15"></canvas></div>
+
+<header class="top"><div class="wrap">
+  <a class="mark" href="index.html" aria-label="Zurück zur Startseite"><b>OM<i>.</i></b><span class="mono">Console</span></a>
+  <time class="clock mono" id="clock"></time>
+  <a class="me" id="me" href="profile.html">Anmelden</a>
+</div></header>
+
+<main>
+<section class="stage" id="start" aria-label="Ausgewähltes Spiel">
+  <div class="art" id="art" aria-hidden="true"><img alt=""><img alt=""></div>
+  <div class="wrap info" id="info">
+    <p class="kicker mono" data-in><b id="hGenre">Open City</b><span id="hTags">Solo · Top-Down</span></p>
+    <h1 class="title" id="hTitle" data-in>Obsidian Getaway</h1>
+    <p class="desc" id="hDesc" data-in>Liefern, driften, abhauen: eine Neon-Stadt von oben, mit Polizei im Nacken.</p>
+    <div class="actions" data-in>
+      <a class="btn primary" id="hPlay" href="obsidian-getaway/"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Spielen</a>
+      <a class="btn" href="bestenliste.html">Bestenliste</a>
+      <p class="record" id="hRecord"></p>
+    </div>
+  </div>
+  <div class="rail" id="rail" role="group" aria-label="Spiel auswählen, Pfeiltasten wechseln"></div>
+  <p class="sr" id="live" role="status"></p>
+</section>
+
+<section class="block wrap" id="highlights" aria-labelledby="h-hl">
+  <div class="head"><h2 id="h-hl">Im Spotlight</h2><p>Die großen Titel und wer gerade vorne liegt</p></div>
+  <div class="bento" data-rise>
+    <a class="tile hl a feature-card" href="schwarmkern/" data-name="Schwarmkern"><span class="shot"><img src="covers/schwarmkern.webp" alt="" loading="lazy"></span><span class="mono">Horde-Survivor</span><strong>Schwarmkern</strong><em>Drohnen, Jäger, Brüter und riesige Bosse. Wie lange hältst du durch?</em></a>
+    <a class="tile hl b feature-card" href="rover-9/" data-name="ROVER-9"><span class="shot"><img src="covers/rover.webp" alt="" loading="lazy"></span><span class="mono">RPG-Adventure</span><strong>ROVER-9</strong><em>Vier Sektoren, vier Leuchttürme</em></a>
+    <a class="tile hl b feature-card" href="obsidian-drift/" data-name="Obsidian Drift"><span class="shot"><img src="covers/drift.webp" alt="" loading="lazy"></span><span class="mono">Antigrav-Racer</span><strong>Obsidian Drift</strong><em>Schlag deinen eigenen Ghost</em></a>
+    <div class="tile scores">
+      <header><h3>Rekorde</h3><a class="mono" href="bestenliste.html">Alle ansehen →</a></header>
+      <ol id="scores"></ol>
+    </div>
+    <a class="tile hl d feature-card" href="obsidian-getaway/" data-name="Obsidian Getaway"><span class="shot"><img src="covers/getaway.webp" alt="" loading="lazy"></span><span class="mono">Open City</span><strong>Obsidian Getaway</strong><em>Neon-Stadt, Polizei im Nacken</em></a>
+    <a class="tile hl d feature-card" href="shard-runner/" data-name="Shard Runner"><span class="shot"><img src="covers/shard.webp" alt="" loading="lazy"></span><span class="mono">3D-Boss-Rush</span><strong>Shard Runner</strong><em>Parieren oder ausweichen</em></a>
+  </div>
+</section>
+
+<section class="block wrap" id="daily" aria-labelledby="h-daily">
+  <div class="head">
+    <h2 id="h-daily">Daily</h2>
+    <div class="dmeta">
+      <div class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9155"/><circle class="val" id="ring" cx="18" cy="18" r="15.9155"/></svg><b id="ringText">0/4</b></div>
+      <p><strong id="reset">00:00:00</strong>bis zu neuen Rätseln</p>
+    </div>
+  </div>
+  <div class="dailies" data-rise>
+      <a class="daily-card tile" href="wordle/" data-daily="wordle" data-name="Wordle" data-acc="#5fe08a" style="--c:#5fe08a">
+        <span class="daily-bg" aria-hidden="true"><img src="covers/wordle.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="daily-title">Wordle<small>Wort</small></span>
+        <span class="daily-streak"><b>0</b><small>Serie</small></span>
+        <span class="daily-week" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="daily-state">Offen</span>
+      </a>
+      <a class="daily-card tile" href="prism/" data-daily="prism" data-name="Prism" data-acc="#ffb454" style="--c:#ffb454">
+        <span class="daily-bg" aria-hidden="true"><img src="covers/prism.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="daily-title">Prism<small>Farbe</small></span>
+        <span class="daily-streak"><b>0</b><small>Serie</small></span>
+        <span class="daily-week" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="daily-state">Offen</span>
+      </a>
+      <a class="daily-card tile" href="vector/" data-daily="vector" data-name="Vector" data-acc="#56d8ff" style="--c:#56d8ff">
+        <span class="daily-bg" aria-hidden="true"><img src="covers/vector.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="daily-title">Vector<small>Winkel</small></span>
+        <span class="daily-streak"><b>0</b><small>Serie</small></span>
+        <span class="daily-week" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="daily-state">Offen</span>
+      </a>
+      <a class="daily-card tile" href="cipher/" data-daily="cipher" data-name="Cipher" data-acc="#c074ff" style="--c:#c074ff">
+        <span class="daily-bg" aria-hidden="true"><img src="covers/cipher.webp" alt="" loading="lazy" decoding="async"></span>
+        <span class="daily-title">Cipher<small>Code</small></span>
+        <span class="daily-streak"><b>0</b><small>Serie</small></span>
+        <span class="daily-week" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="daily-state">Offen</span>
+      </a>
+  </div>
+  <p class="done-note" id="done" hidden>Heute komplett. Alle vier gelöst!</p>
+</section>
+
+<section class="block wrap" id="library" aria-labelledby="h-lib">
+  <div class="head"><h2 id="h-lib">Bibliothek</h2><p id="count">Alle Spiele</p></div>
+  <div class="cats" id="cats" role="group" aria-label="Spiele filtern">
+    <button type="button" class="tile cat" data-filter="" aria-pressed="true"><span class="shot"><img src="covers/cadet.webp" alt="" loading="lazy"></span><strong>Alles</strong><small></small></button>
+    <button type="button" class="tile cat" data-filter="party" aria-pressed="false"><span class="shot"><img src="covers/uno.webp" alt="" loading="lazy"></span><strong>Party &amp; MP</strong><small></small></button>
+    <button type="button" class="tile cat" data-filter="action" aria-pressed="false"><span class="shot"><img src="covers/shard.webp" alt="" loading="lazy"></span><strong>3D &amp; Action</strong><small></small></button>
+    <button type="button" class="tile cat" data-filter="arcade" aria-pressed="false"><span class="shot"><img src="covers/blockblast.webp" alt="" loading="lazy"></span><strong>Arcade</strong><small></small></button>
+  </div>
+  <div class="grid" id="grid">
+      <a class="compact-card game" href="obsidian-getaway/" data-name="Obsidian Getaway" data-cat="action" data-shot="covers/getaway.webp" data-acc="#6fa8ff" data-genre="Open City" data-tags="Solo · Top-Down" data-desc="Liefern, driften, abhauen: eine Neon-Stadt von oben, mit Polizei im Nacken." data-hs="getaway">
+        <span class="game-art"><img src="covers/getaway.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Getaway</span><span class="game-sub">Nacht-Racer &amp; Sandbox</span>
+      </a>
+      <a class="compact-card game" href="rover-9/" data-name="ROVER-9" data-cat="action" data-shot="covers/rover.webp" data-acc="#ffc46b" data-genre="Sci-Fi-RPG-Adventure" data-tags="Solo · Erkundung" data-desc="Ein kleiner Wartungsroboter, vier dunkle Sektoren und vier Leuchttürme, die wieder leuchten sollen.">
+        <span class="game-art"><img src="covers/rover.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">ROVER-9</span><span class="game-sub">Der letzte Leuchtturm</span>
+      </a>
+      <a class="compact-card game" href="schwarmkern/" data-name="Schwarmkern" data-cat="action" data-shot="covers/schwarmkern.webp" data-acc="#ff7a45" data-genre="Horde-Survivor" data-tags="Solo · 2.5D" data-desc="Im Exosuit gegen den Schwarm. Sammle Kerne, wähle Upgrades und halte durch, bis der Kern glüht.">
+        <span class="game-art"><img src="covers/schwarmkern.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Schwarmkern</span><span class="game-sub">Horde, Bosse, Upgrades</span>
+      </a>
+      <a class="compact-card game" href="obsidian-drift/" data-name="Obsidian Drift" data-cat="action" data-shot="covers/drift.webp" data-acc="#ff6a4d" data-genre="3D-Antigrav-Racer" data-tags="Solo · 3D" data-desc="Im Antigrav-Gleiter durch die Neonstadt. Drei Kurse, drei Runden, gegen deinen eigenen Ghost.">
+        <span class="game-art"><img src="covers/drift.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Drift</span><span class="game-sub">Antigrav-Rennen</span>
+      </a>
+      <a class="compact-card game" href="shard-runner/" data-name="Shard Runner" data-cat="action" data-shot="covers/shard.webp" data-acc="#ff5a4a" data-genre="3D-Boss-Rush" data-tags="Solo · 3D" data-desc="Du, eine Lichtklinge und drei Kolosse aus Obsidian. Parieren oder ausweichen.">
+        <span class="game-art"><img src="covers/shard.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Shard Runner</span><span class="game-sub">Bosskämpfe</span>
+      </a>
+      <a class="compact-card game" href="signal-jump/" data-name="Signal Jump" data-cat="action" data-shot="covers/signal.webp" data-acc="#4fd4ff" data-genre="3D-Plattformer" data-tags="Solo · 3D" data-desc="Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.">
+        <span class="game-art"><img src="covers/signal.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Signal Jump</span><span class="game-sub">Parkour auf Zeit</span>
+      </a>
+      <a class="compact-card game" href="funke.html" data-name="Der letzte Funke" data-cat="action" data-shot="covers/funke.webp" data-acc="#ffa23c" data-genre="Text-Adventure" data-tags="Solo · Story" data-desc="Drei Jahre nach dem großen Absturz. Nur du und das, was du entscheidest.">
+        <span class="game-art"><img src="covers/funke.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Der letzte Funke</span><span class="game-sub">Text-Adventure</span>
+      </a>
+      <a class="compact-card game" href="obsidian-imposter/" data-name="Obsidian Imposter" data-cat="party" data-shot="covers/imposter.webp" data-acc="#ff4f7a" data-genre="Partyspiel" data-tags="Multiplayer" data-desc="QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.">
+        <span class="game-art"><img src="covers/imposter.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Imposter</span><span class="game-sub">3–12 Spieler · QR</span>
+      </a>
+      <a class="compact-card game" href="obsidian-wizard/" data-name="Obsidian Wizard" data-cat="party" data-shot="covers/wizard.webp" data-acc="#a98bff" data-genre="Stichspiel" data-tags="Multiplayer" data-desc="Sag deine Stiche voraus. Mit Freunden oder gegen Bots.">
+        <span class="game-art"><img src="covers/wizard.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Wizard</span><span class="game-sub">3–6 Spieler</span>
+      </a>
+      <a class="compact-card game" href="obsidian-uno/" data-name="Obsidian Uno" data-cat="party" data-shot="covers/uno.webp" data-acc="#4fdc8c" data-genre="Kartenspiel" data-tags="Multiplayer" data-desc="Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.">
+        <span class="game-art"><img src="covers/uno.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Uno</span><span class="game-sub">2–6 Spieler</span>
+      </a>
+      <a class="compact-card game" href="obsidian-disco/" data-name="Obsidian Disco" data-cat="party" data-shot="covers/disco.webp" data-acc="#ff6fd0" data-genre="Companion" data-tags="Multiplayer" data-desc="Begleiter für deine Hitster-Karten: scannen, Discokugel drehen, Song raten.">
+        <span class="game-art"><img src="covers/disco.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Disco</span><span class="game-sub">Bingo / Klassik</span>
+      </a>
+      <a class="compact-card game" href="schiffeversenken/" data-name="Schiffe versenken" data-cat="party" data-shot="covers/schiffe.webp" data-acc="#45e0a8" data-genre="Seeschlacht" data-tags="1v1 · 3D" data-desc="Per Einladungslink gegen Freunde oder gegen die KI.">
+        <span class="game-art"><img src="covers/schiffe.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Schiffe versenken</span><span class="game-sub">1v1 · 3D</span>
+      </a>
+      <a class="compact-card game" href="tetris-duell/" data-name="Tetris" data-cat="party" data-shot="covers/tetris.webp" data-acc="#8f9bff" data-genre="Duell" data-tags="1v1 · Solo" data-desc="Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord." data-hs="tetris">
+        <span class="game-art"><img src="covers/tetris.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Tetris</span><span class="game-sub">1v1 / Solo</span>
+      </a>
+      <a class="compact-card game" href="obsidian-cadet/" data-name="Obsidian Cadet" data-cat="arcade" data-shot="covers/cadet.webp" data-acc="#ffcf5a" data-genre="Flipper" data-tags="Solo" data-desc="Bumper treffen, Kugel retten, Highscore jagen." data-hs="cadet">
+        <span class="game-art"><img src="covers/cadet.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Obsidian Cadet</span><span class="game-sub">Space-Cadet-Style</span>
+      </a>
+      <a class="compact-card game" href="blockblast.html" data-name="Block Blast" data-cat="arcade" data-shot="covers/blockblast.webp" data-acc="#ff8d4a" data-genre="Puzzle" data-tags="Solo" data-desc="Blöcke platzieren, Reihen löschen, Combos bauen." data-hs="blockblast">
+        <span class="game-art"><img src="covers/blockblast.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Block Blast</span><span class="game-sub">Puzzle Edition</span>
+      </a>
+      <a class="compact-card game" href="snake.html" data-name="Snake" data-cat="arcade" data-shot="covers/snake.webp" data-acc="#5fe08a" data-genre="Klassiker" data-tags="Solo" data-desc="Nicht gegen die Wand. Nicht in dich selbst." data-hs="snake">
+        <span class="game-art"><img src="covers/snake.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Snake</span><span class="game-sub">Classic Edition</span>
+      </a>
+      <a class="compact-card game" href="flappy.html" data-name="Flappy Makkus" data-cat="arcade" data-shot="covers/flappy.webp" data-acc="#ffc53d" data-genre="Arcade" data-tags="Solo" data-desc="Durch die Röhren fliegen, ohne zu crashen." data-hs="flappy">
+        <span class="game-art"><img src="covers/flappy.webp" alt="" width="1120" height="700" loading="lazy" decoding="async"></span>
+        <span class="game-title">Flappy Makkus</span><span class="game-sub">Ein Tap. Viel Frust.</span>
+      </a>
+  </div>
+</section>
+
+<section class="block wrap" aria-labelledby="h-club">
+  <div class="tile club">
+    <div><h2 id="h-club">Join the Discord</h2><p>Challenges, Gaming, Nonsens — alles an einem Ort. Wer nicht dabei ist, verpasst was. Oder auch nicht. Aber trotzdem.</p></div>
+    <a class="btn primary" href="https://discord.gg/MdUsVKcAZ5" target="_blank" rel="noopener">Discord beitreten</a>
+  </div>
+  <footer><span>© 2026 onlymakkus.de</span><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="gaming.html">Klassischer Hub</a></footer>
+</section>
+</main>
+
+<nav class="dock" aria-label="Schnellstart">
+  <span class="pill" id="pill" aria-hidden="true"></span>
+  <a href="#start" data-sec="start" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Start</a>
+  <a href="#daily" data-sec="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Daily</a>
+  <a href="#library" data-sec="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Spiele</a>
+  <button type="button" id="random" aria-label="Zufälliges Spiel starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3-1.500 4-3M13 10c1-1.500 2-3 4-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Zufall</button>
+  <a class="go" id="go" href="obsidian-getaway/" aria-label="Obsidian Getaway starten"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a>
+</nav>
+
+<script src="leaderboard-widget.js" defer></script>
+<script type="module">
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const EASE = 'cubic-bezier(.23,1,.32,1)';
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const LAST = 'om_zuletzt_gespielt'; // derselbe Schlüssel wie im klassischen Hub
+
+/* ── Spiele aus der Bibliothek lesen: eine Stelle zum Pflegen ── */
+const cards = $$('#grid .game');
+cards.forEach((c) => { if (c.dataset.status === 'soon') { c.removeAttribute('href'); c.setAttribute('aria-disabled', 'true'); } });
+const games = cards.filter((c) => c.hasAttribute('href')).map((c) => ({ ...c.dataset, url: c.getAttribute('href') }));
+const byUrl = (url) => games.find((g) => g.url === url);
+const lastGame = () => byUrl(read(LAST)?.url);
+
+/* ── Zuletzt gespielt merken ── */
+function remember(name, url) { try { localStorage.setItem(LAST, JSON.stringify({ name, url })); } catch { /* privater Modus */ } }
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]');
+  if (!a) return;
+  const url = a.getAttribute('href'), name = byUrl(url)?.name || a.dataset.name;
+  if (name) remember(name, url);
+});
+
+/* ── Rekorde (Cloudflare über leaderboard-widget.js) ── */
+const best = new Map();
+function record(id) {
+  if (!window.OMLeaderboard) return Promise.reject(new Error('Bestenliste fehlt'));
+  if (!best.has(id)) best.set(id, OMLeaderboard.getBest(id).catch((err) => { best.delete(id); throw err; }));
+  return best.get(id);
+}
+const num = new Intl.NumberFormat('de-DE');
+const CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v4M8 20h8"/></svg>';
+
+/* ── Bühne: ausgewähltes Spiel färbt den ganzen Screen ── */
+const stage = $('#art'), heroImgs = $$('img', stage), skies = $$('.ambient canvas');
+let current = -1, turn = 0, layer = 0, picks = [], lineup = [];
+
+async function select(i, { instant = false, announce = true } = {}) {
+  i = (i + lineup.length) % lineup.length;
+  if (i === current) return;
+  current = i;
+  const g = lineup[i], me = ++turn;
+  picks.forEach((p, n) => p.setAttribute('aria-pressed', n === i));
+  const img = new Image();
+  img.src = g.shot;
+  try { await img.decode(); } catch { /* Bild fehlt: Text wechselt trotzdem */ }
+  if (me !== turn) return; // inzwischen wurde weitergeblättert
+  document.body.classList.toggle('instant', instant);
+  layer ^= 1;
+  heroImgs[layer].src = g.shot;
+  heroImgs[layer].classList.add('on');
+  heroImgs[layer ^ 1].classList.remove('on');
+  const sky = skies[layer];
+  if (img.naturalWidth) sky.getContext('2d').drawImage(img, 0, 0, sky.width, sky.height); // 24 px breit = gratis weichgezeichnet
+  sky.classList.add('on');
+  skies[layer ^ 1].classList.remove('on');
+  document.documentElement.style.setProperty('--acc', g.acc);
+  $('#hGenre').textContent = g.genre;
+  $('#hTags').textContent = g.tags;
+  $('#hTitle').textContent = g.name;
+  $('#hDesc').textContent = g.desc;
+  $('#hPlay').href = g.url;
+  if (announce) $('#live').textContent = g.name + ' ausgewählt';
+  if (!instant && !calm.matches) {
+    $$('#info [data-in]').forEach((el, n) => el.animate(
+      [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 360, delay: n * 45, easing: EASE, fill: 'backwards' }));
+  }
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('instant')));
+  const line = $('#hRecord');
+  line.textContent = '';
+  if (!g.hs) return;
+  try {
+    const top = await record(g.hs);
+    if (me !== turn || !top) return;
+    line.innerHTML = CUP + '<span>Rekord <b></b> · <span></span></span>';
+    $('b', line).textContent = num.format(top.score);
+    $('span span', line).textContent = top.me ? 'du' : top.name;
+  } catch { /* offline: Zeile bleibt leer */ }
+}
+
+function buildRail() {
+  const featured = ['obsidian-getaway/', 'rover-9/', 'schwarmkern/', 'obsidian-drift/', 'shard-runner/', 'signal-jump/', 'obsidian-cadet/', 'tetris-duell/'].map(byUrl).filter(Boolean);
+  const last = lastGame();
+  lineup = (last ? [last, ...featured.filter((g) => g !== last)] : featured).slice(0, 8);
+  const rail = $('#rail');
+  rail.textContent = '';
+  picks = lineup.map((g, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pick';
+    b.setAttribute('aria-label', g.name + (g === last ? ', zuletzt gespielt' : ''));
+    b.setAttribute('aria-pressed', 'false');
+    b.title = g.name;
+    b.innerHTML = '<span><img alt="" decoding="async"></span>';
+    $('img', b).src = g.shot;
+    // Zweiter Tipp auf das gewählte Spiel startet es, wie auf der Konsole
+    b.addEventListener('click', () => { if (current === i) { remember(g.name, g.url); location.href = g.url; } else select(i); });
+    rail.append(b);
+    return b;
+  });
+  const all = document.createElement('a');
+  all.className = 'pick all';
+  all.href = '#library';
+  all.innerHTML = '<span>Alle<br>Spiele</span>';
+  rail.append(all);
+  current = -1;
+  const go = $('#go');
+  go.href = lineup[0].url;
+  go.setAttribute('aria-label', lineup[0].name + (last ? ' weiterspielen' : ' starten'));
+  go.title = go.getAttribute('aria-label');
+}
+
+function step(dir, opts) {
+  select(current + dir, opts);
+  const p = picks[current], rail = $('#rail');
+  rail.scrollTo({ left: p.offsetLeft - picks[0].offsetLeft, behavior: opts?.instant || calm.matches ? 'auto' : 'smooth' });
+}
+// Tastatur: ohne Animation, damit schnelles Blättern sofort reagiert
+$('#start').addEventListener('keydown', (e) => {
+  const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  step(dir, { instant: true });
+  if (e.target.closest('#rail')) picks[current].focus({ preventScroll: true });
+});
+// Wischen über der Bühne wechselt das Spiel
+let sx = 0, sy = 0;
+$('#info').addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('#info').addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+/* ── Daily Challenges: die Spiele schreiben daily_<name>, der Hub liest nur ── */
+const dailies = $$('.daily-card');
+const two = (n) => String(n).padStart(2, '0');
+const dayKey = (d) => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+function daily(name, now) {
+  const today = dayKey(now), d = read('daily_' + name) || {}, out = { status: 'open', attempts: '', score: '', streak: 0 };
+  // Wer gestern gelöst hat, behält die Serie, bis der heutige Tag vorbei ist
+  if (d.date === today || (d.status === 'solved' && d.date === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)))) out.streak = Math.floor(Number(d.streak)) || 0;
+  if (d.date === today) {
+    if (d.status === 'solved' || d.status === 'failed') out.status = d.status;
+    out.attempts = String(d.attempts || ''); out.score = String(d.score || '');
+  } else if (name === 'wordle') {
+    // Heute schon gespielt, bevor Wordle daily_wordle kannte
+    const w = read('om_wordle_' + today);
+    if (w && (w.status === 'won' || w.status === 'lost')) { out.status = w.status === 'won' ? 'solved' : 'failed'; out.attempts = w.tries + '/6'; }
+  }
+  return out;
+}
+function paintDailies() {
+  const now = new Date();
+  let done = 0;
+  dailies.forEach((a) => {
+    const state = $('.daily-state', a), streak = $('.daily-streak', a);
+    if (a.dataset.status === 'soon') { state.textContent = 'Bald'; a.removeAttribute('href'); return; }
+    const d = daily(a.dataset.daily, now);
+    const solved = d.status === 'solved';
+    if (solved) done++;
+    state.textContent = solved ? (d.score || 'Gelöst' + (d.attempts ? ' · ' + d.attempts : '')) : d.status === 'failed' ? 'Beendet' : 'Offen' + (/^[1-9]/.test(d.attempts) ? ' · ' + d.attempts : '');
+    state.className = 'daily-state ' + d.status;
+    streak.classList.toggle('live', d.streak > 0);
+    $('b', streak).textContent = d.streak;
+    // Sieben Striche, rechts ist heute: gefüllt, soweit die Serie reicht
+    const days = Math.min(d.streak, solved ? 7 : 6);
+    $$('.daily-week i', a).forEach((i, n) => {
+      const ago = 6 - n;
+      i.className = (solved ? ago < days : ago >= 1 && ago <= days) ? 'f' : ago === 0 ? 't' : '';
+    });
+    a.setAttribute('aria-label', `${a.dataset.name}: ${state.textContent}, Serie ${d.streak}`);
+  });
+  $('#ringText').textContent = done + '/' + dailies.length;
+  $('#ring').style.strokeDashoffset = 100 - done / dailies.length * 100;
+  $('#ring').style.opacity = done ? 1 : 0;
+  $('#done').hidden = done !== dailies.length;
+}
+let shownDay = '';
+function tick() {
+  if (document.hidden) return;
+  const now = new Date(), s = Math.max(0, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  $('#reset').textContent = two(Math.floor(s / 3600)) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
+  $('#clock').textContent = two(now.getHours()) + ':' + two(now.getMinutes());
+  if (shownDay !== dayKey(now)) { shownDay = dayKey(now); paintDailies(); }
+}
+
+/* ── Profil ── */
+function paintMe() {
+  const s = read('om_profile_session'), me = $('#me');
+  me.classList.toggle('in', !!s?.id);
+  if (!s?.id) { me.textContent = 'Anmelden'; return; }
+  const name = s.displayName || s.name || 'Profil';
+  me.innerHTML = '<span></span><i></i>';
+  $('span', me).textContent = name + (s.level != null ? ' · LV ' + s.level : '');
+  const av = $('i', me);
+  if (s.avatarUrl) av.style.backgroundImage = `url(${JSON.stringify(String(s.avatarUrl))})`;
+  else av.textContent = name.trim().charAt(0).toUpperCase() || '?';
+}
+
+/* ── Bibliothek filtern ── */
+const cats = $$('#cats button');
+cats.forEach((b) => {
+  const n = games.filter((g) => !b.dataset.filter || g.cat === b.dataset.filter).length;
+  $('small', b).textContent = n + ' Spiele';
+  b.addEventListener('click', () => {
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    const want = b.dataset.filter;
+    cats.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    let k = 0;
+    cards.forEach((c) => {
+      c.getAnimations().forEach((a) => a.cancel());
+      c.hidden = !!want && c.dataset.cat !== want;
+      if (!c.hidden && !calm.matches) c.animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }],
+        { duration: 320, delay: Math.min(k++, 9) * 35, easing: EASE, fill: 'backwards' });
+    });
+    $('#count').textContent = `${$('strong', b).textContent}: ${n} Spiele`;
+  });
+});
+$('#count').textContent = `${games.length} Spiele, ${dailies.length} Rätsel`;
+
+/* ── Rekord-Kachel ── */
+function paintScores() {
+  const list = $('#scores');
+  list.textContent = '';
+  games.filter((g) => g.hs).forEach((g) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<a><span></span><span>lädt …</span><b></b></a>';
+    const a = $('a', li), [title, who] = $$('span', li), score = $('b', li);
+    a.href = g.url;
+    title.textContent = g.name;
+    list.append(li);
+    record(g.hs).then((top) => {
+      who.textContent = top ? (top.me ? 'Du' : top.name) : 'noch frei';
+      who.classList.toggle('du', !!top?.me);
+      score.textContent = top ? num.format(top.score) : '—';
+    }).catch(() => { who.textContent = 'offline'; score.textContent = '—'; });
+  });
+}
+
+/* ── Dock: Pille gleitet zum sichtbaren Abschnitt ── */
+const links = $$('.dock [data-sec]'), pill = $('#pill');
+function dockAt() {
+  const mid = innerHeight * .5;
+  let id = 'start';
+  for (const sec of ['daily', 'library']) if ($('#' + sec).getBoundingClientRect().top < mid) id = sec;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) id = 'library';
+  links.forEach((a, i) => {
+    const on = a.dataset.sec === id;
+    a.setAttribute('aria-current', on);
+    if (on) pill.style.transform = `translateX(${i * (a.offsetWidth + 4)}px)`;
+  });
+}
+let queued = false;
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; dockAt(); }); } }, { passive: true });
+addEventListener('resize', dockAt);
+
+$('#random').addEventListener('click', () => {
+  const last = lastGame(), pool = games.filter((g) => g !== last);
+  const g = pool[Math.floor(Math.random() * pool.length)];
+  remember(g.name, g.url);
+  location.href = g.url;
+});
+
+/* ── Abschnitte steigen einmal ein, wenn sie ins Bild kommen ── */
+if (!calm.matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    io.unobserve(en.target);
+    [...en.target.children].forEach((el, n) => {
+      el.style.opacity = '';
+      el.animate([{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: n * 50, easing: EASE, fill: 'backwards' });
+    });
+  }), { rootMargin: '0px 0px -8% 0px' });
+  $$('[data-rise]').forEach((g) => {
+    if (g.getBoundingClientRect().top < innerHeight) return; // schon sichtbar: nicht nachträglich ausblenden
+    [...g.children].forEach((el) => { el.style.opacity = 0; });
+    io.observe(g);
+  });
+}
+
+/* ── Start und Rückkehr aus einem Spiel ── */
+function paint() {
+  const keep = lineup[current]?.url, lastUrl = lastGame()?.url;
+  if (!lineup.length || (lastUrl && lineup[0].url !== lastUrl)) {
+    buildRail();
+    select(Math.max(0, lineup.findIndex((g) => g.url === keep)), { instant: true, announce: false });
+  }
+  paintMe(); paintDailies(); tick();
+}
+paint();
+paintScores();
+dockAt();
+setInterval(tick, 1000);
+addEventListener('pageshow', (e) => { paint(); if (e.persisted) { best.clear(); paintScores(); } });
+addEventListener('storage', paint);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+</script>
+</body>
+</html>
