@@ -15,6 +15,7 @@ import { createUI, el } from './ui.js';
 const GAME = 'wizard';
 const PREFIX = 'WIZ';
 const NAME_KEY = 'om_wizard_name';
+const BOTS_KEY = 'om_wizard_botnamen';
 const SAVE_KEY = 'om_wizard_host'; // nur für diesen Tab: Partie des Hosts übersteht ein Neuladen
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +83,22 @@ function receive(msg) {
   }
 }
 
+// Eigenes Fenster statt Eingabe in der Liste: die Liste wird jederzeit neu gezeichnet.
+let renaming = null;
+function askBotName({ id, name }) {
+  renaming = id;
+  $('botName').value = name;
+  $('rename').returnValue = '';
+  $('rename').showModal();
+  $('botName').select();
+}
+$('rename').onclose = () => {
+  if ($('rename').returnValue !== 'ok' || !host) return;
+  host.renameBot(renaming, $('botName').value);
+  try { localStorage.setItem(BOTS_KEY, JSON.stringify(host.botNames)); } catch { /* privater Modus */ }
+};
+$('renameCancel').onclick = () => $('rename').close();
+
 function drawLobby() {
   const { seats, me, options } = lobby;
   const boss = !!host, n = seats.length;
@@ -93,6 +110,7 @@ function drawLobby() {
   const rows = seats.map((s, i) => el('li', {},
     el('span', {}, s.name),
     el('small', {}, i === me ? (i ? 'du' : 'du, Host') : i === 0 ? 'Host' : s.bot ? 'Bot' : s.online ? '' : 'offline'),
+    boss && s.bot ? button('✎', () => askBotName(host.seats[i]), `${s.name} umbenennen`) : null,
     boss && i ? button('Entfernen', () => host.removeSeat(i), `${s.name} entfernen`) : null));
   if (n < MAX_PLAYERS) {
     const free = MAX_PLAYERS - n;
@@ -143,8 +161,10 @@ function openHost({ online, saved }) {
     });
     if (saved?.code) code = saved.code;
   }
+  let botNames = {};
+  try { botNames = JSON.parse(localStorage.getItem(BOTS_KEY)) || {}; } catch { /* privater Modus */ }
   host = new Host({
-    name: playerName(), saved: saved?.data, store: keep, local: receive,
+    name: playerName(), saved: saved?.data, store: keep, local: receive, botNames,
     send: (id, m) => room?.send(id, m),
     kick: (id, ban) => room?.kick(id, ban),
   });

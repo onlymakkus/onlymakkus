@@ -47,6 +47,7 @@
           <label><input type="radio" name="level" value="normal" checked><span>Kapitän</span></label>
           <label><input type="radio" name="level" value="hard"><span>Admiral</span></label>
         </div>
+        <input class="field" id="aiName" maxlength="14" placeholder="Name der KI (frei wählbar)" aria-label="Name der KI" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
         <button class="btn" id="solo" type="button">Solo spielen</button>
       </div>
 
@@ -77,7 +78,7 @@
 
     <section id="battle">
       <div class="fleet glass" id="ownFleet"><h2>Meine Flotte</h2><ul></ul></div>
-      <div class="fleet glass" id="enemyFleet"><h2>Gegner</h2><ul></ul></div>
+      <div class="fleet glass" id="enemyFleet"><h2 id="enemyName">Gegner</h2><ul></ul></div>
       <div class="controls">
         <button class="btn primary fire" id="fire" type="button" hidden></button>
         <div class="segment glass" role="radiogroup" aria-label="Ansicht">

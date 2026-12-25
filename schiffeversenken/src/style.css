@@ -206,3 +206,10 @@ h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
 .panel h1 { background: linear-gradient(175deg, #fff 30%, #9dffd6); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .fleet .hull b.hit { box-shadow: 0 0 10px #ff7a3c; }
 .callout.hit { text-shadow: 0 0 34px rgba(255, 140, 60, .8), 0 4px 30px rgba(0, 0, 0, .7); }
+
+#aiName {
+  min-width: 0; width: 100%; min-height: 48px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .3); color: var(--ink);
+  font: 500 16px 'Work Sans', sans-serif; padding: 0 16px; user-select: text; -webkit-user-select: text;
+}
+#aiName::placeholder { color: #7f8b99; }
+#enemyName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

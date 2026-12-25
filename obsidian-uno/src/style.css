@@ -321,3 +321,12 @@ body.flat .back .wide { display: none; }
 .panel h1 { background: linear-gradient(175deg, #fff 30%, #ffd98c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .disc { background: radial-gradient(circle at 32% 20%, #54608a, #1b2136 42%, #0d111d 70%); }
 #pile .card:last-child { box-shadow: 0 8px 26px rgba(0, 0, 0, .55), 0 0 calc(var(--pw) * .3) color-mix(in srgb, var(--n) 48%, transparent); }
+
+/* Bot umbenennen */
+.rename { margin: auto; width: min(340px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--edge); border-radius: 18px; background: #0e1424; color: var(--ink); }
+.rename::backdrop { background: rgba(0, 0, 0, .6); }
+.rename form, .rename label { display: grid; gap: 10px; }
+.rename form { gap: 16px; }
+.rename label { font-size: 14px; color: var(--muted); }
+.rename input { min-width: 0; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .34); color: var(--ink); font-size: 16px; font-weight: 500; padding: 0 14px; user-select: text; -webkit-user-select: text; }
+.rename div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
