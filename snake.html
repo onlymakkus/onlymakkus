@@ -52,7 +52,7 @@
       border: 1px solid var(--edge);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .35);
     }
-    .sheet.glass { -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3); backdrop-filter: blur(var(--blur)) saturate(1.3); }
+
 
     /* ---------- Kopfzeile ---------- */
     .top {
@@ -110,7 +110,7 @@
     .modes button:hover:enabled { color: var(--ink); }
     .modes button[aria-pressed='true'] { color: var(--ink); background: rgba(180, 240, 215, .1); border-color: var(--edge); }
     .modes button:disabled { cursor: default; opacity: .5; }
-    .sheet .modes { border: 1px solid var(--edge); border-radius: 13px; padding: 4px; }
+    .om-card .modes { justify-content: center; border: 1px solid var(--edge); border-radius: 13px; padding: 4px; }
 
     body.wide #stage { grid-template: 'hud board dock' auto / var(--side) var(--board) var(--side); }
     body.wide .hud { flex-direction: column; align-items: flex-start; gap: 14px; align-self: start; padding: 16px 18px; }
@@ -148,46 +148,8 @@
     #note span { font-size: 14px; color: var(--muted); }
 
     /* ---------- Menü und Ergebnis ---------- */
-    .veil { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 11, .56); animation: fade .35s; }
-    @keyframes fade { from { opacity: 0; } }
-    .sheet {
-      width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
-      border-radius: 20px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; outline: none; scrollbar-width: thin; animation: lift .55s var(--ease);
-    }
-    @keyframes lift { from { transform: translateY(22px); } }
-    .sheet h1 { font: 800 clamp(3rem, 13vw, 4.2rem)/.86 var(--display); text-transform: uppercase; }
-    .sheet h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
-    .sheet p { color: var(--muted); font-size: 14px; }
-    .sheet .motto { color: #ffd58a; font-weight: 600; }
-    .motto:empty { display: none; }
-    .result { display: flex; gap: 28px; }
-    .result dt { font-size: 14px; color: var(--muted); }
-    .result dd { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; }
-    .result.new div:first-child dd { color: #ffd45e; }
-    .btn {
-      min-height: 48px; padding: 0 20px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(180, 240, 215, .08); color: var(--ink);
-      font: 600 15px 'Work Sans', sans-serif; cursor: pointer; transition: background .18s, transform .18s var(--ease); white-space: nowrap;
-    }
-    .btn:hover { background: rgba(180, 240, 215, .16); }
-    .btn:active { transform: scale(.975); }
-    .btn:disabled { opacity: .55; cursor: default; transform: none; }
-    .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
-    .btn.primary:hover { background: #fff; }
-    a.btn { display: grid; place-items: center; text-decoration: none; }
-    .row { display: flex; gap: 10px; }
-    .row .btn { flex: 1; }
-    .save { display: flex; gap: 10px; }
-    .save .btn { flex: none; }
-    .save input[name='name'] {
-      flex: 1; width: 0; min-width: 0; min-height: 48px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .3); color: var(--ink);
-      font: 500 16px 'Work Sans', sans-serif; padding: 0 16px; user-select: text; -webkit-user-select: text;
-    }
-    .save input::placeholder { color: #7f8aa0; }
-    .save.known .btn { flex: 1; }
-    .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-    .legal { display: flex; gap: 18px; font-size: 13px; }
-    .legal a { color: var(--muted); text-underline-offset: 3px; }
-    .legal a:hover { color: var(--ink); }
+    /* Hinter Startmenü und Ergebnis steht kein zweiter Titel. */
+    body:has(.om-veil:not([hidden])) #note { opacity: 0; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -223,37 +185,16 @@
     </div>
   </header>
 
-  <div class="veil" id="veil" hidden>
-    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-      <h1 id="sheetTitle"></h1>
-      <p id="sheetText"></p>
-      <dl class="result" id="result">
-        <div><dt>Punkte</dt><dd id="endScore"></dd></div>
-        <div><dt id="endBestLabel">Rekord</dt><dd id="endBest"></dd></div>
-      </dl>
-      <p class="motto" id="motto" role="status"></p>
-      <div class="row">
-        <button class="btn primary" id="resume" type="button">Weiterspielen</button>
-        <button class="btn" id="again" type="button"></button>
-      </div>
-      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
-      <div class="modes" id="sheetModes" role="group" aria-label="Spielmodus">
-        <button type="button" data-mode="solid">Wände tödlich</button>
-        <button type="button" data-mode="wrap">Durch Wände</button>
-      </div>
-      <form class="save" id="save">
-        <input name="name" id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <input class="trap" name="website" id="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn" id="saveBtn" type="submit">Eintragen</button>
-      </form>
-      <p id="saveInfo" role="status" hidden></p>
-      <div id="mini"></div>
-      <nav class="legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
-    </section>
+  <div hidden>
+    <div class="modes" id="sheetModes" role="group" aria-label="Spielmodus">
+      <button type="button" data-mode="solid">Wände tödlich</button>
+      <button type="button" data-mode="wrap">Durch Wände</button>
+    </div>
   </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 
 <script src="leaderboard-widget.js"></script>
+<script src="om-overlay.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1356,7 +1297,7 @@ function draw(dt) {
 
 // ═════════ Ablauf ═════════
 // sn_hi und sn_name sind dieselben Schlüssel wie im alten Spiel, Rekorde bleiben also erhalten.
-const BEST = { solid: 'sn_hi', wrap: 'sn_hi_wrap' }, NAME = 'sn_name', MODE = 'om_snake_modus';
+const BEST = { solid: 'sn_hi', wrap: 'sn_hi_wrap' }, MODE = 'om_snake_modus';
 let mode = store.get(MODE) === 'wrap' ? 'wrap' : 'solid';
 let best = 0, bestBefore = 0, recordShown = false, ramp = 1, sheetTimer = 0;
 const touch = matchMedia('(pointer: coarse)');
@@ -1406,12 +1347,15 @@ function setMode(next) {
   mode = next;
   store.set(MODE, mode);
   showMode();
-  if (state === 'ready') newRound();
+  if (state === 'ready') {
+    newRound();
+    if (open()) openSheet(false);
+  }
 }
 function showMode() {
   body.classList.toggle('wrap', mode === 'wrap');
   body.classList.toggle('solid', mode === 'solid');
-  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  for (const b of [...document.querySelectorAll('.dock [data-mode]'), ...modeBox.querySelectorAll('button')]) b.setAttribute('aria-pressed', b.dataset.mode === mode);
 }
 
 function run() {
@@ -1492,7 +1436,8 @@ const KEYS = {
   ArrowUp: DIRS.up, ArrowDown: DIRS.down, ArrowLeft: DIRS.left, ArrowRight: DIRS.right,
   KeyW: DIRS.up, KeyS: DIRS.down, KeyA: DIRS.left, KeyD: DIRS.right,
 };
-const open = () => !$('veil').hidden;
+const open = () => !!ui?.open;
+const modeBox = $('sheetModes');
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1543,88 +1488,58 @@ addEventListener('pointerup', (e) => {
 });
 addEventListener('pointercancel', () => { finger = null; });
 // Safari scrollt sonst trotz touch-action in einzelnen Fällen mit.
-document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.sheet')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (!e.target.closest?.('.om-card')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, a')) e.preventDefault(); });
 // Mausklicks sollen keinen Fokus hinterlassen, sonst löst die Leertaste den Knopf statt der Pause aus.
 document.addEventListener('click', (e) => { if (e.detail > 0 && !open()) e.target.closest?.('button')?.blur(); });
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
-// ═════════ Bestenliste ═════════
-// Laden, Zeichnen und Eintragen macht leaderboard-widget.js. Es zählen nur Runden mit
-// tödlichen Wänden, so wie bisher. Ist die Liste nicht erreichbar, läuft das Spiel normal
-// weiter, auch wenn das Widget selbst fehlt.
+// ═════════ Bestenliste, Startmenü und Ergebnis ═════════
+// Zeichnen und Eintragen macht om-overlay.js, die Daten kommen aus leaderboard-widget.js.
+// Es zählen nur Runden mit tödlichen Wänden, so wie bisher.
 const board = window.OMLeaderboard;
 const goal = board?.badge('#goal', 'snake');
-const profile = () => board?.profile() ?? null;
-
-function showList(score, saved) {
-  board?.renderMini('#mini', 'snake', { highlightScore: score, saved, message: '#motto' });
-}
-
-const say = (text) => { $('saveInfo').textContent = text; $('saveInfo').hidden = !text; };
-
-$('save').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const p = profile(), name = $('saveName').value.trim(), { score, time } = game;
-  if ($('trap').value) { $('save').hidden = true; return say('Eingetragen.'); } // nur Bots füllen dieses Feld
-  if (!p && !name) { $('saveName').focus(); return say('Trag erst einen Namen ein.'); }
-  if (!board || game.wrap || score > 500 || time < 1 || time < score * 0.2) return say('Dieses Ergebnis kann nicht eingetragen werden.');
-  $('saveBtn').disabled = true;
-  say('');
-  const round = game;
-  try {
-    const { rank, newPersonalBest, offline } = await board.submitScore('snake', name, score);
-    if (round === game) {
-      $('save').hidden = true;
-      say(offline ? 'Offline gespeichert. Wird später übertragen.' : rank ? `Eingetragen. Platz ${rank}!` : newPersonalBest ? 'Eingetragen. Neuer persönlicher Rekord!' : 'Eingetragen.');
-      showList(score, true);
-    }
-  } catch {
-    if (round === game) say('Das hat nicht geklappt. Versuch es gleich noch mal.');
-  }
-  $('saveBtn').disabled = false;
-});
-
-// ═════════ Menü und Ergebnis ═════════
+const ui = OMOverlay.create({ game: 'snake', accent: '#7ff5c2', onDismiss: () => { if (state !== 'dead') closeSheet(); } });
 const ENDINGS = { wall: 'Die Wand war schneller.', self: 'Du hast dich selbst erwischt.', full: 'Das ganze Feld ist voll. Mehr geht nicht.' };
+const WRAP_NOTE = 'Durch Wände hat einen eigenen Rekord auf diesem Gerät und zählt nicht für die Bestenliste.';
 let cameFrom = null;
+
+/** Weist Ergebnisse ab, die so nicht gespielt sein können. */
+function check() {
+  const { score, time, wrap } = game;
+  return wrap || score > 500 || time < 1 || time < score * 0.2 ? 'Dieses Ergebnis kann nicht eingetragen werden.' : '';
+}
 
 function openSheet(ended) {
   pause();
   finger = null;
-  const p = profile(), record = ended && game.score > bestBefore, started = state === 'pause';
-  $('sheetTitle').textContent = !ended ? 'Snake' : game.end === 'full' ? 'Perfekt' : 'Game Over';
-  $('sheetText').textContent = ended ? ENDINGS[game.end] : 'Äpfel geben einen Punkt und machen dich länger und schneller. Goldene geben drei, verschwinden aber nach sechs Sekunden.';
-  $('result').hidden = !ended;
-  $('result').classList.toggle('new', record);
-  $('endScore').textContent = fmt(game.score);
-  const beaten = record && bestBefore > 0;
-  $('endBest').textContent = fmt(beaten ? bestBefore : best);
-  $('endBestLabel').textContent = beaten ? 'Neuer Rekord, vorher' : record ? 'Dein erster Rekord' : 'Rekord';
-  $('save').hidden = !ended || !game.score || game.wrap;
-  $('save').classList.toggle('known', !!p);
-  $('saveName').hidden = !!p;
-  $('saveName').value = store.get(NAME) || '';
-  $('saveBtn').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
-  say(ended && game.wrap && game.score ? 'Durch Wände hat einen eigenen Rekord auf diesem Gerät und zählt nicht für die Bestenliste.' : '');
-  $('resume').hidden = ended;
-  $('resume').textContent = started ? 'Weiterspielen' : 'Spielen';
-  $('again').hidden = !ended && !started;
-  $('again').textContent = ended ? 'Nochmal spielen' : 'Neu starten';
-  $('again').classList.toggle('primary', ended);
-  $('hub').hidden = !ended;
-  $('sheetModes').hidden = !ended;
-  cameFrom = document.activeElement;
-  $('veil').hidden = false;
+  const paused = state === 'pause';
+  if (!open()) cameFrom = document.activeElement;
   stage.inert = $('top').inert = true;
-  $('sheet').scrollTop = 0;
-  $('sheet').focus({ preventScroll: true });
-  showList(ended && !game.wrap ? game.score : 0);
+  ui.show(ended ? {
+    mode: 'over', title: game.end === 'full' ? 'Perfekt' : 'Game Over',
+    score: game.score, best, isRecord: game.score > bestBefore,
+    fallback: ENDINGS[game.end],
+    save: game.wrap ? null : { check },
+    note: game.wrap && game.score ? WRAP_NOTE : '',
+    extra: [modeBox],
+    actions: [{ label: 'Nochmal spielen', primary: true, onClick: again }],
+  } : {
+    mode: paused ? 'pause' : 'start', title: paused ? 'Pause' : 'Snake', record: best,
+    subtitle: paused ? '' : 'Äpfel sammeln, länger werden, nirgends anecken.',
+    note: !paused && mode === 'wrap' ? WRAP_NOTE : '',
+    extra: paused ? [] : [modeBox],
+    hub: !paused,
+    actions: [
+      { label: paused ? 'Weiterspielen' : 'Spielen', primary: true, onClick: () => { closeSheet(); run(); } },
+      { label: 'Neu starten', hidden: !paused, onClick: again },
+    ],
+  });
 }
 
 function closeSheet() {
-  $('veil').hidden = true;
+  ui.hide();
   stage.inert = $('top').inert = false;
   if (cameFrom instanceof HTMLElement && cameFrom !== body && cameFrom.matches(':focus-visible')) cameFrom.focus({ preventScroll: true });
   else document.activeElement?.blur?.();
@@ -1639,9 +1554,6 @@ function again() {
 }
 
 $('menu').addEventListener('click', () => { if (state !== 'dead') openSheet(false); });
-$('resume').addEventListener('click', () => { closeSheet(); run(); });
-$('again').addEventListener('click', again);
-$('veil').addEventListener('click', (e) => { if (e.target === $('veil') && state !== 'dead') closeSheet(); });
 for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
 
 function showMute() { $('mute').setAttribute('aria-pressed', sound.muted); }
@@ -1707,6 +1619,8 @@ showMute();
 showMode();
 newRound();
 resize();
+sky.draw(0.03);
+openSheet(false);
 addEventListener('resize', resize);
 // Die Canvas-Schrift lädt der Browser nicht von selbst. Danach stimmen auch die Höhen im HUD.
 document.fonts?.load("800 40px 'Big Shoulders Display'").then(resize, () => {});

@@ -36,7 +36,7 @@ npm run preview  # den fertigen Build ansehen
 | `src/renderer.js`, `src/particles.js` | bewegte Teile, Licht, Kugel, Funken |
 | `src/palette.js` | Farben und Zeichenhelfer |
 | `src/dmd.js` | Punktmatrix-Anzeige mit eigener 5×7-Schrift und kleinen Trickfilmen |
-| `src/audio.js`, `src/input.js`, `src/scores.js` | Töne, Eingabe, Rekord und Bestenliste |
+| `src/audio.js`, `src/input.js`, `src/scores.js` | Töne, Eingabe, eigener Rekord (Startmenü und Bestenliste: `../om-overlay.js`) |
 | `test/bot.js` | spielt das Spiel ohne Grafik durch |
 
 ## Gut zu wissen

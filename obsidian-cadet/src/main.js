@@ -20,6 +20,11 @@ const dots = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 
 let game, sheet = 'menu', still = 2, last = 0, seen = '';
 
+// Startmenü und Game Over kommen aus om-overlay.js der Hauptseite (in index.html eingebunden).
+const overlay = { game: 'cadet', root: '../', accent: '#4fe3ff', mount: $('veil') };
+const menu = window.OMOverlay.create({ ...overlay, id: 'menu' });
+const end = window.OMOverlay.create({ ...overlay, id: 'end' });
+
 // ---------- Was das Spiel meldet ----------
 const on = {
   flip: () => sound.play('flip'),
@@ -118,58 +123,37 @@ function start() {
 }
 const pause = () => { if (!sheet) show('pause'); else if (sheet === 'pause') show(null); };
 
-async function loadBest() {
-  const mine = scores.record();
-  $('own').hidden = !mine;
-  $('own').textContent = `Dein Rekord: ${dots(mine)}`;
-  try {
-    const rows = await scores.top(5);
-    $('best').replaceChildren(...rows.map((r, i) => {
-      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name; score.textContent = dots(r.score);
-      li.append(`${i + 1}.`, name, score);
-      return li;
-    }));
-    $('bestInfo').hidden = rows.length > 0;
-    $('bestInfo').textContent = 'Noch niemand eingetragen. Sei die Nummer eins.';
-  } catch { $('bestInfo').hidden = false; $('bestInfo').textContent = 'Die Bestenliste ist gerade nicht erreichbar.'; }
+function showStart() {
+  menu.show({
+    mode: 'start', title: 'Obsidian Cadet', record: scores.record(),
+    subtitle: 'Drei Kugeln, fünf Ränge: vom Cadet zum Admiral.',
+    after: [$('keys')],
+    actions: [{ label: 'Spielen', primary: true, onClick: start }],
+    focus: false,
+  });
 }
 
 function finish() {
-  const best = scores.keep(game.score), p = scores.profile();
-  $('endScore').textContent = dots(game.score);
-  $('endInfo').textContent = best ? 'Neuer eigener Rekord!' : `Dein Rekord: ${dots(scores.record())}`;
-  const { stats } = game;
-  $('endStats').replaceChildren(...[['Rang', RANKS[game.rank]], ['Aufträge', game.done], ['Bumper-Treffer', stats.bumper], ['Orbit und Rampe', stats.loop], ['Core-Treffer', stats.core], ['Multibälle', stats.multi]].map(([k, v]) => {
+  const isRecord = scores.keep(game.score), { stats } = game;
+  const list = document.createElement('dl');
+  list.className = 'stats';
+  list.append(...[['Rang', RANKS[game.rank]], ['Aufträge', game.done], ['Bumper-Treffer', stats.bumper], ['Orbit und Rampe', stats.loop], ['Core-Treffer', stats.core], ['Multibälle', stats.multi]].map(([k, v]) => {
     const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k; dd.textContent = v;
     row.append(dt, dd);
     return row;
   }));
-  $('saveForm').hidden = !game.score;
-  $('saveName').hidden = !!p;
-  $('saveName').value = scores.lastName();
-  $('save').disabled = false;
-  $('save').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
-  $('saveInfo').hidden = true;
+  end.show({
+    mode: 'over', title: 'Game Over', score: game.score, best: scores.record(), isRecord,
+    save: {},
+    extra: [list],
+    actions: [{ label: 'Nochmal spielen', primary: true, onClick: start }],
+    focus: false,
+  });
   show('end');
 }
-$('saveForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const name = $('saveName').value.trim(), info = $('saveInfo'), { score } = game;
-  if (!name && !scores.profile()) { $('saveName').focus(); return; }
-  $('save').disabled = true;
-  info.hidden = false;
-  info.textContent = 'Wird eingetragen …';
-  try {
-    await scores.save(name, score);
-    $('saveForm').hidden = true;
-    info.textContent = 'Steht in der Bestenliste.';
-    loadBest();
-  } catch { $('save').disabled = false; info.textContent = 'Das hat nicht geklappt. Versuch es nochmal.'; }
-});
 
-for (const id of ['start', 'again', 'restart']) $(id).addEventListener('click', start);
+$('restart').addEventListener('click', start);
 $('resume').addEventListener('click', pause);
 $('pauseBtn').addEventListener('click', pause);
 
@@ -290,8 +274,8 @@ function frame(now) {
 
 game = new Game(emit);
 layout();
+showStart();
 show('menu');
-loadBest();
 if (import.meta.env.DEV) window.cadet = { get game() { return game; }, renderer, dmd, start, show, on };
 // Schrift für Rang und Blenden ist erst jetzt sicher da.
 Promise.race([document.fonts.load('800 36px "Big Shoulders Display"'), new Promise((r) => setTimeout(r, 1500))]).then(layout);
