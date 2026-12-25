@@ -383,7 +383,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:
 <section class="records wrap" id="rekorde" aria-labelledby="h-rekorde">
   <div class="head"><h2 id="h-rekorde">Rekorde</h2><p class="aside">Wer gerade vorne liegt. Noch.</p></div>
   <ul class="champs" id="champs"></ul>
-  <a class="btn" href="bestenliste.html">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  <a class="btn" href="bestenliste.html?stil=spielheft">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </section>
 
 <section class="club wrap">
@@ -393,6 +393,7 @@ footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:
 </main>
 
 <footer class="wrap">
+  <a href="klassisch.html?stil=spielheft">Klassische Ansicht</a>
   <a href="gaming.html">Zum bisherigen Hub</a>
   <a href="impressum.html">Impressum</a>
   <a href="datenschutz.html">Datenschutz</a>
@@ -573,7 +574,7 @@ async function champions() {
   const make = (cls, text, el) => { const s = el.appendChild(document.createElement('span')); s.className = cls; s.textContent = text; return s; };
   for (const g of lb.games) {
     const li = ul.appendChild(document.createElement('li')), a = li.appendChild(document.createElement('a'));
-    a.href = 'bestenliste.html?spiel=' + g.id;
+    a.href = 'bestenliste.html?stil=spielheft&spiel=' + g.id;
     make('g', g.label, a);
     const name = make('n', 'Lädt …', a), score = make('s', '', a);
     lb.getBest(g.id).then((best) => {

@@ -106,6 +106,8 @@
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
     .offline-note { text-align: center; font-size: 13px; opacity: .7; margin: 0 0 10px; }
 </style>
+  <link rel="stylesheet" href="stil.css">
+  <script src="stil.js"></script>
 </head>
 <body>
   <main class="wrap">
@@ -123,7 +125,7 @@
     <div id="board" role="tabpanel" aria-live="polite"></div>
     <p class="sr" id="live" role="status"></p>
 
-    <footer><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></footer>
+    <footer><a id="klassisch" href="#" hidden>Klassische Ansicht</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></footer>
   </main>
   <noscript>Die Bestenliste braucht JavaScript.</noscript>
 
@@ -165,6 +167,8 @@ const params = new URLSearchParams(location.search);
 let game = GAMES.find((g) => g.id === params.get('spiel')) || GAMES[0];
 let period = PERIODS.find((p) => p.id === params.get('zeit')) || PERIODS[0];
 let running = null;
+const stil = window.OMStil;
+const home = stil ? stil.seite : 'gaming.html';
 
 const badge = () => {
   const b = el('span', 'du', 'DU');
@@ -289,17 +293,24 @@ function tabs(box, items, current, pick) {
 
 function changed() {
   $('hint').textContent = period.hint;
-  const query = new URLSearchParams({ spiel: game.id, zeit: period.id });
+  const query = new URLSearchParams({ spiel: game.id, zeit: period.id, ...(stil && { stil: stil.id }) });
   history.replaceState(history.state, '', `?${query}`); // Tabs füllen den Verlauf nicht
   load();
 }
 
+// Aus einem Experiment-Hub (?stil=…): dorthin führt auch der Rückweg
+if (stil) {
+  $('back').href = home;
+  $('back').textContent = `← Zurück: ${stil.name}`;
+  $('klassisch').href = `klassisch.html?stil=${stil.id}`;
+  $('klassisch').hidden = false;
+}
 tabs($('games'), GAMES, game, (g) => { game = g; changed(); });
 tabs($('periods'), PERIODS, period, (p) => { period = p; changed(); });
 $('back').addEventListener('click', (e) => {
   if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  location.replace('gaming.html');
+  location.replace(home);
 });
 // Zurück aus einem Spiel: neu laden, damit der frische Eintrag drinsteht
 addEventListener('pageshow', (e) => { if (e.persisted) load(); });
