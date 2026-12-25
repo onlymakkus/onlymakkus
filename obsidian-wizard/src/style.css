@@ -316,3 +316,12 @@ body.flat #panel { padding: 10px 14px; }
 .panel h1 { background: linear-gradient(175deg, #fff4dc 25%, #c9a6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .seat.on { box-shadow: 0 0 26px -6px rgba(255, 194, 71, .65), inset 0 1px 0 rgba(255, 255, 255, .14); }
 #hand .card.ok { filter: drop-shadow(0 0 9px rgba(255, 210, 122, .45)); }
+
+/* Bot umbenennen */
+.rename { margin: auto; width: min(340px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--edge); border-radius: 18px; background: #15121c; color: var(--ink); }
+.rename::backdrop { background: rgba(0, 0, 0, .6); }
+.rename form, .rename label { display: grid; gap: 10px; }
+.rename form { gap: 16px; }
+.rename label { font-size: 14px; color: var(--muted); }
+.rename input { min-width: 0; width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .34); color: var(--ink); font-size: 16px; font-weight: 500; padding: 0 14px; user-select: text; -webkit-user-select: text; }
+.rename div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

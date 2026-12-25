@@ -24,9 +24,10 @@ export class Host {
    * @param {Function} [kick]   (id, sperren) Gast entfernen
    * @param {Function} [store]  (daten) nach jeder Änderung sichern
    * @param {object} [saved]    zuvor gesicherte Daten
+   * @param {object} [botNames] eigene Bot-Namen, Schlüssel ist der ursprüngliche Name
    */
-  constructor({ name, local, send = () => {}, kick = () => {}, store = () => {}, saved, pace = 1 }) {
-    Object.assign(this, { local, send, kick, store, pace });
+  constructor({ name, local, send = () => {}, kick = () => {}, store = () => {}, saved, pace = 1, botNames = {} }) {
+    Object.assign(this, { local, send, kick, store, pace, botNames });
     this.seats = saved?.seats ?? [{ id: 'host', type: 'human', name: cleanName(name) || 'Spieler', online: true }];
     for (const s of this.seats) if (s.type === 'human' && s.id !== 'host') s.online = false;
     this.options = saved?.options ?? { rounds: 0, noEven: true, freeAfterWizard: false };
@@ -35,8 +36,8 @@ export class Host {
   }
 
   // ---------- Lobby ----------
-  #freeName(name) {
-    const taken = this.seats.map((s) => s.name.toLowerCase());
+  #freeName(name, self) {
+    const taken = this.seats.filter((s) => s !== self).map((s) => s.name.toLowerCase());
     if (!taken.includes(name.toLowerCase())) return name;
     let i = 2;
     while (taken.includes(`${name} ${i}`.toLowerCase())) i++;
@@ -45,8 +46,22 @@ export class Host {
 
   addBot() {
     if (this.game || this.seats.length >= MAX_PLAYERS) return;
-    const names = BOT_NAMES.filter((n) => !this.seats.some((s) => s.name === n));
-    this.seats.push({ id: `bot-${Date.now()}-${this.seats.length}`, type: 'bot', name: names[0], online: true });
+    const base = BOT_NAMES.find((n) => !this.seats.some((s) => s.base === n || s.name === n));
+    const name = this.#freeName(this.botNames[base] ?? base);
+    this.seats.push({ id: `bot-${Date.now()}-${this.seats.length}`, type: 'bot', base, name, online: true });
+    this.update();
+  }
+
+  /** Nur in der Lobby. Ein leerer Name holt den ursprünglichen zurück. */
+  renameBot(id, name) {
+    const seat = this.seats.find((s) => s.id === id);
+    if (this.game || seat?.type !== 'bot') return;
+    const wanted = cleanName(name) || seat.base || seat.name;
+    seat.name = this.#freeName(wanted, seat);
+    if (seat.base) {
+      if (wanted === seat.base) delete this.botNames[seat.base];
+      else this.botNames[seat.base] = wanted;
+    }
     this.update();
   }
 

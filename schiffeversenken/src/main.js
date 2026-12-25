@@ -88,8 +88,12 @@ function newMatch(host, send) {
 }
 const rules = () => ({ hostStarts: Math.random() < 0.5, again: $('again').checked });
 
+try { $('aiName').value = localStorage.getItem('om_schiffe_kiname') ?? ''; } catch { /* privater Modus */ }
+$('aiName').onchange = () => { try { localStorage.setItem('om_schiffe_kiname', $('aiName').value.trim()); } catch { /* privater Modus */ } };
+
 function playSolo() {
-  foe = 'KI';
+  foe = $('aiName').value.trim() || 'KI';
+  $('enemyName').textContent = foe === 'KI' ? 'Gegner' : foe;
   const level = document.querySelector('input[name=level]:checked').value;
   ai = new AiOpponent({ level, toPlayer: (m) => match?.handle(m) });
   const { receive } = ai;
@@ -110,6 +114,7 @@ function lobby(title, text, sharing) {
 function openRoom(code) {
   hud.notice();
   foe = 'Gegner';
+  $('enemyName').textContent = foe;
   const joining = !!code;
   room = new Room({
     code,

@@ -16,7 +16,7 @@ import { face } from './cards.js';
 const $ = (id) => document.getElementById(id);
 const { body } = document;
 const GAME = 'uno', PREFIX = 'UNO';
-const NAME = 'om_uno_name', SAVED = 'om_uno_tisch';
+const NAME = 'om_uno_name', SAVED = 'om_uno_tisch', BOTS = 'om_uno_botnamen';
 const KEEP = 20 * 60000; // so lange lässt sich ein Tisch nach dem Neuladen fortsetzen
 const TITLE = document.title;
 
@@ -118,7 +118,9 @@ function openTable({ online, name, saved }) {
       },
     });
   }
-  table = new Table({ name, send, save, restore: saved && JSON.parse(saved.json) });
+  let botNames = {};
+  try { botNames = JSON.parse(store.get(local, BOTS)) || {}; } catch { /* kaputter Eintrag */ }
+  table = new Table({ name, send, save, botNames, restore: saved && JSON.parse(saved.json) });
   if (!online && !saved) for (let i = 0; i < 3; i++) table.addBot();
 }
 
@@ -163,6 +165,22 @@ function quit() {
 }
 
 // ---------- Lobby ----------
+// Eigenes Fenster statt Eingabe in der Liste: die Liste wird jederzeit neu gezeichnet.
+let renaming = null;
+function askBotName({ id, name }) {
+  renaming = id;
+  $('botName').value = name;
+  $('rename').returnValue = '';
+  $('rename').showModal();
+  $('botName').select();
+}
+$('rename').onclose = () => {
+  if ($('rename').returnValue !== 'ok' || !table) return;
+  table.renameBot(renaming, $('botName').value);
+  store.set(local, BOTS, JSON.stringify(table.botNames));
+};
+$('renameCancel').onclick = () => $('rename').close();
+
 function paintLobby(msg) {
   const host = !!table, online = !!room, { connecting } = msg;
   $('room').hidden = !online || !!connecting;
@@ -179,6 +197,14 @@ function paintLobby(msg) {
     tag.textContent = [i === msg.you && 'du', seat.kind === 'host' && 'Host', seat.kind === 'bot' && 'KI', !seat.online && 'offline', seat.wins && `${seat.wins} ${seat.wins === 1 ? 'Sieg' : 'Siege'}`].filter(Boolean).join(' · ');
     li.className = seat.kind;
     li.append(name, tag);
+    if (host && seat.kind === 'bot') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '✎';
+      b.setAttribute('aria-label', `${seat.name} umbenennen`);
+      b.onclick = () => askBotName(table.seats[i]);
+      li.append(b);
+    }
     if (host && seat.kind !== 'host') {
       const b = document.createElement('button');
       b.type = 'button';

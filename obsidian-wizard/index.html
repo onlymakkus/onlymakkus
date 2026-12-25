@@ -78,6 +78,16 @@
     </section>
   </main>
 
+  <dialog class="rename" id="rename">
+    <form method="dialog">
+      <label>Name des Bots <input id="botName" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+      <div>
+        <button class="btn primary" value="ok">Speichern</button>
+        <button class="btn" type="button" id="renameCancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="table">
     <section id="trump" aria-label="Trumpf"><div class="slot" id="trumpSlot"></div><p id="trumpText"></p></section>
     <div id="seats"></div>

@@ -27,8 +27,10 @@ export class Table {
    * @param {Function} [save]   (json) nach jeder Änderung, zum Fortsetzen nach dem Neuladen
    * @param {object} [restore]  Ergebnis eines früheren save
    * @param {number} [speed]    nur für Tests: Faktor für alle Fristen
+   * @param {object} [botNames] eigene Bot-Namen, Schlüssel ist der ursprüngliche Name
    */
-  constructor({ name, send, save, restore, speed = 1 }) {
+  constructor({ name, send, save, restore, speed = 1, botNames = {} }) {
+    this.botNames = botNames;
     this.send = send;
     this.save = save;
     this.speed = speed;
@@ -83,8 +85,8 @@ export class Table {
       if (bot >= 0) this.seats[bot] = guest;
     }
   }
-  #uniqueName(name) {
-    const taken = [...this.seats, ...this.data.waiting].map((s) => s.name.toLowerCase());
+  #uniqueName(name, self) {
+    const taken = [...this.seats, ...this.data.waiting].filter((s) => s !== self).map((s) => s.name.toLowerCase());
     if (!taken.includes(name.toLowerCase())) return name;
     for (let i = 2; ; i++) {
       const next = `${name.slice(0, NAME_LENGTH - 2)} ${i}`;
@@ -120,8 +122,23 @@ export class Table {
   #botId() { return `bot-${++this.data.bots}`; }
   addBot() {
     if (this.data.phase !== 'lobby' || this.seats.length >= MAX_PLAYERS) return;
-    const names = BOT_NAMES.filter((n) => !this.seats.some((s) => s.name === n));
-    this.seats.push({ id: this.#botId(), kind: 'bot', name: names[Math.floor(Math.random() * names.length)], online: true, wins: 0, points: 0 });
+    const names = BOT_NAMES.filter((n) => !this.seats.some((s) => s.base === n || s.name === n));
+    const base = names[Math.floor(Math.random() * names.length)];
+    const name = this.#uniqueName(this.botNames[base] ?? base);
+    this.seats.push({ id: this.#botId(), kind: 'bot', base, name, online: true, wins: 0, points: 0 });
+    this.publish();
+  }
+  /** Nur in der Lobby. Ein leerer Name holt den ursprünglichen zurück. */
+  renameBot(id, name) {
+    const seat = this.seats[this.#seat(id)];
+    if (this.data.phase !== 'lobby' || seat?.kind !== 'bot') return;
+    const wanted = String(name ?? '').trim() ? cleanName(name) : seat.base ?? seat.name;
+    seat.name = this.#uniqueName(wanted, seat);
+    // Wer aus einem gegangenen Mitspieler entstand, hat keinen ursprünglichen Namen.
+    if (seat.base) {
+      if (wanted === seat.base) delete this.botNames[seat.base];
+      else this.botNames[seat.base] = wanted;
+    }
     this.publish();
   }
   setOption(key, value) {
