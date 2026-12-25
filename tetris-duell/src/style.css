@@ -73,6 +73,8 @@ body[data-screen='play'] #stage { display: grid; }
 #next { grid-area: next; }
 #next .well { height: calc(var(--mini) * 15); }
 .stats { grid-area: stats; align-self: end; border-radius: 14px; padding: 13px 14px; display: grid; gap: 11px; }
+/* Am PC direkt unter Hold, sonst hängt das Feld bei hohen Fenstern weit unter dem Spielfeld. */
+body:not(.tall, .flat) .stats { align-self: start; }
 .stats dd { font: 700 25px/1.05 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .foe { grid-area: foe; display: none; align-self: end; margin-left: 18px; }
 .foe .board { width: calc(var(--foe) * 10 + 2px); height: calc(var(--foe) * 20 + 2px); position: relative; background: rgba(3, 5, 9, .78); }
