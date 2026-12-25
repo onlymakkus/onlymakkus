@@ -40,7 +40,7 @@ body.lean .vignette { display: none; }
 /* ---------- HUD ---------- */
 .top { position: fixed; z-index: 5; inset: 0 0 auto; padding: var(--top) var(--pad) 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; pointer-events: none; }
 .top > a, .tools > * { pointer-events: auto; }
-.back, .tool { height: 40px; min-width: 40px; border-radius: 12px; padding: 0 13px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+.back, .tool { height: 44px; min-width: 44px; border-radius: 12px; padding: 0 13px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
 .back { justify-self: start; text-decoration: none; font: 500 12px var(--mono); }
 .back b { font: 700 19px/1 var(--display); }
 .back .wide { color: var(--muted); white-space: nowrap; }
@@ -159,7 +159,7 @@ h1 span { color: var(--hot); display: block; }
 .best b { color: var(--ink); font-weight: 600; }
 .choice { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .choice span { padding-right: 10px; }
-.choice button { min-height: 42px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--muted); font: 500 14px 'Work Sans', sans-serif; cursor: pointer; }
+.choice button { min-height: 44px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--muted); font: 500 14px 'Work Sans', sans-serif; cursor: pointer; }
 .choice button[aria-checked='true'] { color: var(--ink); border-color: var(--edge); background: rgba(190, 210, 255, .12); }
 .keys { font-size: 14px; color: var(--muted); }
 .keys summary { cursor: pointer; }

@@ -64,7 +64,7 @@
     }
     .top > * { pointer-events: auto; }
     .back, .tool {
-      height: 40px; min-width: 40px; border-radius: 12px; padding: 0 13px; color: var(--ink);
+      height: 44px; min-width: 44px; border-radius: 12px; padding: 0 13px; color: var(--ink);
       display: flex; align-items: center; justify-content: center; gap: 8px; transition: border-color .18s;
     }
     .back { text-decoration: none; font: 500 12px var(--mono); }
@@ -870,7 +870,7 @@ function resize() {
     size = Math.min(availW - 24, (availH - $('score').closest('.hud').offsetHeight - 2 * gap) / 1.32, 620);
   }
   // Auch bei sehr großen Fenstern scharf, aber nicht unbegrenzt teuer
-  const dpr = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(maxPixels / (w * h))));
+  const dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(maxPixels / (w * h))));
   const cell = Math.max(12, Math.floor(((size - 2) / SIZE) * dpr)) / dpr; // ganze Gerätepixel
   stage.style.setProperty('--board', `${cell * SIZE + 2}px`);
   stage.style.setProperty('--side', `${side}px`);

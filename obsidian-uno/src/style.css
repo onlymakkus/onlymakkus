@@ -41,7 +41,7 @@ button { font: inherit; color: inherit; }
   display: flex; justify-content: space-between; gap: 10px; pointer-events: none;
 }
 .top > * { pointer-events: auto; }
-.back, .tool { height: 40px; min-width: 40px; border-radius: 12px; padding: 0 13px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
+.back, .tool { height: 44px; min-width: 44px; border-radius: 12px; padding: 0 13px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); }
 .back { text-decoration: none; font: 500 12px var(--mono); }
 .back b { font: 700 19px/1 var(--display); }
 .back .wide { color: var(--muted); white-space: nowrap; }
@@ -220,10 +220,10 @@ kbd { font: 500 12px var(--mono); color: var(--ink); border: 1px solid var(--edg
 .room { display: grid; gap: 10px; }
 .code { font: 600 clamp(2.3rem, 11vw, 3rem)/1 var(--mono); letter-spacing: .02em; user-select: text; -webkit-user-select: text; white-space: nowrap; }
 .seats { list-style: none; padding: 8px 0 0; display: grid; gap: 6px; }
-.seats li { min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; border-radius: 10px; background: rgba(190, 210, 255, .07); font-weight: 500; }
+.seats li { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; border-radius: 10px; background: rgba(190, 210, 255, .07); font-weight: 500; }
 .seats small { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); padding-right: 8px; white-space: nowrap; }
 .seats span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seats button { border: 0; background: none; cursor: pointer; color: var(--muted); min-width: 40px; height: 40px; font-size: 20px; line-height: 1; border-radius: 9px; }
+.seats button { border: 0; background: none; cursor: pointer; color: var(--muted); min-width: 44px; height: 44px; font-size: 20px; line-height: 1; border-radius: 9px; }
 .seats button:hover { color: var(--ink); }
 .seats .free { background: none; border: 1px dashed var(--edge); color: #8490a8; font-weight: 400; font-size: 14px; }
 .seats .free button { flex: 1; margin: 0 -6px 0 -14px; font-size: 14px; text-align: left; padding-left: 14px; }

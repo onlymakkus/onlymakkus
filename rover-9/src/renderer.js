@@ -61,7 +61,7 @@ export class Renderer {
 
   resize() {
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
-    const dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(this.budget / (w * h)));
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.budget / (w * h)));
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.css = Math.max(0.92, Math.sqrt((w * h) / 640000)); // CSS-Pixel je Welteinheit

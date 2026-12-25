@@ -102,7 +102,7 @@ body:not([data-screen='fight']):not([data-screen='pause']) :is(.hud, .touchpad, 
 .menu { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; padding: var(--top) var(--right) var(--bottom) max(var(--left), 4.5vw); overflow: auto; scrollbar-width: none;
   background: linear-gradient(90deg, rgba(7, 8, 12, .9), rgba(7, 8, 12, .55) 32%, rgba(7, 8, 12, 0) 58%); }
 body:not([data-screen='menu']) .menu { display: none; }
-.back { display: inline-block; font-size: 13px; color: var(--muted); text-decoration: none; padding: 10px 0; }
+.back { display: inline-block; font-size: 13px; color: var(--muted); text-decoration: none; padding: 10px 0; min-height: 44px; }
 .back b { font: 800 20px/1 var(--display); color: var(--ink); }
 .back:hover { color: var(--ink); }
 /* Der Schriftzug ist von einem Klingenschnitt geteilt */
@@ -111,7 +111,7 @@ h1 span { display: block; }
 h1 em { font-style: normal; display: block; padding-left: .34em; color: var(--hero); }
 h1::after { content: ''; position: absolute; left: -.06em; right: -.32em; top: 51%; height: .034em; background: linear-gradient(90deg, transparent, #fff 18%, var(--hero) 70%, transparent); transform: rotate(-7deg); box-shadow: 0 0 0 .035em rgb(8, 9, 13); }
 .picks { display: grid; width: min(470px, 100%); margin-top: auto; }
-.pick { position: relative; display: grid; grid-template-columns: 30px 1fr auto; align-items: baseline; gap: 0 10px; text-align: left; border: 0; background: none; cursor: pointer; padding: 9px 16px 10px 14px; border-top: 1px solid var(--edge); transition: background .2s; }
+.pick { position: relative; min-height: 44px; display: grid; grid-template-columns: 30px 1fr auto; align-items: baseline; gap: 0 10px; text-align: left; border: 0; background: none; cursor: pointer; padding: 9px 16px 10px 14px; border-top: 1px solid var(--edge); transition: background .2s; }
 .pick:last-child { border-bottom: 1px solid var(--edge); }
 .pick:hover { background: rgba(190, 208, 250, .07); }
 .pick .no { font: 600 17px/1 var(--display); color: var(--muted); }
@@ -164,7 +164,7 @@ dd { font: 600 22px/1 var(--display); font-variant-numeric: tabular-nums; }
 .stick b { position: absolute; left: calc(var(--left) + 14px); bottom: calc(var(--bottom) + 16px); width: 116px; height: 116px; border-radius: 50%; border: 1px solid rgba(200, 214, 245, .3); background: rgba(14, 16, 23, .3); display: grid; place-items: center; }
 .stick i { width: 52px; height: 52px; border-radius: 50%; background: rgba(200, 220, 250, .28); border: 1px solid rgba(220, 232, 255, .5); }
 .stick.on i { background: rgba(69, 212, 255, .5); }
-.pads { position: absolute; right: calc(var(--right) - 4px); bottom: calc(var(--bottom) - 2px); width: 206px; height: 200px; }
+.pads { position: absolute; right: var(--right); bottom: var(--bottom); width: 206px; height: 200px; }
 .pads button { position: absolute; border-radius: 50%; border: 1px solid rgba(200, 214, 245, .34); background: rgba(14, 16, 23, .46); font-weight: 600; font-size: 13.5px; padding: 0; pointer-events: auto; touch-action: none; width: 74px; height: 74px; }
 .pads .p-slash { right: 0; bottom: 0; width: 98px; height: 98px; font-size: 16px; border-color: var(--hero); }
 .pads .p-dash { right: 108px; bottom: 4px; }
