@@ -29,3 +29,10 @@ Lädt ein Bild nicht, zeigt der Hub die gezeichnete Szene gleichen Namens aus `g
 v/bin/python mach.py halle final
 v/bin/python -c "from PIL import Image; Image.open('out/halle.png').convert('RGB').save('../../assets/arcade-bg.jpg', quality=82, progressive=True)"
 ```
+
+`raum.py` ist der Raum hinter `gaming-foto.html` (1920 × 1440) samt Wandmaske, damit die Seite nur die Wand einfärbt:
+
+```sh
+v/bin/python raum.py          # Vorschau nach out/
+v/bin/python raum.py final    # assets/raum.webp und assets/raum-wand.webp
+```
