@@ -22,7 +22,6 @@
       --left: max(12px, env(safe-area-inset-left));
       --right: max(12px, env(safe-area-inset-right));
       --top: max(12px, env(safe-area-inset-top));
-      --blur: 18px;
       color-scheme: dark;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; }
@@ -45,7 +44,6 @@
       border: 1px solid var(--edge);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .35);
     }
-    .sheet.glass { -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3); backdrop-filter: blur(var(--blur)) saturate(1.3); }
 
     /* ---------- Kopfzeile ---------- */
     .top {
@@ -94,57 +92,8 @@
     #note span { font-size: 15px; color: #c3cde0; text-shadow: 0 1px 12px #04060b; }
     @media (max-height: 480px) { #note { padding-bottom: 17vh; gap: 4px; } #note strong { font-size: 2.6rem; } }
 
-    /* ---------- Menü und Ergebnis ---------- */
-    .veil { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 11, .56); animation: fade .35s; }
-    @keyframes fade { from { opacity: 0; } }
-    .sheet {
-      width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
-      border-radius: 20px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; outline: none; scrollbar-width: thin; animation: lift .55s var(--ease);
-    }
-    @keyframes lift { from { transform: translateY(22px); } }
-    .sheet h1 { font: 800 clamp(3rem, 13vw, 4.2rem)/.86 var(--display); text-transform: uppercase; }
-    .sheet h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
-    .sheet p { color: var(--muted); font-size: 14px; }
-    .result { display: flex; gap: 28px; }
-    .result dt { font-size: 14px; color: var(--muted); }
-    .result dd { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; }
-    .result.new div:first-child dd { color: #ffd45e; }
-    .btn {
-      min-height: 48px; padding: 0 20px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(190, 210, 255, .08); color: var(--ink);
-      font: 600 15px 'Work Sans', sans-serif; cursor: pointer; transition: background .18s, transform .18s var(--ease); white-space: nowrap;
-    }
-    .btn:hover { background: rgba(190, 210, 255, .16); }
-    .btn:active { transform: scale(.975); }
-    .btn:disabled { opacity: .55; cursor: default; transform: none; }
-    .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
-    .btn.primary:hover { background: #fff; }
-    .row { display: flex; gap: 10px; }
-    .row .btn { flex: 1; }
-    .save { display: flex; gap: 10px; }
-    .save .btn { flex: none; }
-    .save input[name='name'] {
-      flex: 1; width: 0; min-width: 0; min-height: 48px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .3); color: var(--ink);
-      font: 500 16px 'Work Sans', sans-serif; padding: 0 16px; user-select: text; -webkit-user-select: text;
-    }
-    .save input::placeholder { color: #7f8aa0; }
-    .save.known .btn { flex: 1; }
-    .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-    .list { list-style: none; padding: 0; display: grid; gap: 5px; font-size: 14px; color: var(--muted); }
-    .list li { display: grid; grid-template-columns: 1.7em 1fr auto; gap: 8px; font-variant-numeric: tabular-nums; }
-    .list span { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .list b { color: var(--ink); font-weight: 600; }
-    .result { align-items: center; }
-    .medal { margin-left: auto; display: grid; justify-items: center; gap: 5px; font-size: 13px; color: var(--muted); }
-    .medal i {
-      width: 50px; height: 50px; border-radius: 50%; display: block; border: 1.5px solid var(--m);
-      background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .85), transparent 24%), radial-gradient(circle at 50% 50%, transparent 52%, var(--m) 55%, transparent 60%), color-mix(in srgb, var(--m) 38%, #0a0f1c);
-      box-shadow: 0 0 24px color-mix(in srgb, var(--m) 40%, transparent); animation: mint .7s .15s var(--ease) backwards;
-    }
-    @keyframes mint { from { transform: scale(.3) rotate(-50deg); opacity: 0; } }
-    a.btn { display: grid; place-items: center; text-decoration: none; }
-    .legal { display: flex; gap: 18px; font-size: 13px; }
-    .legal a { color: var(--muted); text-underline-offset: 3px; }
-    .legal a:hover { color: var(--ink); }
+    /* Hinter Startmenü und Ergebnis steht kein zweiter Titel. */
+    body:has(.om-veil:not([hidden])) #note { opacity: 0; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -165,32 +114,10 @@
     </div>
   </header>
 
-  <div class="veil" id="veil" hidden>
-    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-      <h1 id="sheetTitle"></h1>
-      <p id="sheetText"></p>
-      <div class="result" id="result">
-        <dl><dt>Punkte</dt><dd id="endScore"></dd></dl>
-        <dl><dt id="endBestLabel">Rekord</dt><dd id="endBest"></dd></dl>
-        <div class="medal" id="medal"><i></i><span id="medalName"></span></div>
-      </div>
-      <button class="btn primary" id="play" type="button"></button>
-      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
-      <form class="save" id="save">
-        <input name="name" id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <input class="trap" name="website" id="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn" id="saveBtn" type="submit">Eintragen</button>
-      </form>
-      <p id="saveInfo" role="status" hidden></p>
-      <h2>Bestenliste</h2>
-      <ol class="list" id="list"></ol>
-      <p id="listInfo">Lädt …</p>
-      <nav class="legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
-    </section>
-  </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 
 <script src="leaderboard-widget.js"></script>
+<script src="om-overlay.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1020,13 +947,13 @@ function draw() {
 // ═════════ Ablauf ═════════
 // ready → run → hit (Standbild) → fall (Splitter) → over. Aus run geht es auch nach pause.
 const BEST = 'om_flappy_rekord'; // Neustart im Dezember 2026, der alte Rekord (fb_hi) zählt nicht mehr
-const NAME = 'fb_name', HIT_STOP = 0.07;
+const HIT_STOP = 0.07;
 const MEDALS = [[40, 'Platin', '#c9f3ff'], [30, 'Gold', '#ffcf52'], [20, 'Silber', '#c3cddd'], [10, 'Bronze', '#de8f5c']];
 let state = 'ready', wait = 0, openedAt = 0;
 let best = parseInt(store.get(BEST) || '0', 10) || 0, bestBefore = best;
 let flight = new Flight();
 
-const open = () => !$('veil').hidden;
+const open = () => !!ui?.open;
 
 function setState(next) {
   state = next;
@@ -1138,11 +1065,11 @@ function step(dt) {
 // ═════════ Steuerung ═════════
 // pointerdown statt click: Der Schub kommt beim Berühren, nicht erst beim Loslassen.
 addEventListener('pointerdown', (e) => {
-  if (e.button > 0 || e.target.closest?.('a, button, .veil')) return;
+  if (e.button > 0 || e.target.closest?.('a, button, .om-veil')) return;
   press();
 });
 // Ältere iOS-Versionen zoomen trotz touch-action beim schnellen Doppeltippen.
-addEventListener('touchend', (e) => { if (!e.target.closest?.('a, button, .veil') && e.cancelable) e.preventDefault(); }, { passive: false });
+addEventListener('touchend', (e) => { if (!e.target.closest?.('a, button, .om-veil') && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('contextmenu', (e) => { if (!open()) e.preventDefault(); });
 
 const FLY = new Set(['Space', 'ArrowUp', 'KeyW']);
@@ -1169,91 +1096,39 @@ addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('blur', pause);
 
-// ═════════ Bestenliste ═════════
-// Gemeinsame Tabelle aller Spiele der Seite, Flappy steht mit „FB:“ vor dem Namen darin.
-// Ist sie nicht erreichbar, läuft das Spiel normal weiter.
+// ═════════ Bestenliste, Startmenü und Ergebnis ═════════
+// Zeichnen und Eintragen macht om-overlay.js, die Daten kommen aus leaderboard-widget.js.
 const MAX_SCORE = 2000;
+const ui = OMOverlay.create({ game: 'flappy', accent: '#ffdf9e', onDismiss: () => { if (state !== 'over') closeSheet(); } });
 
-/** Angemeldetes Profil der Seite oder null */
-function profile() {
-  try {
-    const s = JSON.parse(store.get('om_profile_session') || 'null');
-    return s?.id ? { id: s.id, name: s.displayName || s.name } : null;
-  } catch { return null; }
+/** Weist Ergebnisse ab, die so nicht erflogen sein können. */
+function check() {
+  const { score, time } = flight;
+  return score > MAX_SCORE || time < 1 || time < score * 1.5 ? 'Dieses Ergebnis kann nicht eingetragen werden.' : '';
 }
 
-async function showList() {
-  const info = $('listInfo');
-  try {
-    const rows = await window.OMLeaderboard.top('flappy', { limit: 10 });
-    $('list').replaceChildren(...rows.map((r, i) => {
-      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name;
-      score.textContent = fmt(r.score);
-      li.append(`${i + 1}.`, name, score);
-      return li;
-    }));
-    info.textContent = 'Noch leer. Hol dir Platz 1.';
-    info.hidden = rows.length > 0;
-  } catch {
-    info.textContent = 'Die Bestenliste ist gerade nicht erreichbar.';
-    info.hidden = $('list').children.length > 0;
-  }
-}
-
-const say = (text) => { $('saveInfo').textContent = text; $('saveInfo').hidden = !text; };
-
-$('save').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const p = profile(), name = $('saveName').value.trim(), round = flight, { score, time } = round;
-  if ($('trap').value) { $('save').hidden = true; return say('Eingetragen.'); } // nur Bots füllen dieses Feld
-  if (!p && !name) { $('saveName').focus(); return say('Trag erst einen Namen ein.'); }
-  if (score > MAX_SCORE || time < 1 || time < score * 1.5) return say('Dieses Ergebnis kann nicht eingetragen werden.');
-  $('saveBtn').disabled = true;
-  say('');
-  try {
-    const { offline } = await window.OMLeaderboard.submitScore('flappy', name, score);
-    if (round === flight) { $('save').hidden = true; say(offline ? 'Offline gespeichert. Wird später übertragen.' : 'Eingetragen.'); }
-    showList();
-  } catch {
-    if (round === flight) say('Das hat nicht geklappt. Versuch es gleich noch mal.');
-  }
-  $('saveBtn').disabled = false;
-});
-
-// ═════════ Menü und Ergebnis ═════════
 function openSheet(ended) {
-  const p = profile(), { score } = flight, record = ended && score > bestBefore;
+  const { score } = flight;
   const medal = MEDALS.find(([from]) => score >= from), goal = MEDALS.findLast(([from]) => score < from);
-  $('sheetTitle').textContent = ended ? 'Game Over' : 'Flappy Makkus';
-  $('sheetText').textContent = !ended ? 'Jeder Druck gibt einen kurzen Schub. Pro Tor gibt es einen Punkt, ab 10 Punkten eine Medaille.'
-    : goal ? `Noch ${goal[0] - score} ${goal[0] - score === 1 ? 'Tor' : 'Tore'} bis ${goal[1]}.` : 'Platin. Höher geht es nicht.';
-  $('result').hidden = !ended;
-  $('result').classList.toggle('new', record);
-  $('endScore').textContent = fmt(score);
-  const beaten = record && bestBefore > 0;
-  $('endBest').textContent = fmt(beaten ? bestBefore : best);
-  $('endBestLabel').textContent = beaten ? 'Rekord vorher' : 'Rekord';
-  $('medal').hidden = !medal;
-  if (medal) { $('medalName').textContent = medal[1]; $('medal').style.setProperty('--m', medal[2]); }
-  $('save').hidden = !ended || !score;
-  $('save').classList.toggle('known', !!p);
-  $('saveName').hidden = !!p;
-  $('saveName').value = store.get(NAME) || '';
-  $('saveBtn').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
-  say('');
-  $('hub').hidden = !ended;
-  $('play').textContent = ended ? 'Nochmal spielen' : state === 'pause' ? 'Weiterfliegen' : 'Spielen';
+  const paused = state === 'pause';
   openedAt = performance.now();
-  $('veil').hidden = false;
   $('top').inert = true;
-  $('sheet').scrollTop = 0;
-  $('sheet').focus({ preventScroll: true });
-  showList();
+  ui.show(ended ? {
+    mode: 'over', title: 'Game Over', score, best, isRecord: score > bestBefore,
+    line: goal ? `Noch ${goal[0] - score} ${goal[0] - score === 1 ? 'Tor' : 'Tore'} bis ${goal[1]}` : 'Platin. Höher geht es nicht.',
+    medal: medal && [medal[1], medal[2]],
+    save: { check },
+    actions: [{ label: 'Nochmal spielen', primary: true, onClick: play }],
+  } : {
+    mode: paused ? 'pause' : 'start', title: paused ? 'Pause' : 'Flappy Makkus', record: best,
+    subtitle: paused ? '' : 'Jeder Tap gibt Schub, jedes Tor einen Punkt.',
+    hub: !paused,
+    actions: [{ label: paused ? 'Weiterfliegen' : 'Spielen', primary: true, onClick: play }],
+  });
 }
 
 function closeSheet() {
-  $('veil').hidden = true;
+  ui.hide();
   $('top').inert = false;
   document.activeElement?.blur?.();
 }
@@ -1265,9 +1140,7 @@ function play() {
   press();
 }
 
-$('play').addEventListener('click', play);
 $('menu').addEventListener('click', () => { if (state === 'ready' || state === 'pause') openSheet(false); });
-$('veil').addEventListener('click', (e) => { if (e.target === $('veil') && state !== 'over') closeSheet(); });
 
 function showMute() { $('mute').setAttribute('aria-pressed', sound.muted); }
 function toggleMute() { sound.toggle(); showMute(); }
@@ -1333,6 +1206,7 @@ showMute();
 showScore();
 setState('ready');
 resize();
+openSheet(false);
 addEventListener('resize', () => { resize(); still = false; });
 requestAnimationFrame(frame);
 })();

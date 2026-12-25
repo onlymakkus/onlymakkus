@@ -10,6 +10,7 @@
   <meta property="og:description" content="Weltraum-Flipper. Schaffst du es vom Cadet zum Admiral?">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script src="../leaderboard-widget.js"></script>
+  <script src="../om-overlay.js"></script>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-sheet="menu">
@@ -53,30 +54,6 @@
   <p class="sr" id="live" role="status"></p>
 
   <div class="veil" id="veil">
-    <section class="sheet glass" id="menu" role="dialog" aria-labelledby="menuTitle" tabindex="-1">
-      <h1 id="menuTitle">Obsidian <span>Cadet</span></h1>
-      <p>Drei Kugeln, fünf Ränge. Erfüll Aufträge und flipper dich vom Cadet zum Admiral.</p>
-      <button class="btn primary" id="start" type="button" data-first>Spiel starten</button>
-      <div>
-        <h2>Bestenliste</h2>
-        <ol class="best" id="best"></ol>
-        <p class="small" id="bestInfo">Lädt …</p>
-        <p class="small" id="own" hidden></p>
-      </div>
-      <details class="keys">
-        <summary>Steuerung</summary>
-        <dl>
-          <div><dt>Linker Flipper</dt><dd><kbd>←</kbd> <kbd>A</kbd> <kbd>Y</kbd></dd></div>
-          <div><dt>Rechter Flipper</dt><dd><kbd>→</kbd> <kbd>D</kbd> <kbd>M</kbd></dd></div>
-          <div><dt>Abschuss, halten und loslassen</dt><dd><kbd>Leertaste</kbd> <kbd>↓</kbd></dd></div>
-          <div><dt>Tisch anstoßen</dt><dd><kbd>↑</kbd> <kbd>W</kbd></dd></div>
-          <div><dt>Pause</dt><dd><kbd>Esc</kbd> <kbd>P</kbd></dd></div>
-        </dl>
-        <p>O, M und X oben sammeln erhöht den Punktefaktor. Ab ×3 oder bei vielen Treffern hintereinander startet Overdrive.</p>
-        <p>Am Handy: linke Bildschirmhälfte linker Flipper, rechte Hälfte rechter Flipper.</p>
-      </details>
-    </section>
-
     <section class="sheet glass" id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" tabindex="-1" hidden>
       <h2 class="big" id="pauseTitle">Pause</h2>
       <button class="btn primary" id="resume" type="button" data-first>Weiterspielen</button>
@@ -84,18 +61,21 @@
       <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
     </section>
 
-    <section class="sheet glass" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle" tabindex="-1" hidden>
-      <h2 class="big" id="endTitle">Game Over</h2>
-      <p class="total"><b id="endScore"></b> <span id="endInfo"></span></p>
-      <dl class="stats" id="endStats"></dl>
-      <form class="join" id="saveForm">
-        <input id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <button class="btn" id="save" type="submit">Eintragen</button>
-      </form>
-      <p class="small" id="saveInfo" role="status" hidden></p>
-      <button class="btn primary" id="again" type="button" data-first>Nochmal spielen</button>
-      <a class="btn" href="../gaming.html">Zurück zum Gaming-Hub</a>
-    </section>
+  </div>
+  <!-- Steuerung für das Startmenü, om-overlay.js setzt sie in die Karte -->
+  <div hidden>
+    <details class="keys" id="keys">
+      <summary>Steuerung</summary>
+      <dl>
+        <div><dt>Linker Flipper</dt><dd><kbd>←</kbd> <kbd>A</kbd> <kbd>Y</kbd></dd></div>
+        <div><dt>Rechter Flipper</dt><dd><kbd>→</kbd> <kbd>D</kbd> <kbd>M</kbd></dd></div>
+        <div><dt>Abschuss, halten und loslassen</dt><dd><kbd>Leertaste</kbd> <kbd>↓</kbd></dd></div>
+        <div><dt>Tisch anstoßen</dt><dd><kbd>↑</kbd> <kbd>W</kbd></dd></div>
+        <div><dt>Pause</dt><dd><kbd>Esc</kbd> <kbd>P</kbd></dd></div>
+      </dl>
+      <p>O, M und X oben sammeln erhöht den Punktefaktor. Ab ×3 oder bei vielen Treffern hintereinander startet Overdrive.</p>
+      <p>Am Handy: linke Bildschirmhälfte linker Flipper, rechte Hälfte rechter Flipper.</p>
+    </details>
   </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 </body>

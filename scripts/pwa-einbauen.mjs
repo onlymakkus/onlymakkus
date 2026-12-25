@@ -87,7 +87,7 @@ for (const [datei, spiel] of seiten) {
     if (ERLAUBT.has(extname(name)) && !NICHT.test(name) && statSync(join(site, pfad)).isFile()) eintragen(pfad, spiel);
   }
 }
-for (const datei of ['leaderboard-widget.js', 'manifest.json', 'pwa.js', 'icons/arcade-icon.svg', 'icons/arcade-icon-192.png']) eintragen(datei, 'hub');
+for (const datei of ['leaderboard-widget.js', 'om-overlay.js', 'manifest.json', 'pwa.js', 'icons/arcade-icon.svg', 'icons/arcade-icon-192.png']) eintragen(datei, 'hub');
 for (const name of readdirSync(join(site, 'covers')).sort()) if (ERLAUBT.has(extname(name))) eintragen(`covers/${name}`, 'hub');
 
 const sw = lesen('sw.js');

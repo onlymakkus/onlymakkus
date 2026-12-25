@@ -130,49 +130,6 @@
     body.small .hud dd { font-size: 23px; }
 
     /* ---------- Menü und Ergebnis ---------- */
-    .veil { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(4, 6, 11, .56); animation: fade .35s; }
-    @keyframes fade { from { opacity: 0; } }
-    .sheet {
-      width: min(420px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
-      border-radius: 20px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; outline: none; scrollbar-width: thin; animation: lift .55s var(--ease);
-    }
-    @keyframes lift { from { transform: translateY(22px); } }
-    .sheet h1 { font: 800 clamp(3rem, 13vw, 4.2rem)/.86 var(--display); text-transform: uppercase; }
-    .sheet h2 { font: 500 14px/1.4 'Work Sans', sans-serif; color: var(--muted); }
-    .sheet p { color: var(--muted); font-size: 14px; }
-    .result { display: flex; gap: 28px; }
-    .result dt { font-size: 14px; color: var(--muted); }
-    .result dd { font: 700 40px/1 var(--display); font-variant-numeric: tabular-nums; }
-    .result.new div:first-child dd { color: #ffd45e; }
-    .btn {
-      min-height: 48px; padding: 0 20px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(190, 210, 255, .08); color: var(--ink);
-      font: 600 15px 'Work Sans', sans-serif; cursor: pointer; transition: background .18s, transform .18s var(--ease); white-space: nowrap;
-    }
-    .btn:hover { background: rgba(190, 210, 255, .16); }
-    .btn:active { transform: scale(.975); }
-    .btn:disabled { opacity: .55; cursor: default; transform: none; }
-    .btn.primary { background: var(--ice); border-color: transparent; color: #0a0f1c; }
-    .btn.primary:hover { background: #fff; }
-    a.btn { display: grid; place-items: center; text-decoration: none; }
-    .row { display: flex; gap: 10px; }
-    .row .btn { flex: 1; }
-    .save { display: flex; gap: 10px; }
-    .save .btn { flex: none; }
-    .save input[name='name'] {
-      flex: 1; width: 0; min-width: 0; min-height: 48px; border-radius: 11px; border: 1px solid var(--edge); background: rgba(0, 0, 0, .3); color: var(--ink);
-      font: 500 16px 'Work Sans', sans-serif; padding: 0 16px; user-select: text; -webkit-user-select: text;
-    }
-    .save input::placeholder { color: #7f8aa0; }
-    .save.known .btn { flex: 1; }
-    .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-    .list { list-style: none; padding: 0; display: grid; gap: 5px; font-size: 14px; color: var(--muted); }
-    .list li { display: grid; grid-template-columns: 1.7em 1fr auto; gap: 8px; font-variant-numeric: tabular-nums; }
-    .list span { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .list b { color: var(--ink); font-weight: 600; }
-    .legal { display: flex; gap: 18px; font-size: 13px; }
-    .legal a { color: var(--muted); text-underline-offset: 3px; }
-    .legal a:hover { color: var(--ink); }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -202,34 +159,10 @@
     </div>
   </header>
 
-  <div class="veil" id="veil" hidden>
-    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-      <h1 id="sheetTitle"></h1>
-      <p id="sheetText"></p>
-      <dl class="result" id="result">
-        <div><dt>Punkte</dt><dd id="endScore"></dd></div>
-        <div><dt id="endBestLabel">Rekord</dt><dd id="endBest"></dd></div>
-      </dl>
-      <form class="save" id="save">
-        <input name="name" id="saveName" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <input class="trap" name="website" id="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn" id="saveBtn" type="submit">Eintragen</button>
-      </form>
-      <p id="saveInfo" role="status" hidden></p>
-      <div class="row">
-        <button class="btn primary" id="resume" type="button">Weiterspielen</button>
-        <button class="btn" id="again" type="button"></button>
-      </div>
-      <a class="btn" id="hub" href="gaming.html">Zurück zum Gaming-Hub</a>
-      <h2>Bestenliste</h2>
-      <ol class="list" id="list"></ol>
-      <p id="listInfo">Lädt …</p>
-      <nav class="legal"><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></nav>
-    </section>
-  </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 
 <script src="leaderboard-widget.js"></script>
+<script src="om-overlay.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1205,7 +1138,7 @@ function findTarget(form, atX, atY) {
 }
 
 function startDrag(e, index) {
-  if (drag || game.over || !$('veil').hidden || !e.isPrimary || e.button !== 0) return;
+  if (drag || game.over || ui?.open || !e.isPrimary || e.button !== 0) return;
   const piece = game.pieces[index];
   if (!piece || returning.some((r) => r.index === index)) return;
   e.preventDefault();
@@ -1367,101 +1300,47 @@ function played(e) {
   }
 }
 
-// ═════════ Bestenliste ═════════
-// Optional: gemeinsame Tabelle aller Spiele der Seite, Block Blast erkennt man
-// am Präfix „BB:“. Ist sie nicht erreichbar, läuft das Spiel normal weiter.
-const NAME = 'bb_name', MAX_SCORE = 100000, MIN_SECONDS = 3;
-
-/** Angemeldetes Profil der Seite oder null */
-function profile() {
-  try {
-    const s = JSON.parse(store.get('om_profile_session') || 'null');
-    return s?.id ? { id: s.id, name: s.displayName || s.name } : null;
-  } catch { return null; }
-}
-
-async function showList() {
-  const info = $('listInfo');
-  try {
-    const rows = await window.OMLeaderboard.top('blockblast', { limit: 10 });
-    $('list').replaceChildren(...rows.map((r, i) => {
-      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name;
-      score.textContent = fmt(r.score);
-      li.append(`${i + 1}.`, name, score);
-      return li;
-    }));
-    info.textContent = 'Noch leer. Hol dir Platz 1.';
-    info.hidden = rows.length > 0;
-  } catch {
-    info.textContent = 'Die Bestenliste ist gerade nicht erreichbar.';
-    info.hidden = $('list').children.length > 0;
-  }
-}
-
-const say = (text) => { $('saveInfo').textContent = text; $('saveInfo').hidden = !text; };
-
-$('save').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const p = profile(), name = $('saveName').value.trim(), { score } = game;
-  if ($('trap').value) { $('save').hidden = true; return say('Eingetragen.'); } // nur Bots füllen dieses Feld
-  if (!p && !name) { $('saveName').focus(); return say('Trag erst einen Namen ein.'); }
-  if (score > MAX_SCORE || playedSeconds < MIN_SECONDS) return say('Dieses Ergebnis kann nicht eingetragen werden.');
-  $('saveBtn').disabled = true;
-  say('');
-  try {
-    const { offline } = await window.OMLeaderboard.submitScore('blockblast', name, score);
-    $('save').hidden = true;
-    say(offline ? 'Offline gespeichert. Wird später übertragen.' : 'Eingetragen.');
-    showList();
-  } catch {
-    say('Das hat nicht geklappt. Versuch es gleich noch mal.');
-  }
-  $('saveBtn').disabled = false;
-});
-
-// ═════════ Menü und Ergebnis ═════════
+// ═════════ Bestenliste, Startmenü und Ergebnis ═════════
+// Zeichnen und Eintragen macht om-overlay.js, die Daten kommen aus leaderboard-widget.js.
+// Ist die Liste nicht erreichbar, läuft das Spiel normal weiter.
+const MAX_SCORE = 100000, MIN_SECONDS = 3;
+const ui = OMOverlay.create({ game: 'blockblast', accent: '#8fe9ff', onDismiss: () => { if (!game.over) closeSheet(); } });
 let playedSeconds = 0, cameFrom = null;
+
+/** Weist Ergebnisse ab, die so nicht gespielt sein können. */
+const check = () => (game.score > MAX_SCORE || playedSeconds < MIN_SECONDS ? 'Dieses Ergebnis kann nicht eingetragen werden.' : '');
 
 function openSheet(ended) {
   cancelDrag();
   playedSeconds = (Date.now() - game.startedAt) / 1000;
-  const p = profile(), record = ended && game.score > bestBefore;
-  $('sheetTitle').textContent = ended ? 'Game Over' : 'Block Blast';
-  $('sheetText').textContent = ended ? 'Keins der übrigen Teile passt mehr.' : 'Zieh die Teile aufs Feld. Volle Reihen und Spalten verschwinden, Clears direkt hintereinander zählen mehrfach.';
-  $('result').hidden = !ended;
-  $('result').classList.toggle('new', record);
-  $('endScore').textContent = fmt(game.score);
-  $('endBest').textContent = fmt(record ? bestBefore : best);
-  $('endBestLabel').textContent = record ? 'Neuer Rekord, vorher' : 'Rekord';
-  $('save').hidden = !ended || !game.score;
-  $('save').classList.toggle('known', !!p);
-  $('saveName').hidden = !!p;
-  $('saveName').value = store.get(NAME) || '';
-  $('saveBtn').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
-  say('');
-  $('resume').hidden = ended;
-  $('again').textContent = ended ? 'Nochmal spielen' : 'Neu starten';
-  $('again').classList.toggle('primary', ended);
-  $('hub').hidden = !ended;
+  const fresh = !game.score;
   cameFrom = document.activeElement;
-  $('veil').hidden = false;
   stage.inert = $('top').inert = true;
-  $('sheet').scrollTop = 0;
-  $('sheet').focus({ preventScroll: true });
-  showList();
+  ui.show(ended ? {
+    mode: 'over', title: 'Game Over', score: game.score, best, isRecord: game.score > bestBefore,
+    fallback: 'Keins der übrigen Teile passt mehr.',
+    save: { check },
+    actions: [{ label: 'Nochmal spielen', primary: true, onClick: restart }],
+  } : {
+    mode: fresh ? 'start' : 'pause', title: fresh ? 'Block Blast' : 'Pause', record: best,
+    subtitle: fresh ? 'Teile aufs Feld ziehen, volle Reihen räumen.' : '',
+    hub: fresh,
+    actions: [
+      { label: fresh ? 'Spielen' : 'Weiterspielen', primary: true, onClick: closeSheet },
+      { label: 'Neu starten', hidden: fresh, onClick: restart },
+    ],
+  });
 }
 
 function closeSheet() {
-  $('veil').hidden = true;
+  ui.hide();
   stage.inert = $('top').inert = false;
   if (cameFrom instanceof HTMLElement && cameFrom !== body) cameFrom.focus({ preventScroll: true });
 }
 
+function restart() { closeSheet(); newGame(); }
+
 $('menu').addEventListener('click', () => { if (!game.over) openSheet(false); });
-$('resume').addEventListener('click', closeSheet);
-$('again').addEventListener('click', () => { closeSheet(); newGame(); });
-$('veil').addEventListener('click', (e) => { if (e.target === $('veil') && !game.over) closeSheet(); });
 
 function showMute() {
   $('mute').setAttribute('aria-pressed', sound.muted);
@@ -1471,7 +1350,7 @@ $('mute').addEventListener('click', toggleMute);
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'm' || e.key === 'M') toggleMute();
-  if (e.key === 'Escape' && !game.over && !$('veil').hidden) closeSheet();
+  if (e.key === 'Escape' && !game.over && ui.open) closeSheet();
 });
 
 // ═════════ Hauptschleife ═════════
@@ -1538,6 +1417,8 @@ COLORS.forEach((c) => { fx.dot(c); fx.halo(c); });
 showMute();
 newGame();
 resize();
+sky.draw(0.03);
+openSheet(false);
 addEventListener('resize', resize);
 // Die Canvas-Schrift lädt der Browser nicht von selbst.
 document.fonts?.load("800 40px 'Big Shoulders Display'").then(() => { if (!drag) resize(); }, () => {});

@@ -12,7 +12,6 @@ import { Renderer, BoardView } from './renderer.js';
 import { Background } from './background.js';
 import { createSound } from './audio.js';
 import { bindInput } from './input.js';
-import * as scores from './scores.js';
 import { atmosphere, burst, confetti, flash, popup, ring, tapGlow } from './polish.js';
 import { Room, cleanCode, CODE_LENGTH } from './network.js';
 
@@ -21,6 +20,12 @@ const { body } = document;
 const sound = createSound();
 const sky = new Background($('fog'), $('sky'));
 const renderer = new Renderer($('view'));
+// Startmenü und Ergebnis kommen aus om-overlay.js der Hauptseite (in index.html eingebunden).
+const overlay = { game: 'tetris', root: '../', accent: '#c2a8ff' };
+const startMenu = window.OMOverlay.create({ ...overlay, id: 'menu', mount: document.querySelector('main') });
+const result = window.OMOverlay.create({ ...overlay, id: 'sheet' });
+// Die Knoten werden einmal geholt: Sie wandern zwischen Vorrat und Karte.
+const parts = { notice: $('notice'), duel: $('duel'), keys: $('keys') };
 const mine = new BoardView(), theirs = new BoardView();
 
 const RECORDS = 'om_tetris_rekorde';
@@ -54,58 +59,18 @@ function addRecord({ score, lines, level }) {
   try { localStorage.setItem(RECORDS, JSON.stringify(list)); } catch { /* privater Modus */ }
   return list.indexOf(entry) + 1;
 }
-async function showRecords() {
-  const own = records()[0];
-  $('own').hidden = !own;
-  if (own) $('own').textContent = `Dein Rekord: ${fmt(own.score)} Punkte, Level ${own.level}`;
-  const info = $('bestInfo');
-  try {
-    const list = await scores.top(5);
-    $('best').replaceChildren(...list.map((r, i) => {
-      const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b');
-      name.textContent = r.name;
-      score.textContent = fmt(r.score);
-      li.append(`${i + 1}.`, name, score);
-      return li;
-    }));
-    info.textContent = 'Noch leer. Hol dir Platz 1.';
-    info.hidden = list.length > 0;
-  } catch {
-    info.textContent = 'Die Bestenliste ist gerade nicht erreichbar.';
-    info.hidden = false;
-  }
+/** Solange eine Einladung offen ist, steht nur das Beitreten im Menü. */
+let invited = false;
+function showStart() {
+  startMenu.show({
+    mode: 'start', title: 'Tetris Duell', record: records()[0]?.score,
+    subtitle: invited ? 'Du wurdest herausgefordert.' : 'Reihen räumen, allein oder 1 gegen 1.',
+    extra: [parts.notice, parts.duel],
+    after: [parts.keys],
+    actions: [{ label: 'Spielen', primary: true, hidden: invited, onClick: solo }],
+  });
 }
-
-/** Formular nach einer Solo-Runde; mit Profil reicht ein Tipp. */
-function offerSave() {
-  const p = scores.profile();
-  $('saveForm').hidden = match.game.score <= 0;
-  $('saveName').hidden = Boolean(p);
-  $('saveName').value = scores.lastName();
-  $('save').textContent = p ? `Als ${p.name} eintragen` : 'Eintragen';
-  $('save').disabled = false;
-}
-$('saveForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const m = match, name = $('saveName').value.trim(), info = $('saveInfo');
-  info.hidden = false;
-  if (!name && !scores.profile()) {
-    info.textContent = 'Gib noch einen Namen ein.';
-    $('saveName').focus();
-    return;
-  }
-  $('save').disabled = true;
-  info.textContent = 'Wird eingetragen …';
-  let text;
-  try {
-    await scores.save(name, m.game.score);
-    text = 'Eingetragen in der Bestenliste.';
-  } catch { text = 'Das Eintragen hat nicht geklappt. Versuch es gleich nochmal.'; }
-  if (match !== m) return; // inzwischen läuft schon die nächste Runde
-  info.textContent = text;
-  if (text.startsWith('Eingetragen')) $('saveForm').hidden = true;
-  else $('save').disabled = false;
-};
+function solo() { room = null; begin({ duel: false, seed: newSeed() }); }
 
 // ---------- Ansicht ----------
 function show(name) {
@@ -192,7 +157,7 @@ function begin({ duel, seed }) {
   theirs.reset();
   renderer.fx.clear();
   sky.level(1);
-  $('veil').hidden = true;
+  result.hide();
   $('banner').hidden = true;
   match = { duel, shown: 0, wait: 3200, best: records()[0]?.score ?? 0, warnAt: 0, castAt: 0, foePiece: 0 };
   match.game = new Game({ seed, duel, emit: onGame });
@@ -317,13 +282,8 @@ function finish(result) {
   if (m.sheet) resultSheet();
 }
 
-function sheet(kind, title, text, rows, { head, again, home = 'Zum Menü' }) {
-  const opening = $('veil').hidden;
-  $('saveForm').hidden = $('saveInfo').hidden = true;
-  $('sheet').dataset.result = kind;
-  $('sheetTitle').textContent = title;
-  $('sheetText').textContent = text;
-  $('sheetText').hidden = !text;
+function table(rows, head) {
+  if (!rows.length) return null;
   const line = (cells, tag) => {
     const tr = document.createElement('tr');
     tr.append(...cells.map((c, i) => {
@@ -333,51 +293,67 @@ function sheet(kind, title, text, rows, { head, again, home = 'Zum Menü' }) {
     }));
     return tr;
   };
-  const table = $('sheetStats');
-  table.replaceChildren();
-  if (head) table.createTHead().append(line(head, 'th'));
-  if (rows.length) table.createTBody().append(...rows.map((r) => line(r)));
-  table.hidden = !rows.length;
-  $('again').textContent = again ?? '';
-  $('again').hidden = !again;
-  $('again').disabled = false;
-  $('home').textContent = home;
-  $('hub').hidden = kind === 'pause';
-  $('veil').hidden = false;
-  // Fokus auf das Fenster, nicht auf den Knopf: Eine noch gedrückte Leertaste
-  // soll nichts wegklicken.
-  if (opening) $('sheet').focus({ preventScroll: true });
+  const node = document.createElement('table');
+  node.className = 'om-table';
+  if (head) node.createTHead().append(line(head, 'th'));
+  node.createTBody().append(...rows.map((r) => line(r)));
+  return node;
+}
+
+function sheet(kind, view) {
+  result.card.dataset.result = kind;
+  result.show(view);
+}
+
+function playAgain() {
+  if (!match) return;
+  if (match.paused) return pause(false);
+  if (!match.duel) return begin({ duel: false, seed: newSeed() });
+  match.again = true;
+  room.send({ t: 'again' });
+  if (match.foeAgain && room.host) deal();
+  else resultSheet();
 }
 
 function resultSheet() {
   const m = match, s = m.game.stats, f = m.foeStats;
   m.sheet = true;
+  const home = { label: 'Zum Menü', onClick: leave };
   if (!m.duel) {
-    const text = m.newBest ? 'Neuer persönlicher Rekord!' : m.rank ? `Dein ${m.rank}.-bestes Spiel auf diesem Gerät.` : '';
-    sheet('solo', 'Game Over', text, [
-      ['Punkte', fmt(s.score)], ['Reihen', s.lines], ['Level', s.level], ['Steine pro Sekunde', dec(s.pps)], ['Zeit', clock(s.time)],
-    ], { again: 'Nochmal spielen' });
-    return offerSave();
+    sheet('solo', {
+      mode: 'over', title: 'Game Over', score: s.score, best: Math.max(m.best, s.score), isRecord: m.newBest,
+      fallback: m.newBest ? '' : m.rank ? `Dein ${m.rank}.-bestes Spiel auf diesem Gerät.` : '',
+      save: {},
+      extra: [table([['Reihen', s.lines], ['Level', s.level], ['Steine pro Sekunde', dec(s.pps)], ['Zeit', clock(s.time)]])],
+      actions: [{ label: 'Nochmal spielen', primary: true, onClick: playAgain }, home],
+    });
+    return;
   }
-  const title = { win: 'Gewonnen', lose: 'Verloren', draw: 'Unentschieden' }[m.result];
-  const text = m.gone ? 'Dein Gegner hat das Match verlassen.' : m.foeAgain ? 'Dein Gegner will nochmal.' : `Stand ${wins.me} : ${wins.foe}`;
+  const waiting = m.again && !m.gone;
   const row = (label, fn) => [label, fn(s), f ? fn(f) : '–'];
-  sheet(m.result, title, text, [
-    row('Punkte', (x) => fmt(x.score)), row('Reihen', (x) => x.lines), row('Angriff pro Minute', (x) => dec(x.apm)), row('Steine pro Sekunde', (x) => dec(x.pps)),
-  ], { head: ['', 'Du', 'Gegner'], again: m.gone ? null : 'Nochmal spielen' });
-  if (m.again && !m.gone) {
-    $('again').textContent = 'Warte auf Gegner …';
-    $('again').disabled = true;
-  }
+  sheet(m.result, {
+    mode: 'pause', title: { win: 'Gewonnen', lose: 'Verloren', draw: 'Unentschieden' }[m.result],
+    subtitle: m.gone ? 'Dein Gegner hat das Match verlassen.' : m.foeAgain ? 'Dein Gegner will nochmal.' : `Stand ${wins.me} : ${wins.foe}`,
+    list: false,
+    extra: [table([
+      row('Punkte', (x) => fmt(x.score)), row('Reihen', (x) => x.lines), row('Angriff pro Minute', (x) => dec(x.apm)), row('Steine pro Sekunde', (x) => dec(x.pps)),
+    ], ['', 'Du', 'Gegner'])],
+    actions: [{ label: waiting ? 'Warte auf Gegner …' : 'Nochmal spielen', primary: true, disabled: waiting, hidden: m.gone, onClick: playAgain }, home],
+  });
 }
 
 function pause(on) {
   if (!match || match.duel || match.result || screen !== 'play' || Boolean(match.paused) === on) return;
   match.paused = on;
   input.reset();
-  if (on) sheet('pause', 'Pause', '', [], { again: 'Weiter' });
+  if (on) {
+    sheet('pause', {
+      mode: 'pause', title: 'Pause', list: false, hub: false,
+      actions: [{ label: 'Weiter', primary: true, onClick: playAgain }, { label: 'Zum Menü', onClick: leave }],
+    });
+  }
   else {
-    $('veil').hidden = true;
+    result.hide();
     document.activeElement?.blur();
     match.wait = 1600;
   }
@@ -387,14 +363,15 @@ function leave() {
   room?.close();
   room = null;
   match = null;
-  $('veil').hidden = true;
+  result.hide();
   $('banner').hidden = true;
   $('count').textContent = '';
   history.replaceState(null, '', location.pathname);
-  $('create').hidden = $('soloGroup').hidden = false;
+  invited = false;
+  $('create').hidden = false;
   $('duelHead').textContent = 'Gegen Freunde';
   $('join').classList.remove('primary');
-  showRecords();
+  showStart();
   sky.level(1);
   show('menu');
 }
@@ -606,7 +583,6 @@ function calmLeave() {
   $('leave').textContent = 'Verlassen';
 }
 
-$('solo').onclick = () => { room = null; begin({ duel: false, seed: newSeed() }); };
 $('create').onclick = () => openRoom();
 $('joinForm').onsubmit = (e) => {
   e.preventDefault();
@@ -615,16 +591,7 @@ $('joinForm').onsubmit = (e) => {
   $('code').blur();
   openRoom(code);
 };
-$('cancel').onclick = $('home').onclick = leave;
-$('again').onclick = () => {
-  if (!match) return;
-  if (match.paused) return pause(false);
-  if (!match.duel) return begin({ duel: false, seed: newSeed() });
-  match.again = true;
-  room.send({ t: 'again' });
-  if (match.foeAgain && room.host) deal();
-  else resultSheet();
-};
+$('cancel').onclick = leave;
 $('copy').onclick = async () => {
   const b = $('copy');
   try {
@@ -731,15 +698,17 @@ setInterval(() => {
 }, 250);
 
 // ---------- Start ----------
-showRecords();
+showStart();
 layout();
 const invite = cleanCode(new URLSearchParams(location.search).get('join'));
 if (invite.length === CODE_LENGTH) {
   // Erst ein Tipp, dann verbinden: Der Browser gibt den Ton nur nach einer Eingabe frei.
   $('code').value = invite;
   $('duelHead').textContent = 'Du wurdest herausgefordert';
-  $('create').hidden = $('soloGroup').hidden = true;
+  invited = true;
+  $('create').hidden = true;
   $('join').classList.add('primary');
+  showStart();
 }
 
 atmosphere({ after: $('sky'), motes: 0 });

@@ -10,6 +10,7 @@
   <meta property="og:description" content="Du wurdest herausgefordert. Link öffnen und los.">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script src="../leaderboard-widget.js"></script>
+  <script src="../om-overlay.js"></script>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-screen="menu">
@@ -52,42 +53,6 @@
   </div>
 
   <main>
-    <section class="panel glass" id="menu">
-      <h1>Tetris <br>Duell</h1>
-      <p class="notice" id="notice" role="alert" hidden></p>
-
-      <div class="group">
-        <h2 id="duelHead">Gegen Freunde</h2>
-        <button class="btn primary" id="create" type="button">Match erstellen</button>
-        <form class="join" id="joinForm">
-          <input id="code" maxlength="5" placeholder="CODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-          <button class="btn" type="submit" id="join">Beitreten</button>
-        </form>
-      </div>
-
-      <div class="group" id="soloGroup">
-        <h2>Marathon</h2>
-        <button class="btn" id="solo" type="button">Solo spielen</button>
-        <p class="own" id="own" hidden></p>
-        <h2>Bestenliste</h2>
-        <ol class="best" id="best"></ol>
-        <p class="empty" id="bestInfo">Lädt …</p>
-      </div>
-
-      <details class="keys">
-        <summary>Steuerung</summary>
-        <dl>
-          <div><dt>Bewegen</dt><dd><kbd>←</kbd> <kbd>→</kbd> oder <kbd>A</kbd> <kbd>D</kbd></dd></div>
-          <div><dt>Schneller fallen</dt><dd><kbd>↓</kbd> oder <kbd>S</kbd></dd></div>
-          <div><dt>Fallen lassen</dt><dd><kbd>Leertaste</kbd></dd></div>
-          <div><dt>Rechts drehen</dt><dd><kbd>↑</kbd> <kbd>W</kbd> <kbd>X</kbd></dd></div>
-          <div><dt>Links drehen</dt><dd><kbd>Z</kbd> <kbd>Y</kbd></dd></div>
-          <div><dt>Hold</dt><dd><kbd>C</kbd> oder <kbd>Shift</kbd></dd></div>
-          <div><dt>Pause, Ton</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
-        </dl>
-      </details>
-    </section>
-
     <section class="panel glass" id="lobby">
       <h2 id="lobbyTitle">Dein Raumcode</h2>
       <output class="code" id="roomCode">·····</output>
@@ -100,22 +65,29 @@
     </section>
   </main>
 
-  <div class="veil" id="veil" hidden>
-    <section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
-      <h2 id="sheetTitle"></h2>
-      <p id="sheetText"></p>
-      <table id="sheetStats"></table>
-      <form class="join" id="saveForm" hidden>
-        <input id="saveName" class="name" maxlength="20" placeholder="Dein Name" aria-label="Name für die Bestenliste" autocomplete="nickname" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <button class="btn" id="save" type="submit">Eintragen</button>
+  <!-- Bausteine für das Startmenü, om-overlay.js setzt sie in die Karte -->
+  <div id="parts" hidden>
+    <p class="notice" id="notice" role="alert" hidden></p>
+    <div class="group" id="duel">
+      <h2 id="duelHead">Gegen Freunde</h2>
+      <button class="btn" id="create" type="button">Match erstellen</button>
+      <form class="join" id="joinForm">
+        <input id="code" maxlength="5" placeholder="CODE" aria-label="Raumcode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="btn" type="submit" id="join">Beitreten</button>
       </form>
-      <p id="saveInfo" role="status" hidden></p>
-      <div class="row">
-        <button class="btn" id="home" type="button">Zum Menü</button>
-        <button class="btn primary" id="again" type="button">Nochmal spielen</button>
-      </div>
-      <a class="btn" id="hub" href="../gaming.html">Zurück zum Gaming-Hub</a>
-    </section>
+    </div>
+    <details class="keys" id="keys">
+      <summary>Steuerung</summary>
+      <dl>
+        <div><dt>Bewegen</dt><dd><kbd>←</kbd> <kbd>→</kbd> oder <kbd>A</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Schneller fallen</dt><dd><kbd>↓</kbd> oder <kbd>S</kbd></dd></div>
+        <div><dt>Fallen lassen</dt><dd><kbd>Leertaste</kbd></dd></div>
+        <div><dt>Rechts drehen</dt><dd><kbd>↑</kbd> <kbd>W</kbd> <kbd>X</kbd></dd></div>
+        <div><dt>Links drehen</dt><dd><kbd>Z</kbd> <kbd>Y</kbd></dd></div>
+        <div><dt>Hold</dt><dd><kbd>C</kbd> oder <kbd>Shift</kbd></dd></div>
+        <div><dt>Pause, Ton</dt><dd><kbd>P</kbd> <kbd>M</kbd></dd></div>
+      </dl>
+    </details>
   </div>
   <noscript>Dieses Spiel braucht JavaScript.</noscript>
 </body>

@@ -27,7 +27,7 @@ npm run build    # fertige Dateien in dist/
 | `src/audio.js` | alle Töne |
 | `src/input.js` | Tastatur und Touch |
 | `src/network.js`, `src/relay.js` | Raumcode, WebRTC, Wiederverbinden, Ausweichweg über Supabase Realtime |
-| `src/scores.js` | globale Bestenliste (Supabase `snake_scores`, Präfix `TT:`, zählt ab `SINCE`) |
+| `../om-overlay.js` | Startmenü, Game Over und Top 5 (Daten: `../leaderboard-widget.js`, Präfix `TT:`) |
 | `src/main.js`, `src/style.css` | Ablauf und HUD |
 
 ## 1 gegen 1
