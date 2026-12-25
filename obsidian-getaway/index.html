@@ -41,7 +41,13 @@ canvas,button,#touch,#stickZone{touch-action:none;-webkit-user-select:none;user-
 #mission{position:absolute;left:50%;top:calc(var(--t) + 50px);transform:translateX(-50%);padding:7px 14px;display:flex;gap:10px;align-items:center;white-space:nowrap;border-radius:999px;font-weight:600;font-size:13px}
 #mission b{font:600 13px 'IBM Plex Mono',ui-monospace,monospace;color:#5ee9ff}
 #mission[hidden]{display:none}
-#toast{position:absolute;left:50%;top:27%;transform:translateX(-50%);font:800 clamp(30px,7vw,56px)/1 'Big Shoulders Display','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap;text-shadow:0 0 26px currentColor,0 3px 0 rgba(0,0,0,.5);opacity:0}
+#mission.urgent b{color:#ff5c6c;animation:blink .5s steps(2) infinite}
+#banner{position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:14px 30px 16px;text-align:center;white-space:nowrap;opacity:0;border-color:rgba(255,196,77,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 46px -8px rgba(255,196,77,.6),0 18px 44px rgba(0,0,0,.45)}
+#banner b{display:block;font:800 clamp(44px,11vw,72px)/.95 'Big Shoulders Display','Arial Narrow',sans-serif;color:#7dffb8;text-shadow:0 0 24px rgba(46,230,140,.7)}
+#banner span{font:600 12px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffe08a}
+#banner.show{animation:banner 2.6s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes banner{0%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}16%,82%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-24px)}}
+#toast{position:absolute;left:50%;top:27%;transform:translateX(-50%);font:800 clamp(30px,7vw,56px)/1 'Big Shoulders Display','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:center;width:min(94vw,900px);text-shadow:0 0 26px currentColor,0 3px 0 rgba(0,0,0,.5);opacity:0}
 #toast small{display:block;font:600 13px 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.12em;margin-top:8px;color:#eef1f9;text-shadow:0 1px 8px #000}
 #toast.show{animation:toast 2s cubic-bezier(.23,1,.32,1) forwards}
 @keyframes toast{0%{opacity:0;transform:translateX(-50%) scale(1.25)}10%,75%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-18px)}}
@@ -68,6 +74,7 @@ body.touch #prompt{bottom:auto;top:64%}
 #stars{top:calc(var(--t) + 84px);left:var(--l);transform:none;padding:5px 9px;gap:3px}
 #stars svg{width:17px;height:17px}
 #money{min-width:96px;padding:7px 10px}
+#toast{top:44%}
 #cash{font-size:24px}
 #mission{top:auto;bottom:calc(var(--b) + 190px);font-size:12px}
 }
@@ -90,6 +97,7 @@ body.touch #prompt{bottom:auto;top:64%}
   </div>
   <div id="mission" class="glass" hidden><span id="missionText"></span><b id="missionTime"></b></div>
   <div id="toast" role="status"></div>
+  <div id="banner" class="glass" role="status"><b></b><span></span></div>
   <div id="prompt" class="glass" hidden></div>
   <div id="mapbox" class="glass"><canvas id="map" aria-label="Übersichtskarte"></canvas></div>
 </div>
@@ -531,13 +539,13 @@ function paintGround(cx, cy) {
       g.stroke();
       if (b.kind === 'werkstatt') {
         const mx = b.x + b.w / 2, my = b.y + b.h / 2;
-        stamp(g, '#35ffb0', mx, my, 150, .35);
+        stamp(g, '#2f7bff', mx, my, 150, .35);
         g.setLineDash([18, 12]);
-        g.strokeStyle = '#4dffc0';
+        g.strokeStyle = '#4a9bff';
         g.lineWidth = 5;
         g.strokeRect(mx - 55, my - 55, 110, 110);
         g.setLineDash([]);
-        g.fillStyle = '#a8ffe0';
+        g.fillStyle = '#c4e0ff';
         g.font = '800 30px "Big Shoulders Display","Arial Narrow",sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
@@ -837,6 +845,9 @@ const HEAT = [20, 48, 85, 135];
 function reset() {
   cars = []; peds = []; particles = []; trails = []; floaters = []; skids.clear();
   money = 0; heat = 0; stars = 0; calm = 0; bustTimer = 0; time = 0; shake = 0; overTimer = 0; drift = 0; mission = null;
+  combo = 0; jobTurn = 0; confetti = [];
+  for (const b of booths) b.on = false;
+  for (const g of sprays) g.inside = false;
   const sx = roads[4].c + 44, sy = (spans[4][0] + spans[4][1]) / 2;
   player = { x: sx - 62, y: sy + 30, a: -Math.PI / 2, hp: 100, car: null, hurt: 0, step: 0 };
   const first = parkCar('muscle', sx + 20, sy, -Math.PI / 2, '#d7263d');
@@ -852,7 +863,7 @@ function reset() {
   for (let k = 0; k < 34; k++) spawnTraffic(player.x, player.y, 320, k < 14 ? 1300 : 6000);
   cam.x = player.x; cam.y = player.y; cam.zoom = baseZoom();
   lastHud = '';
-  newMission(5);
+  ringBooths(player);
 }
 
 function enterCar(car, quiet) {
@@ -907,50 +918,202 @@ function earn(amount, x, y, label, color = '#7dffb8') {
   floaters.push({ x, y, text: `${label ? label + ' ' : ''}+$${fmt(amount)}`, color, t: 1.6 });
 }
 
-// ---------- Aufträge ----------
+// ---------- Aufträge aus der Telefonzelle ----------
 function randomRoadSpot(from, min, max) {
-  for (let k = 0; k < 60; k++) {
-    const r = Math.floor(rnd(1, N)), s = Math.floor(rnd(0, N));
-    const along = (spans[s][0] + spans[s][1]) / 2, c = roads[r].c + 44;
-    const p = Math.random() < .5 ? { x: c, y: along } : { x: along, y: c };
-    const d = Math.hypot(p.x - from.x, p.y - from.y);
-    if (d > min && d < max) return p;
+  for (let k = 0; k < 80; k++) {
+    const r = Math.floor(rnd(1, N)), t = Math.floor(rnd(0, N));
+    const along = (spans[t][0] + spans[t][1]) / 2, c = roads[r].c + 44;
+    const up = Math.random() < .5;
+    const spot = up ? { x: c, y: along, a: -Math.PI / 2 } : { x: along, y: c, a: 0 };
+    const d = Math.hypot(spot.x - from.x, spot.y - from.y);
+    if (d > min && d < max && !cars.some((o) => Math.hypot(o.x - spot.x, o.y - spot.y) < 110)) return spot;
   }
-  return { x: roads[2].c, y: (spans[2][0] + spans[2][1]) / 2 };
+  return { x: roads[2].c + 44, y: (spans[2][0] + spans[2][1]) / 2, a: -Math.PI / 2 };
 }
-function newMission(delay = 3) {
-  mission = { phase: 'wait', delay, count: (mission?.count ?? 0) };
+// Telefonzellen stehen an Blockecken, drei davon klingeln gleichzeitig
+const booths = [[4, 3], [2, 4], [6, 5], [4, 6], [1, 1], [7, 3], [3, 8], [7, 7], [5, 0], [0, 6]]
+  .map(([i, j]) => ({ x: spans[i][0] + 17, y: spans[j][0] + 17, on: false, rest: 0 }));
+const RINGING = 3;
+const COMBO_MAX = 5;
+let combo = 0, confetti = [];
+
+function ringBooths(from, skip) {
+  let open = booths.filter((b) => b.on).length;
+  // Die erste klingelt in der Nähe, die anderen verteilt
+  const free = booths.filter((b) => !b.on && b !== skip && Math.hypot(b.x - from.x, b.y - from.y) > 320)
+    .sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y));
+  while (open < RINGING && free.length) {
+    free.splice(open ? Math.floor(Math.random() * free.length) : 0, 1)[0].on = true;
+    open++;
+  }
+}
+function nearestBooth() {
+  let found = null, dist = Infinity;
+  for (const b of booths) {
+    const d = Math.hypot(b.x - player.x, b.y - player.y);
+    if (b.on && d < dist) { dist = d; found = b; }
+  }
+  return found;
+}
+
+const JOBS = ['delivery', 'crash', 'escape'];
+let jobTurn = 0;
+function startJob(booth) {
+  const type = JOBS[jobTurn++ % JOBS.length];
+  booth.on = false;
+  mission = { type, booth };
+  if (type === 'delivery') {
+    const from = randomRoadSpot(booth, 500, 1300);
+    const car = makeCar(pick(['sport', 'muscle']), from.x, from.y, from.a, '#ffb300');
+    car.job = 'loot';
+    const drop = randomRoadSpot(from, 900, 2200);
+    const dist = Math.abs(drop.x - from.x) + Math.abs(drop.y - from.y) + Math.abs(from.x - booth.x) + Math.abs(from.y - booth.y);
+    Object.assign(mission, { car, drop, time: clamp(Math.round(16 + dist / 130), 30, 60), pay: Math.round((1500 + dist / 5) / 50) * 50 });
+    toast('Fahrzeug-Lieferung', '#ffc44d', `Klau den goldenen ${car.t.name} und bring ihn zur Zone`);
+  } else if (type === 'crash') {
+    const targets = [];
+    for (let k = 0; k < 5; k++) {
+      const car = spawnTraffic(player.x, player.y, 260, k < 3 ? 1000 : 1500);
+      if (!car) continue;
+      car.job = 'rival';
+      car.type = 'van'; car.t = TYPES.van; car.hp = TYPES.van.hp; car.color = '#8a1fd1';
+      targets.push(car);
+    }
+    Object.assign(mission, { targets, goal: Math.max(1, targets.length - 1), hits: 0, time: 50, pay: 2000 });
+    toast('Crash-Auftrag', '#d98bff', `Ramm ${mission.goal} violette Gang-Vans`);
+  } else {
+    const level = combo >= 2 ? 3 : 2;
+    heat = HEAT[level - 1] + 6;
+    stars = level;
+    calm = -7; // Schonfrist, bis die Streifen da sind
+    spawnCd = 0;
+    Object.assign(mission, { time: level === 3 ? 45 : 35, pay: level === 3 ? 3000 : 2500 });
+    toast('Escape', '#ff5c6c', 'Halte durch oder häng sie ab');
+    sfx.alert();
+  }
+  sfx.pickup();
+}
+function releaseJobCars() {
+  for (const c of cars) c.job = null;
+}
+function finishJob() {
+  const m = mission, p = player.car || player;
+  combo = Math.min(COMBO_MAX, combo + 1);
+  const pay = Math.round(m.pay * (1 + (combo - 1) * .5));
+  money += pay;
+  mission = null;
+  releaseJobCars();
+  if (m.type === 'escape') { heat = 0; stars = 0; calm = 0; }
+  banner(`+${fmt(pay)} $`, `Auftrag erledigt · Combo ×${combo}`);
+  party(p.x, p.y);
+  sfx.win();
+  ringBooths(p, m.booth);
+}
+function failJob(reason) {
+  const m = mission;
+  combo = 0;
+  mission = null;
+  releaseJobCars();
+  toast('Auftrag geplatzt', '#ff5c6c', reason);
+  sfx.fail();
+  ringBooths(player, m.booth);
+}
+function rivalHit(car) {
+  if (mission?.type !== 'crash' || car.job !== 'rival') return;
+  car.job = null;
+  mission.hits++;
+  floaters.push({ x: car.x, y: car.y - 30, text: `${mission.hits}/${mission.goal}`, color: '#d98bff', t: 1.4 });
+  sparks(car.x, car.y, 26);
+  sfx.coin();
 }
 function updateMission(dt) {
+  if (!mission) {
+    const p = player.car || player;
+    for (const b of booths) if (b.on && Math.hypot(p.x - b.x, p.y - b.y) < 70 && !(player.car && player.car.z > 0)) { startJob(b); break; }
+    return;
+  }
   const m = mission;
-  if (m.phase === 'wait') {
-    if ((m.delay -= dt) <= 0) {
-      Object.assign(m, randomRoadSpot(player, 600, 1600), { phase: 'pickup', time: 0 });
-      toast('Neuer Auftrag', '#5ee9ff', 'Folge dem Pfeil zum Paket');
+  m.time -= dt;
+  if (m.type === 'delivery') {
+    if (m.car.wreck) return failJob('Der Wagen ist Schrott');
+    if (player.car === m.car && Math.hypot(m.car.x - m.drop.x, m.car.y - m.drop.y) < 75 && m.car.z <= 0) return finishJob();
+    if (m.time <= 0) return failJob('Zeit abgelaufen');
+  } else if (m.type === 'crash') {
+    if (m.hits >= m.goal) return finishJob();
+    if (m.time <= 0) return failJob('Zeit abgelaufen');
+    if (m.hits + m.targets.filter((c) => c.job === 'rival' && !c.wreck).length < m.goal) return failJob('Keine Ziele mehr da');
+  } else if (m.time <= 0 || !stars) return finishJob();
+}
+/** Wohin der Pfeil am Bildrand zeigt. */
+function objective() {
+  if (!mission) { const b = nearestBooth(); return b && { x: b.x, y: b.y, color: '#3fe0ff' }; }
+  if (mission.type === 'delivery') {
+    const t = player.car === mission.car ? mission.drop : mission.car;
+    return { x: t.x, y: t.y, color: '#ffc44d' };
+  }
+  if (mission.type === 'crash') {
+    let found = null, dist = Infinity;
+    for (const c of mission.targets) {
+      const d = Math.hypot(c.x - player.x, c.y - player.y);
+      if (c.job === 'rival' && d < dist) { dist = d; found = c; }
     }
-    return;
+    return found && { x: found.x, y: found.y, color: '#d98bff' };
   }
-  if (m.phase === 'drop' && (m.time -= dt) <= 0) {
-    toast('Zu spät', '#ff5c6c', 'Der Kunde ist weg');
-    newMission(4);
-    return;
+  return null;
+}
+
+// ---------- Werkstatt ----------
+const SPRAY_PRICE = 500;
+function updateSprays(dt) {
+  const car = player.car;
+  for (const g of sprays) {
+    const inside = !!car && Math.abs(car.x - g.x) < 55 && Math.abs(car.y - g.y) < 55 && car.z <= 0;
+    if (inside && !g.inside) {
+      const needs = stars || heat > 0 || car.hp < car.t.hp * .98;
+      if (!needs) toast('Alles in Schuss', '#6db8ff', `Hier kostet ein neuer Lack $${SPRAY_PRICE}`);
+      else if (money < SPRAY_PRICE) { toast('Zu wenig Cash', '#ff5c6c', `Dir fehlen $${fmt(SPRAY_PRICE - money)}`); sfx.fail(); }
+      else {
+        money -= SPRAY_PRICE;
+        floaters.push({ x: car.x, y: car.y - 40, text: `−$${SPRAY_PRICE}`, color: '#ff8a9c', t: 1.6 });
+        heat = 0; stars = 0; calm = 0; bustTimer = 0;
+        car.repair = 1.1;
+        car.vx = car.vy = car.w = 0;
+        sfx.spray();
+      }
+    }
+    g.inside = inside;
   }
-  const p = player.car || player;
-  if (Math.hypot(p.x - m.x, p.y - m.y) > 62) return;
-  if (m.phase === 'pickup') {
-    const spot = randomRoadSpot(m, 1400, 3400);
-    const dist = Math.abs(spot.x - m.x) + Math.abs(spot.y - m.y);
-    Object.assign(m, spot, { phase: 'drop', time: 9 + dist / 210, pay: Math.round(200 + dist / 4) });
-    toast('Paket an Bord', '#ffc44d', 'Liefern, bevor die Zeit abläuft');
-    sfx.coin();
-  } else {
-    const bonus = Math.round(m.time) * 15;
-    m.count++;
-    earn(m.pay + bonus + (m.count - 1) * 100, p.x, p.y - 40, 'Lieferung', '#ffe08a');
-    toast('Geliefert', '#7dffb8', `Serie ${m.count} · +$${fmt(m.pay + bonus + (m.count - 1) * 100)}`);
-    sfx.coin(2);
-    newMission(3.5);
+  for (const c of cars) {
+    if (c.flash > 0) c.flash -= dt;
+    if (!(c.repair > 0)) continue;
+    c.repair -= dt;
+    c.vx = c.vy = c.w = 0;
+    if (Math.random() < dt * 40) particles.push({ x: c.x + rnd(-34, 34), y: c.y + rnd(-34, 34), vx: rnd(-30, 30), vy: rnd(-30, 30), t: .6, max: .6, size: rnd(10, 18), kind: 'paint' });
+    if (c.repair <= 0) {
+      c.hp = c.t.hp;
+      player.hp = 100;
+      if (!c.job) c.color = pick(c.t.colors.filter((x) => x !== c.color).concat(c.t.colors.length > 1 ? [] : c.t.colors));
+      c.flash = 1.3;
+      sparks(c.x, c.y, 24);
+      toast('Frisch lackiert', '#6db8ff', 'Fahndung gelöscht · Blech repariert');
+      sfx.coin(2);
+    }
   }
+}
+
+function party(x, y) {
+  const colors = ['#ff3fa4', '#3fe0ff', '#ffc44d', '#7dffb8', '#a96bff'];
+  for (let k = 0; k < 120; k++) confetti.push({ x: W / 2 + rnd(-60, 60), y: H * .34, vx: rnd(-360, 360), vy: rnd(-460, 80), a: rnd(0, TAU), va: rnd(-12, 12), t: rnd(1.2, 2.2), c: pick(colors) });
+  sparks(x, y, 40);
+}
+function banner(amount, sub) {
+  const b = $('banner');
+  b.querySelector('b').textContent = amount;
+  b.querySelector('span').textContent = sub;
+  b.classList.remove('show');
+  void b.offsetWidth;
+  b.classList.add('show');
+  $('toast').classList.remove('show');
 }
 
 // ═════════ Eingabe ═════════
@@ -1166,9 +1329,11 @@ function damage(car, amount) {
   car.hp -= amount * (car.driver === 'player' ? .6 : 1);
   if (car.hp <= 0) explode(car);
 }
+const closeToPlayer = (car) => car === player.car || Math.hypot(car.x - player.x, car.y - player.y) < 140;
 function explode(car) {
   car.hp = 0;
   car.wreck = true;
+  if (closeToPlayer(car)) rivalHit(car);
   car.wreckT = 14;
   const wasCop = car.driver === 'cop';
   car.path = [];
@@ -1268,6 +1433,7 @@ function collideCars(a, b) {
         damage(a, (force - 130) / 11 * (mb / sum) * 1.6);
         damage(b, (force - 130) / 11 * (ma / sum) * 1.6);
       }
+      if (mine && force > 90) rivalHit(a === player.car ? b : a);
       if (mine && force > 110) {
         const other = a === player.car ? b : a;
         if (other.driver === 'cop') crime(Math.min(22, force / 14));
@@ -1288,7 +1454,8 @@ function update(dt) {
   for (const c of cars) {
     c.hitCd -= dt;
     c.ghost -= dt;
-    if (c.driver === 'player') drive(c, playing ? driveInput(c) : { gas: 0, steer: 0, hand: true }, dt);
+    if (c.repair > 0) c.vx = c.vy = c.w = 0;
+    else if (c.driver === 'player') drive(c, playing ? driveInput(c) : { gas: 0, steer: 0, hand: true }, dt);
     else if (c.driver === 'cop') copDrive(c, dt);
     else if (c.driver === 'ai' && c.hitCd < -0.05) aiDrive(c, dt);
     else {
@@ -1386,6 +1553,7 @@ function update(dt) {
 
   updatePeds(dt);
   updateWorld(dt);
+  if (playing) updateSprays(dt);
 
   if (playing) {
     updateMission(dt);
@@ -1399,17 +1567,6 @@ function update(dt) {
       }
       if (car.hitCd > .2) drift = 0;
     } else drift = 0;
-    // Werkstatt
-    if (player.car) {
-      for (const s of sprays) {
-        if (Math.abs(player.car.x - s.x) < 55 && Math.abs(player.car.y - s.y) < 55 && (stars || player.car.hp < player.car.t.hp * .98)) {
-          heat = 0; stars = 0; player.car.hp = player.car.t.hp; player.hp = 100;
-          player.car.color = pick(player.car.t.colors);
-          toast('Frisch lackiert', '#4dffc0', 'Fahndung gelöscht · Blech repariert');
-          sfx.coin(2);
-        }
-      }
-    }
     updateWanted(dt);
   }
   if (overTimer && (overTimer -= dt) <= 0) showOver();
@@ -1503,8 +1660,9 @@ function updateWorld(dt) {
     const c = cars[i];
     if (c === player.car) continue;
     const d = Math.hypot(c.x - cam.x, c.y - cam.y);
+    if (c.job && !c.wreck) continue;
     if ((c.wreck && c.wreckT < 0 && d > 500) || (c.driver === 'cop' && d > 2200) || (c.driver === 'ai' && d > 3200)) cars.splice(i, 1);
-    else if (!c.driver && !c.wreck && d > 2400 && cars.length > 44) cars.splice(i, 1);
+    else if (!c.driver && !c.wreck && !c.job && d > 2400 && cars.length > 44) cars.splice(i, 1);
   }
   if (cars.filter((c) => c.driver === 'ai').length < 26) spawnTraffic(cam.x, cam.y, 800, 2200);
 
@@ -1585,6 +1743,7 @@ const sy = (y) => (y - cam.y) * z0 + cy0;
 function world() { ctx.setTransform(dpr * z0, 0, 0, dpr * z0, dpr * (cx0 - cam.x * z0), dpr * (cy0 - cam.y * z0)); }
 function screen() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
 
+let lastRender = 0;
 function render() {
   z0 = cam.zoom;
   const jx = shake > .3 ? rnd(-shake, shake) : 0, jy = shake > .3 ? rnd(-shake, shake) : 0;
@@ -1671,6 +1830,7 @@ function render() {
   screen();
   drawLamps(x1, x2, y1, y2);
   drawBuildings(x1, x2, y1, y2);
+  drawProps(x1, x2, y1, y2);
   drawHidden();
   world();
   drawParticles(true);
@@ -1704,6 +1864,9 @@ function render() {
     ctx.fill();
   }
   if (state !== 'menu') drawArrow();
+  const now = performance.now();
+  drawConfetti(Math.min(.05, (now - lastRender) / 1000));
+  lastRender = now;
 }
 
 function drawCar(c) {
@@ -1727,6 +1890,16 @@ function drawCar(c) {
       stamp(ctx, phase ? '#ff1f3d' : '#2f6bff', 0, phase ? -10 : 10, 95, .75);
       ctx.globalCompositeOperation = 'source-over';
     }
+  }
+  if (c.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    const on = Math.sin(c.flash * 26) > -.2 ? 1 : .25;
+    stamp(ctx, '#bfe6ff', 0, 0, t.len * 1.25, Math.min(1, c.flash) * on);
+    ctx.strokeStyle = `rgba(190,235,255,${Math.min(1, c.flash) * on})`;
+    ctx.lineWidth = 3;
+    rrect(ctx, -t.len / 2 - 3, -t.wid / 2 - 3, t.len + 6, t.wid + 6, 12);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
 }
@@ -1754,7 +1927,7 @@ function drawMarkers() {
   const pulse = 1 + Math.sin(time * 5) * .1;
   const ring = (x, y, color, r) => {
     ctx.globalCompositeOperation = 'lighter';
-    stamp(ctx, color, x, y, r * 2.4, .55);
+    stamp(ctx, color, x, y, r * 2.4, .5);
     ctx.strokeStyle = color;
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(x, y, r * pulse, 0, TAU); ctx.stroke();
@@ -1766,8 +1939,125 @@ function drawMarkers() {
     ctx.lineDashOffset = 0;
     ctx.globalCompositeOperation = 'source-over';
   };
-  if (state === 'menu' || !mission || mission.phase === 'wait') return;
-  ring(mission.x, mission.y, mission.phase === 'pickup' ? '#3fe0ff' : '#ffc44d', 42);
+  // Werkstatt: pulsierendes blaues Feld
+  for (const g of sprays) {
+    ctx.globalCompositeOperation = 'lighter';
+    stamp(ctx, '#2f7bff', g.x, g.y, 120 + Math.sin(time * 3) * 18, .5);
+    for (let k = 0; k < 3; k++) {
+      const t = (time * .6 + k / 3) % 1;
+      ctx.strokeStyle = `rgba(90,170,255,${(1 - t) * .8})`;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(g.x - 30 - t * 45, g.y - 30 - t * 45, 60 + t * 90, 60 + t * 90);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (state === 'menu') return;
+  for (const b of booths) {
+    if (!b.on || mission) continue;
+    const amber = Math.sin(time * 9) > 0;
+    ring(b.x, b.y, amber ? '#ffc44d' : '#3fe0ff', 46);
+  }
+  if (mission?.type === 'delivery') {
+    ring(mission.drop.x, mission.drop.y, '#ffc44d', 62);
+    if (player.car !== mission.car) ring(mission.car.x, mission.car.y, '#ffd86b', 44);
+  }
+  if (mission?.type === 'crash') for (const c of mission.targets) if (c.job === 'rival') ring(c.x, c.y, '#c56bff', 44);
+}
+
+/** Telefonzellen und Werkstatt-Schild stehen in der 2,5D-Ansicht aufrecht. */
+function drawProps(x1, x2, y1, y2) {
+  const up = (x, y, z) => { const k = lift(z); return [cx0 + (sx(x) - cx0) * k, cy0 + (sy(y) - cy0) * k]; };
+  for (const b of booths) {
+    if (b.x < x1 - 80 || b.x > x2 + 80 || b.y < y1 - 80 || b.y > y2 + 80) continue;
+    const ringing = b.on && !mission && state !== 'menu';
+    const shakeX = ringing && time % 1.6 < .5 ? Math.sin(time * 70) * 1.6 : 0;
+    const base = [[-15, -15], [15, -15], [15, 15], [-15, 15]].map(([dx, dy]) => [sx(b.x + dx + shakeX), sy(b.y + dy)]);
+    const top = [[-15, -15], [15, -15], [15, 15], [-15, 15]].map(([dx, dy]) => up(b.x + dx + shakeX, b.y + dy, 80));
+    for (let k = 0; k < 4; k++) {
+      const n = (k + 1) % 4;
+      ctx.beginPath();
+      ctx.moveTo(...base[k]); ctx.lineTo(...base[n]); ctx.lineTo(...top[n]); ctx.lineTo(...top[k]);
+      ctx.closePath();
+      ctx.fillStyle = ringing ? 'rgba(70,200,255,.26)' : 'rgba(60,80,130,.3)';
+      ctx.fill();
+      ctx.strokeStyle = ringing ? 'rgba(160,240,255,.9)' : 'rgba(150,170,220,.45)';
+      ctx.lineWidth = 1.4 * z0;
+      ctx.stroke();
+    }
+    const [tx, ty] = up(b.x + shakeX, b.y, 80), w = 36 * z0 * lift(80);
+    ctx.fillStyle = '#10152a';
+    ctx.fillRect(tx - w / 2, ty - w / 2, w, w);
+    ctx.fillStyle = ringing ? '#ffd86b' : '#56607e';
+    ctx.font = `800 ${20 * z0}px "Big Shoulders Display","Arial Narrow",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TEL', tx, ty + z0);
+    if (ringing) {
+      ctx.globalCompositeOperation = 'lighter';
+      stamp(ctx, '#3fe0ff', tx, ty, 70 * z0, .7);
+      // Lichtsäule, damit man die Zelle auch hinter Häusern findet
+      const [hx, hy] = up(b.x, b.y, 300);
+      const beamUp = ctx.createLinearGradient(tx, ty, hx, hy);
+      beamUp.addColorStop(0, 'rgba(90,230,255,.55)');
+      beamUp.addColorStop(1, 'rgba(90,230,255,0)');
+      ctx.strokeStyle = beamUp;
+      ctx.lineWidth = 16 * z0;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = '#ffd86b';
+      ctx.lineWidth = 2 * z0;
+      const t = (time * 1.8) % 1;
+      ctx.globalAlpha = 1 - t;
+      for (const [from, to] of [[-.7, .7], [Math.PI - .7, Math.PI + .7]]) { ctx.beginPath(); ctx.arc(tx, ty, (20 + t * 18) * z0, from, to); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  for (const g of sprays) {
+    if (g.x < x1 - 160 || g.x > x2 + 160 || g.y < y1 - 160 || g.y > y2 + 160) continue;
+    // Schwebendes Sprühdosen-Zeichen über der Einfahrt
+    const [x, y] = up(g.x, g.y - 115, 120 + Math.sin(time * 2.4) * 8), r = 22 * z0;
+    ctx.globalCompositeOperation = 'lighter';
+    stamp(ctx, '#2f7bff', x, y, r * 3, .6 + Math.sin(time * 4) * .2);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = 'rgba(8,14,34,.88)';
+    ctx.fill();
+    ctx.strokeStyle = '#6db8ff';
+    ctx.lineWidth = 2.5 * z0;
+    ctx.stroke();
+    ctx.fillStyle = '#e3f1ff';
+    rrect(ctx, x - r * .26, y - r * .22, r * .52, r * .72, r * .1);
+    ctx.fill();
+    ctx.fillRect(x - r * .12, y - r * .46, r * .24, r * .24);
+    ctx.beginPath();
+    for (const k of [-.5, -.34, -.18]) { ctx.moveTo(x + r * .34 + 1, y + k * r); ctx.arc(x + r * .34, y + k * r, r * .06, 0, TAU); }
+    ctx.fill();
+    ctx.font = `600 ${11 * z0}px "IBM Plex Mono",ui-monospace,monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#bfe0ff';
+    ctx.fillText(`$${SPRAY_PRICE}`, x, y + r + 10 * z0);
+  }
+  ctx.textBaseline = 'alphabetic';
+}
+
+function drawConfetti(dt) {
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    if ((c.t -= dt) <= 0) { confetti.splice(i, 1); continue; }
+    c.vy += 620 * dt;
+    c.vx *= Math.exp(-1.6 * dt);
+    c.vy *= Math.exp(-1.1 * dt);
+    c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.a);
+    ctx.globalAlpha = Math.min(1, c.t * 2);
+    ctx.fillStyle = c.c;
+    ctx.fillRect(-4, -2 * Math.abs(Math.sin(c.a * 2)) - .5, 8, 4 * Math.abs(Math.sin(c.a * 2)) + 1);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawParticles(over) {
@@ -1786,8 +2076,8 @@ function drawParticles(over) {
       stamp(ctx, a > .55 ? '#ffd36b' : '#ff5a1f', q.x, q.y, q.size * (1.6 - a), a);
     } else {
       if (over !== (q.size > 13 && q.kind === 'smoke')) continue;
-      ctx.globalCompositeOperation = 'source-over';
-      stamp(ctx, q.kind === 'smoke' ? '#2a2c38' : '#8d93ab', q.x, q.y, q.size * (2.4 - a), a * (q.kind === 'smoke' ? .8 : .4));
+      ctx.globalCompositeOperation = q.kind === 'paint' ? 'lighter' : 'source-over';
+      stamp(ctx, q.kind === 'smoke' ? '#2a2c38' : q.kind === 'paint' ? '#4a9bff' : '#8d93ab', q.x, q.y, q.size * (2.4 - a), a * (q.kind === 'dust' ? .4 : .8));
     }
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -1958,20 +2248,19 @@ function drawHidden() {
 }
 
 function drawArrow() {
-  if (!mission || mission.phase === 'wait') return;
-  const dx = sx(mission.x) - W / 2, dy = sy(mission.y) - H / 2;
+  const goal = objective();
+  if (!goal) return;
+  const dx = sx(goal.x) - W / 2, dy = sy(goal.y) - H / 2;
   if (Math.abs(dx) < W / 2 - 40 && Math.abs(dy) < H / 2 - 40) return;
   const a = Math.atan2(dy, dx), r = Math.min(W, H) * .3;
-  const p = player.car || player;
-  const dist = Math.round(Math.hypot(mission.x - p.x, mission.y - p.y) / 12);
-  const color = mission.phase === 'pickup' ? '#3fe0ff' : '#ffc44d';
+  const dist = Math.round(Math.hypot(goal.x - player.x, goal.y - player.y) / 12);
   const x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(a);
-  ctx.globalAlpha = .92;
-  ctx.fillStyle = color;
-  ctx.shadowColor = color;
+  ctx.globalAlpha = mission ? .92 : .7;
+  ctx.fillStyle = goal.color;
+  ctx.shadowColor = goal.color;
   ctx.shadowBlur = 16;
   ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(-9, -12); ctx.lineTo(-3, 0); ctx.lineTo(-9, 12); ctx.closePath(); ctx.fill();
   ctx.restore();
@@ -2007,9 +2296,11 @@ function drawMap() {
     g.fillStyle = color;
     g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
   };
-  for (const s of sprays) { dot(s.x, s.y, '#4dffc0', 62, true); }
+  for (const g2 of sprays) dot(g2.x, g2.y, '#4a9bff', 58 + Math.sin(time * 4) * 14, true);
+  if (!mission) for (const b of booths) if (b.on) dot(b.x, b.y, Math.sin(time * 9) > 0 ? '#ffc44d' : '#3fe0ff', 66, true);
   for (const c of cars) if (c.driver === 'cop') dot(c.x, c.y, Math.sin(time * 9 + c.id) > 0 ? '#ff3355' : '#4a86ff', 52);
-  if (mission && mission.phase !== 'wait') dot(mission.x, mission.y, mission.phase === 'pickup' ? '#3fe0ff' : '#ffc44d', 78, true);
+  if (mission?.type === 'delivery') { dot(mission.drop.x, mission.drop.y, '#ffc44d', 78, true); if (player.car !== mission.car) dot(mission.car.x, mission.car.y, '#ffe9a8', 62, true); }
+  if (mission?.type === 'crash') for (const c of mission.targets) if (c.job === 'rival') dot(c.x, c.y, '#c56bff', 62, true);
   g.translate(p.x, p.y);
   g.rotate(p.a);
   g.fillStyle = '#fff';
@@ -2037,8 +2328,11 @@ function updateHud() {
   const speed = car ? Math.round(Math.hypot(car.vx, car.vy) * .32) : 0;
   const cooling = stars > 0 && calm > 4;
   const target = !car && nearestCar();
-  const spot = mission?.phase === 'drop' ? `${Math.ceil(mission.time)} s` : mission?.phase === 'pickup' ? `+Serie ${mission.count + 1}` : '';
-  const sig = [car?.id, Math.round(hpValue * 100), speed, stars, cooling, money, target?.id, mission?.phase, spot].join();
+  const spot = mission ? `${Math.max(0, Math.ceil(mission.time))} s` : combo ? `×${combo}` : '';
+  const label = !mission ? 'Geh ans Telefon'
+    : mission.type === 'delivery' ? (player.car === mission.car ? 'Zur Abliefer-Zone' : 'Goldenen Wagen klauen')
+      : mission.type === 'crash' ? `Vans rammen ${mission.hits}/${mission.goal}` : 'Entkommen';
+  const sig = [car?.id, Math.round(hpValue * 100), speed, stars, cooling, money, target?.id, label, spot].join();
   if (sig !== lastHud) {
     lastHud = sig;
     $('carName').textContent = car ? car.t.name : 'Zu Fuß';
@@ -2050,9 +2344,10 @@ function updateHud() {
     [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < stars));
     $('stars').classList.toggle('cooling', cooling);
     $('stars').setAttribute('aria-label', `Fahndungsstufe ${stars} von 4`);
-    $('mission').hidden = !mission || mission.phase === 'wait';
-    $('missionText').textContent = mission?.phase === 'drop' ? `Liefern · $${fmt(mission.pay)}` : 'Paket abholen';
-    $('missionTime').textContent = mission?.phase === 'drop' ? spot : mission?.count ? `Serie ${mission.count}` : '';
+    $('mission').hidden = false;
+    $('missionText').textContent = label;
+    $('missionTime').textContent = spot;
+    $('mission').classList.toggle('urgent', !!mission && mission.time < 10);
     const prompt = $('prompt');
     prompt.hidden = !target;
     if (target) {
@@ -2066,7 +2361,7 @@ function updateHud() {
 
 // ═════════ Ton ═════════
 const sfx = (() => {
-  let ac, out, engine, engineGain, siren, sirenGain, hiss;
+  let ac, out, engine, engineSub, engineGain, siren, sirenGain, screech, screechGain, hiss, ringClock = 0;
   let muted = store.get('om_getaway_stumm') === '1';
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
@@ -2089,6 +2384,18 @@ const sfx = (() => {
     hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    engineSub = ac.createOscillator(); engineSub.type = 'square';
+    const sub = ac.createGain(); sub.gain.value = .45;
+    engineSub.connect(sub).connect(lp);
+    engineSub.start();
+    // Reifen: schmalbandiges Rauschen in Dauerschleife, hörbar nur beim Rutschen
+    const loop = ac.createBufferSource(), band = ac.createBiquadFilter();
+    loop.buffer = hiss; loop.loop = true;
+    band.type = 'bandpass'; band.frequency.value = 1500; band.Q.value = 9;
+    screech = band;
+    screechGain = ac.createGain(); screechGain.gain.value = 0;
+    loop.connect(band).connect(screechGain).connect(out);
+    loop.start();
   }
   function noise(vol, len, freq) {
     if (!ac || muted || vol <= 0) return;
@@ -2113,7 +2420,14 @@ const sfx = (() => {
     init,
     get muted() { return muted; },
     toggle() { muted = !muted; store.set('om_getaway_stumm', muted ? '1' : '0'); if (out) out.gain.value = muted ? 0 : .5; },
-    crash: (v) => noise(v * .8, .25, 1500),
+    crash(v) {
+      noise(v * .9, .18 + v * .3, 700 + v * 1800);
+      if (v > .35) tone(62, 0, .2 + v * .2, v * .5, 'sine'); // dumpfer Schlag bei harten Treffern
+    },
+    pickup() { tone(520, 0, .09, .14); tone(700, .09, .09, .14); tone(940, .18, .16, .14); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .3, .16, 'triangle')); tone(1568, .42, .5, .1, 'triangle'); },
+    fail() { tone(210, 0, .2, .16, 'sawtooth'); tone(150, .18, .35, .16, 'sawtooth'); },
+    spray() { noise(.45, 1.1, 5200); },
     boom: () => noise(1, 1.1, 620),
     door: () => noise(.3, .09, 900),
     coin(n = 1) { for (let i = 0; i < n; i++) { tone(880, i * .14, .12, .12); tone(1320, i * .14 + .07, .18, .12); } },
@@ -2122,12 +2436,25 @@ const sfx = (() => {
       if (!ac) return;
       const car = player?.car, on = state === 'play' && !overTimer;
       const v = car ? Math.hypot(car.vx, car.vy) : 0;
-      engine.frequency.setTargetAtTime(42 + (v % 210) * .34 + v * .09, ac.currentTime, .05);
+      const rev = 42 + (v % 210) * .34 + v * .09;
+      engine.frequency.setTargetAtTime(rev, ac.currentTime, .05);
+      engineSub.frequency.setTargetAtTime(rev / 2, ac.currentTime, .05);
+      const slide = car && on && car.z <= 0 ? Math.abs(-car.vx * Math.sin(car.a) + car.vy * Math.cos(car.a)) : 0;
+      screech.frequency.setTargetAtTime(1250 + slide * 1.6, ac.currentTime, .05);
+      screechGain.gain.setTargetAtTime(slide > 80 ? Math.min(.5, (slide - 80) / 420) : 0, ac.currentTime, .06);
+      // Telefon: zwei Klingeltöne, je näher, desto lauter
+      if (on && !mission && !muted) {
+        const b = nearestBooth(), near = b ? Math.hypot(b.x - player.x, b.y - player.y) : Infinity;
+        if (near < 650 && ac.currentTime > ringClock) {
+          ringClock = ac.currentTime + 2;
+          for (const at of [0, .5]) for (let i = 0; i < 8; i++) tone(i % 2 ? 1180 : 940, at + i * .042, .05, .13 * (1 - near / 650), 'sine');
+        }
+      }
       engineGain.gain.setTargetAtTime(on && car ? .08 + Math.min(.1, v / 4000) : 0, ac.currentTime, .08);
       let d = Infinity;
       if (on && stars) for (const c of cars) if (c.driver === 'cop') d = Math.min(d, Math.hypot(c.x - player.x, c.y - player.y));
       siren.frequency.setTargetAtTime(Math.sin(time * 5) > 0 ? 780 : 590, ac.currentTime, .06);
-      sirenGain.gain.setTargetAtTime(d < 1100 ? .09 * (1 - d / 1100) : 0, ac.currentTime, .1);
+      sirenGain.gain.setTargetAtTime(on && stars ? .016 + (d < 1100 ? .075 * (1 - d / 1100) : 0) : 0, ac.currentTime, .1);
     },
   };
 })();
@@ -2173,15 +2500,15 @@ function legend() {
   const p = document.createElement('p');
   p.style.cssText = 'font-size:12px;color:#a4adc1;text-align:center;line-height:1.7';
   p.innerHTML = document.body.classList.contains('touch')
-    ? 'Stick: lenken und Gas · <b>Drift</b> Handbremse<br><b>Ein/Aus</b> Auto wechseln · grüne Werkstatt löscht die Fahndung'
-    : '<kbd>WASD</kbd>fahren &amp; laufen <kbd>Leertaste</kbd>Drift<br><kbd>E</kbd>ein-/aussteigen <kbd>P</kbd>Pause · grüne Werkstatt löscht die Fahndung';
+    ? 'Stick: lenken und Gas · <b>Drift</b> Handbremse<br><b>Ein/Aus</b> Auto wechseln · klingelnde Telefone geben Aufträge<br>blaue Werkstatt: $500, repariert und löscht die Fahndung'
+    : '<kbd>WASD</kbd>fahren &amp; laufen <kbd>Leertaste</kbd>Drift<br><kbd>E</kbd>ein-/aussteigen <kbd>P</kbd>Pause<br>Klingelnde Telefone geben Aufträge · blaue Werkstatt: $500, repariert und löscht die Fahndung';
   return p;
 }
 function showStart() {
   state = 'menu';
   setPlaying(false);
   ui.show({
-    mode: 'start', title: 'Obsidian Getaway', subtitle: 'Liefern, driften, abhauen. Die Stadt gehört dir, bis sie dich kriegt.', record: best,
+    mode: 'start', title: 'Obsidian Getaway', subtitle: 'Geh ans Telefon, kassier ab, häng sie ab.', record: best,
     extra: [legend()],
     actions: [{ label: 'Losfahren', primary: true, onClick: start }],
   });
