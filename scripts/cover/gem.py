@@ -199,14 +199,14 @@ def funken(n, box, c, kraft=20, r=(.008, .03), samen=1, meide=None):
     me.materials.append(m)
 
 # ---------- Rechnen und Entwickeln ----------
-def bild(name, final=False, samples=None, bloom=.5, belichtung=1.0, kontrast=1.0, saett=1.08, vignette=.55, korn=.009, tiefe=8, schwelle=.9):
+def bild(name, final=False, samples=None, bloom=.5, belichtung=1.0, kontrast=1.0, saett=1.08, vignette=.55, korn=.009, tiefe=8, schwelle=.9, groesse=None):
     s = bpy.context.scene
     s.render.engine = 'CYCLES'; c = s.cycles
     c.device = 'CPU'; c.samples = samples or (96 if final else 32); c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
     c.use_adaptive_sampling = True; c.adaptive_threshold = .02 if final else .05
     c.max_bounces = tiefe; c.transmission_bounces = tiefe; c.glossy_bounces = 5; c.diffuse_bounces = 2; c.volume_bounces = 0; c.transparent_max_bounces = 24
     c.sample_clamp_indirect = 6; c.caustics_reflective = False; c.caustics_refractive = False
-    s.render.resolution_x, s.render.resolution_y = (1120, 700) if final else (640, 400)
+    s.render.resolution_x, s.render.resolution_y = (groesse or (1120, 700)) if final else (640, 400)
     s.render.resolution_percentage = 100
     if os.environ.get('KERNE'): s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ['KERNE'])
     f = tempfile.mktemp(suffix='.exr'); s.render.filepath = f
