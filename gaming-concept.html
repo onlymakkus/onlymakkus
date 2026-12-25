@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4efe2">
+<title>Spielheft — onlymakkus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --paper:#f4efe2;--ink:#16120f;--soft:#5a5147;--rule:#16120f;--red:#d62f14;--blue:#2436c9;--acid:#c6ee3b;
+  --disp:'Bricolage Grotesque','Arial Narrow',sans-serif;--serif:'Instrument Serif',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif;
+  --out:cubic-bezier(.23,1,.32,1);
+  --pad:clamp(16px,4vw,56px);
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+html{background:var(--paper);-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:calc(72px + var(--top))}
+body{color:var(--ink);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;overflow-x:clip}
+/* Papierkorn: eine kleine, einmal gerasterte Kachel */
+body::after{content:'';position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.16;mix-blend-mode:multiply;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img{display:block;max-width:100%;height:auto}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;z-index:60;background:var(--ink);color:var(--paper);padding:12px 16px}
+.skip:focus{top:calc(8px + var(--top))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wrap{padding-left:calc(var(--pad) + var(--l));padding-right:calc(var(--pad) + var(--r))}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square}
+h2{font:800 clamp(3rem,11vw,9.5rem)/.82 var(--disp);font-stretch:75%;letter-spacing:-.015em;text-transform:uppercase}
+.aside{font:italic 400 clamp(1.25rem,2.2vw,1.9rem)/1.15 var(--serif);color:var(--soft);max-width:26ch}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 32px;padding-bottom:18px;border-bottom:3px solid var(--rule);margin-bottom:28px}
+
+/* ---------- Kopf ---------- */
+.top{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:2px solid var(--ink);padding-top:var(--top)}
+.top .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font:800 1.5rem/1 var(--disp);font-stretch:80%;display:flex;align-items:center;min-height:44px}
+.logo i{font-style:normal;color:var(--red)}
+.nav{position:relative;display:flex;margin-left:auto}
+.nav a,.nav button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:112px;font-weight:600;font-size:.95rem;z-index:1;transition:color .18s ease,transform .14s var(--out)}
+.nav .ind{position:absolute;left:0;top:0;width:112px;height:44px;background:var(--ink);border-radius:999px;opacity:0;transition:transform .26s var(--out),opacity .2s ease}
+.nav a[aria-current]{color:var(--paper)}
+.who{display:flex;align-items:center;min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;font-weight:600;font-size:.9rem;white-space:nowrap;max-width:180px;overflow:hidden;transition:transform .14s var(--out)}
+.who span{overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Titelseite ---------- */
+.cover{padding-top:clamp(20px,3vw,40px)}
+.issue{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:.85rem;border-bottom:1px solid var(--ink);padding-bottom:10px}
+.masthead{font:800 clamp(4.4rem,20.4vw,21rem)/.8 var(--disp);font-stretch:75%;letter-spacing:-.035em;text-transform:uppercase;padding:.1em 0 .03em;white-space:nowrap}
+.masthead span{display:inline-block;animation:drop .55s var(--out) both}
+.masthead span+span{animation-delay:60ms;color:var(--red)}
+@keyframes drop{from{opacity:0;transform:translateY(.12em)}}
+.deck{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 32px;border-top:3px solid var(--ink);padding:18px 0 28px}
+.deck .aside{color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);font-weight:600;transition:transform .14s var(--out),background-color .18s ease,color .18s ease}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn b{font-weight:600;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media (min-width:1001px){
+  .cover{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(28px,3.4vw,56px)}
+  .issue,.stories{grid-column:1/-1}
+  .masthead{font-size:min(17vw,19rem)}
+  .deck{flex-direction:column;align-items:flex-start;justify-content:center;border-top:0;padding:14px 0 18px}
+  .stories{border-top:3px solid var(--ink);padding-top:24px}
+  .p1{min-height:560px}
+  .p1 .cap{order:-1}
+}
+
+/* ---------- Titelgeschichten ---------- */
+.stories{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(12px,1.6vw,24px);padding-bottom:clamp(56px,8vw,120px)}
+.poster{display:flex;flex-direction:column;background:var(--c);color:var(--t);overflow:hidden;border-radius:4px;transition:transform .24s var(--out)}
+.pic{display:block;overflow:hidden;aspect-ratio:16/10}
+.pic img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--out)}
+.cap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;padding:18px clamp(16px,2vw,28px) 20px}
+.cap em{font:italic 400 1.3rem/1 var(--serif)}
+.cap strong{font:800 clamp(2.6rem,5vw,5rem)/.86 var(--disp);font-stretch:75%;text-transform:uppercase;letter-spacing:-.01em}
+.line{max-width:44ch}
+.play{display:inline-flex;align-items:center;gap:10px;margin-top:auto;padding-top:10px;font-weight:600}
+.play svg,.game .go{transition:transform .2s var(--out)}
+.p1{grid-column:1/8;grid-row:span 2}
+.p1 .pic{aspect-ratio:auto;flex:1;min-height:300px;position:relative}
+.p1 .pic img{position:absolute;inset:0}
+.p1 .cap{flex:0}
+.p1 .cap strong{font-size:clamp(3.2rem,9vw,9rem)}
+.p2{grid-column:8/13}
+.p3{grid-column:8/13}
+.p4{grid-column:1/13;flex-direction:row}
+.p4 .pic{flex:1.4;aspect-ratio:21/9}
+.p4 .cap{justify-content:center}
+.p4 .play{margin-top:8px}
+
+/* ---------- Heute ---------- */
+.today{background:var(--ink);color:var(--paper);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px)}
+.today .head{--rule:var(--paper)}
+.today .aside{color:#cfc5b2}
+.clock{display:flex;gap:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.clock span{display:block;font-weight:400;font-size:.85rem;color:#bdb29e}
+.clock b{font:800 2.6rem/1 var(--disp);font-stretch:75%}
+.tickets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,22px)}
+.ticket{position:relative;display:flex;flex-direction:column;background:var(--c);color:var(--ink);border-radius:14px;transition:transform .2s var(--out)}
+.ticket img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px 14px 0 0}
+.tbody{display:flex;flex-direction:column;padding:14px 16px 16px;border-bottom:3px dashed var(--ink)}
+.tbody strong{font:800 clamp(2rem,3.4vw,3.4rem)/.9 var(--disp);font-stretch:75%;text-transform:uppercase}
+.tbody em{font:italic 400 1.25rem/1.2 var(--serif)}
+.tfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:12px 16px 14px;font-weight:600;font-size:.92rem}
+/* Stanzlöcher an der Abrisskante */
+.ticket::before,.ticket::after{content:'';position:absolute;bottom:38px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.ticket::before{left:-10px}.ticket::after{right:-10px}
+.stamp{position:absolute;right:10px;top:10px;padding:6px 12px;background:var(--paper);border:3px double var(--ink);font:800 1.3rem/1 var(--disp);font-stretch:75%;text-transform:uppercase;transform:rotate(8deg);opacity:0}
+.ticket.solved .stamp{opacity:1;animation:stamp .26s var(--out)}
+@keyframes stamp{from{opacity:0;transform:rotate(8deg) scale(1.35)}}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:22px}
+.meter i{height:10px;background:#453d35}
+.meter i.on{background:var(--acid)}
+
+/* ---------- Index ---------- */
+.index{position:relative;isolation:isolate;padding-top:clamp(56px,8vw,112px);padding-bottom:clamp(56px,8vw,112px);--fg:var(--ink)}
+.flood{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .22s ease}
+.flood.on{opacity:1}
+.index.lit{color:var(--fg)}
+.index.lit .head,.index.lit .row,.index.lit .filters button{border-color:var(--fg)}
+.index.lit .aside{color:var(--fg)}
+.index.lit :focus-visible{outline-color:var(--fg)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters button{min-height:44px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;font-weight:600;transition:transform .14s var(--out)}
+.filters sup{margin-left:6px;font-size:.7rem}
+.filters button[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg,var(--paper))}
+.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.list{list-style:none}
+.row{border-bottom:2px solid var(--ink)}
+.row .game{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;min-height:92px;padding:14px 0}
+.thumb{display:none}
+.txt{display:block;min-width:0;transition:transform .22s var(--out)}
+.title{display:block;font:800 clamp(2.2rem,5.2vw,5.4rem)/.9 var(--disp);font-stretch:75%;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere}
+.info{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-top:4px}
+.info em{font:italic 400 1.3rem/1.2 var(--serif)}
+.info span{font-size:.85rem;font-weight:500}
+.row .go{font-size:2rem;opacity:0;transform:translateX(-12px);transition:transform .2s var(--out),opacity .2s ease}
+.row .game.cur .go,.row .game:focus-visible .go{opacity:1;transform:none}
+.row.in{animation:drop .28s var(--out) both;animation-delay:calc(var(--i) * 24ms)}
+.viewer{position:sticky;top:calc(96px + var(--top))}
+.screen{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:4px;background:var(--ink);transform:rotate(1.2deg)}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.viewer p{margin-top:22px;font:italic 400 1.7rem/1.2 var(--serif);max-width:28ch;min-height:2.4em}
+
+/* ---------- Rekorde ---------- */
+.records{background:var(--blue);color:var(--paper);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px)}
+.records .head{--rule:var(--paper)}
+.records .aside{color:var(--paper)}
+.records :focus-visible,.today :focus-visible{outline-color:var(--acid)}
+.champs{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,4vw,64px)}
+.champs a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 16px;padding:18px 0;border-bottom:1px solid rgba(244,239,226,.45);transition:transform .2s var(--out)}
+.champs .g{grid-column:1/-1;font:italic 400 1.3rem/1.2 var(--serif)}
+.champs .n{font:800 clamp(1.8rem,3.4vw,3.2rem)/1 var(--disp);font-stretch:75%;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champs .s{font:600 1.25rem var(--sans);font-variant-numeric:tabular-nums;color:var(--acid)}
+.records .btn{margin-top:28px;border-color:var(--paper)}
+
+/* ---------- Schluss ---------- */
+.club{background:var(--acid);padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,7vw,96px);display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between}
+.club p{margin-top:16px;max-width:42ch}
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:20px;padding-bottom:calc(20px + var(--bot));font-size:.9rem;font-weight:500}
+footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+
+/* Hover nur mit Maus */
+@media (hover:hover) and (pointer:fine){
+  .poster:hover{transform:translateY(-6px) rotate(-.35deg)}
+  .poster:hover .pic img{transform:scale(1.045)}
+  .poster:hover .play svg{transform:translateX(8px)}
+  .ticket:hover{transform:translateY(-8px) rotate(-1.2deg)}
+  .row .game:hover .txt{transform:translateX(14px)}
+  .champs a:hover{transform:translateX(10px)}
+  .btn:hover{background:var(--ink);color:var(--paper)}
+  .btn.solid:hover{background:var(--red)}
+  .records .btn:hover{background:var(--paper);color:var(--blue)}
+  .nav a:not([aria-current]):hover,.nav button:hover{color:var(--red)}
+}
+.btn:active,.who:active,.filters button:active,.nav a:active,.nav button:active{transform:scale(.97)}
+.poster:active,.ticket:active{transform:scale(.98);transition-duration:.12s}
+.champs a:active,.row .game:active .txt{transform:scale(.98)}
+.row .txt{transform-origin:left center}
+
+/* ---------- Schmaler ---------- */
+@media (max-width:1000px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .viewer{display:none}
+  .thumb{display:block;width:clamp(96px,26vw,190px);aspect-ratio:4/3;overflow:hidden;border-radius:3px;transition:transform .24s var(--out)}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .row .game{grid-template-columns:auto minmax(0,1fr)}
+  .row .go{display:none}
+  .row .game.cur .thumb{transform:rotate(-3deg) scale(1.06)}
+  .tickets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p1{grid-column:1/13;grid-row:auto}
+  .p1 .pic{aspect-ratio:4/3;flex:none}
+  .p1 .pic img{position:static}
+  .p2{grid-column:1/7}.p3{grid-column:7/13}
+  .p4{flex-direction:column}
+  .p4 .pic{flex:none;aspect-ratio:16/10}
+}
+@media (max-width:700px){
+  .masthead{font-size:40vw;line-height:.78;white-space:normal}
+  .masthead span{display:block}
+  .p2,.p3{grid-column:1/13}
+  .title{font-size:clamp(1.9rem,9.4vw,3.4rem);overflow-wrap:normal}
+  .champs{grid-template-columns:minmax(0,1fr)}
+  /* Navigation wandert in Daumennähe */
+  .top .wrap{justify-content:space-between}
+  .top{backdrop-filter:none}
+  .nav{position:fixed;left:calc(10px + var(--l));right:calc(10px + var(--r));bottom:calc(10px + var(--bot));z-index:40;margin:0;padding:5px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;box-shadow:0 8px 24px rgba(22,18,15,.25)}
+  .nav a,.nav button{width:auto;flex:1;font-size:.9rem}
+  .nav .ind{left:5px;top:5px;width:calc((100% - 10px)/4)}
+  body{padding-bottom:calc(78px + var(--bot))}
+  .clock{width:100%;justify-content:space-between}
+}
+@media (max-width:420px){
+  .tbody,.tfoot{padding-left:12px;padding-right:12px}
+  .ticket::before,.ticket::after{bottom:60px}
+  .tfoot{flex-direction:column;min-height:72px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
+  .poster:hover,.ticket:hover,.row .game:hover .txt,.row .game.cur .thumb,.champs a:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol></svg>
+<a class="skip" href="#index">Zu allen Spielen</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="onlymakkus Startseite">OM<i>.</i></a>
+    <nav class="nav" aria-label="Bereiche">
+      <span class="ind" aria-hidden="true"></span>
+      <a href="#heute">Heute</a>
+      <a href="#index">Spiele</a>
+      <a href="#rekorde">Rekorde</a>
+      <button type="button" data-dice>Würfeln</button>
+    </nav>
+    <a class="who" href="profile.html"><span id="who">Anmelden</span></a>
+  </div>
+</header>
+
+<main>
+<div class="wrap cover">
+  <div class="issue"><span>onlymakkus</span><span id="date">Gaming Area</span></div>
+  <h1 class="masthead" aria-label="Spielheft"><span>Spiel</span><span>heft</span></h1>
+  <div class="deck">
+    <p class="aside">Siebzehn Spiele und vier Rätsel. Alles im Browser, nichts zu installieren.</p>
+    <div class="actions">
+      <a class="btn solid game" id="resume" href="#index" hidden>Weiter mit <b></b></a>
+      <button type="button" class="btn" data-dice>Such mir eins aus</button>
+    </div>
+  </div>
+  <section class="stories" aria-label="Titelgeschichten">
+<a class="game poster p1" href="schwarmkern/" data-name="Schwarmkern" style="--c:#c8280f;--t:#f4efe2">
+<span class="pic"><img src="covers/schwarmkern.webp" alt="" decoding="async" width="1120" height="700"></span>
+<span class="cap"><em>Horde-Survivor</em><strong>Schwarm&shy;kern</strong><span class="line">Sie kommen von allen Seiten. Wie lange hältst du durch?</span><span class="play">Spielen<svg aria-hidden="true"><use href="#arrow"/></svg></span></span></a>
+<a class="game poster p2" href="rover-9/" data-name="ROVER-9" style="--c:#ffb629;--t:#16120f">
+<span class="pic"><img src="covers/rover.webp" alt="" decoding="async" width="1120" height="700"></span>
+<span class="cap"><em>RPG-Adventure</em><strong>ROVER&#8209;9</strong><span class="line">Der letzte Leuchtturm wartet auf einen sehr kleinen Helden.</span><span class="play">Spielen<svg aria-hidden="true"><use href="#arrow"/></svg></span></span></a>
+<a class="game poster p3" href="obsidian-getaway/" data-name="Obsidian Getaway" style="--c:#2436c9;--t:#f4efe2">
+<span class="pic"><img src="covers/getaway.webp" alt="" decoding="async" width="1120" height="700"></span>
+<span class="cap"><em>Open-City-Racer</em><strong>Getaway</strong><span class="line">Neon-Stadt, volle Ladefläche, Blaulicht im Rückspiegel.</span><span class="play">Spielen<svg aria-hidden="true"><use href="#arrow"/></svg></span></span></a>
+<a class="game poster p4" href="obsidian-drift/" data-name="Obsidian Drift" style="--c:#ff5b23;--t:#16120f">
+<span class="pic"><img src="covers/drift.webp" alt="" decoding="async" width="1120" height="700"></span>
+<span class="cap"><em>Antigrav-Rennen</em><strong>Drift</strong><span class="line">Schlag deinen eigenen Ghost in der Neonstadt.</span><span class="play">Spielen<svg aria-hidden="true"><use href="#arrow"/></svg></span></span></a>
+  </section>
+</div>
+
+<section class="today wrap" id="heute" aria-labelledby="h-heute">
+  <div class="head">
+    <div><h2 id="h-heute">Heute</h2><p class="aside">Vier Rätsel, ein Versuch pro Tag.</p></div>
+    <div class="clock"><div><span>Gelöst</span><b id="count">0/4</b></div><div><span>Neue Rätsel in</span><b id="reset">00:00:00</b></div></div>
+  </div>
+  <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="tickets">
+<a class="game ticket" href="wordle/" data-daily="wordle" data-name="Wordle" style="--c:#3fbf6b">
+<img src="covers/wordle.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Wordle</strong><em>Wort</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="prism/" data-daily="prism" data-name="Prism" style="--c:#ffb629">
+<img src="covers/prism.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Prism</strong><em>Farbe</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="vector/" data-daily="vector" data-name="Vector" style="--c:#46c9f0">
+<img src="covers/vector.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Vector</strong><em>Winkel</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+<a class="game ticket" href="cipher/" data-daily="cipher" data-name="Cipher" style="--c:#c7a3ff">
+<img src="covers/cipher.webp" alt="" loading="lazy" decoding="async" width="1120" height="700">
+<span class="tbody"><strong>Cipher</strong><em>Code</em></span>
+<span class="tfoot"><span class="state">Offen</span><span class="streak" hidden></span></span>
+<span class="stamp" aria-hidden="true">Gelöst</span></a>
+  </div>
+</section>
+
+<section class="index wrap" id="index" aria-labelledby="h-index">
+  <div class="flood" aria-hidden="true"></div><div class="flood" aria-hidden="true"></div>
+  <div class="head">
+    <h2 id="h-index">Alle Spiele</h2>
+    <p class="aside">Fahr drüber, und das Heft nimmt die Farbe des Spiels an.</p>
+  </div>
+  <div class="filters" role="group" aria-label="Spiele filtern">
+    <button type="button" data-f="" aria-pressed="true">Alle</button>
+    <button type="button" data-f="party" aria-pressed="false">Zusammen</button>
+    <button type="button" data-f="action" aria-pressed="false">Abenteuer &amp; Action</button>
+    <button type="button" data-f="arcade" aria-pressed="false">Kurz mal</button>
+  </div>
+  <p class="sr" role="status" id="filterInfo"></p>
+  <div class="split">
+    <ul class="list">
+<li class="row" data-cats="action"><a class="game" href="schwarmkern/" data-name="Schwarmkern" data-c="#c8280f" data-t="#f4efe2" data-shot="covers/schwarmkern.webp" data-desc="Im Exosuit gegen den Schwarm. Kerne sammeln, Waffen entwickeln, Bosse legen.">
+<span class="thumb"><img src="covers/schwarmkern.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Schwarmkern</span><span class="info"><em>Horde-Survivor</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-imposter/" data-name="Obsidian Imposter" data-c="#9c0f4c" data-t="#f4efe2" data-shot="covers/imposter.webp" data-desc="QR-Code scannen, Wort ansehen, Imposter entlarven. Jeder am eigenen Handy.">
+<span class="thumb"><img src="covers/imposter.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Imposter</span><span class="info"><em>Partyspiel</em><span>3 bis 12 Spieler, QR</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="rover-9/" data-name="ROVER-9" data-c="#ffb629" data-t="#16120f" data-shot="covers/rover.webp" data-desc="Ein kleiner Roboter, vier dunkle Sektoren und vier Leuchttürme, die wieder leuchten sollen.">
+<span class="thumb"><img src="covers/rover.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">ROVER-9</span><span class="info"><em>RPG-Adventure</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action arcade"><a class="game" href="obsidian-getaway/" data-name="Obsidian Getaway" data-c="#2436c9" data-t="#f4efe2" data-shot="covers/getaway.webp" data-desc="Liefern, driften, abhauen: eine Neon-Stadt von oben, mit Polizei im Nacken.">
+<span class="thumb"><img src="covers/getaway.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Getaway</span><span class="info"><em>Open-City-Racer</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-uno/" data-name="Obsidian Uno" data-c="#127a43" data-t="#f4efe2" data-shot="covers/uno.webp" data-desc="Raumcode teilen, Karten loswerden, Freunde ärgern. Auch allein gegen Bots.">
+<span class="thumb"><img src="covers/uno.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Uno</span><span class="info"><em>Kartenspiel</em><span>2 bis 6 Spieler</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="obsidian-drift/" data-name="Obsidian Drift" data-c="#ff5b23" data-t="#16120f" data-shot="covers/drift.webp" data-desc="Drei Kurse, drei Runden, ein Gegner: dein eigener Ghost.">
+<span class="thumb"><img src="covers/drift.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Drift</span><span class="info"><em>Antigrav-Rennen</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party arcade"><a class="game" href="tetris-duell/" data-name="Tetris" data-c="#5b2bd6" data-t="#f4efe2" data-shot="covers/tetris.webp" data-desc="Schick deinem Gegner Müll-Reihen oder jag solo deinen Rekord.">
+<span class="thumb"><img src="covers/tetris.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Tetris</span><span class="info"><em>Blockduell</em><span>1v1 oder Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="shard-runner/" data-name="Shard Runner" data-c="#7e1420" data-t="#f4efe2" data-shot="covers/shard.webp" data-desc="Du, eine Lichtklinge und drei Kolosse. Parieren oder ausweichen.">
+<span class="thumb"><img src="covers/shard.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Shard Runner</span><span class="info"><em>Boss-Rush</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-wizard/" data-name="Obsidian Wizard" data-c="#c9b6ff" data-t="#16120f" data-shot="covers/wizard.webp" data-desc="Sag deine Stiche voraus. Mit Freunden oder gegen Bots.">
+<span class="thumb"><img src="covers/wizard.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Wizard</span><span class="info"><em>Stichspiel</em><span>3 bis 6 Spieler</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="snake.html" data-name="Snake" data-c="#c6ee3b" data-t="#16120f" data-shot="covers/snake.webp" data-desc="Nicht gegen die Wand. Nicht in dich selbst.">
+<span class="thumb"><img src="covers/snake.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Snake</span><span class="info"><em>Klassiker</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="signal-jump/" data-name="Signal Jump" data-c="#27c8e8" data-t="#16120f" data-shot="covers/signal.webp" data-desc="Sechs Kurse, Air-Dash, Medaillen und dein eigener Ghost.">
+<span class="thumb"><img src="covers/signal.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Signal Jump</span><span class="info"><em>Parkour auf Zeit</em><span>Solo, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="obsidian-disco/" data-name="Obsidian Disco" data-c="#ff6fb5" data-t="#16120f" data-shot="covers/disco.webp" data-desc="Begleiter für deine Hitster-Karten: scannen, Discokugel drehen, Song raten.">
+<span class="thumb"><img src="covers/disco.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Disco</span><span class="info"><em>Musikraten</em><span>Begleit-App</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="blockblast.html" data-name="Block Blast" data-c="#1d4ed8" data-t="#f4efe2" data-shot="covers/blockblast.webp" data-desc="Blöcke legen, Reihen löschen, Combos bauen.">
+<span class="thumb"><img src="covers/blockblast.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Block Blast</span><span class="info"><em>Puzzle</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="party"><a class="game" href="schiffeversenken/" data-name="Schiffe versenken" data-c="#0b5d66" data-t="#f4efe2" data-shot="covers/schiffe.webp" data-desc="Per Einladungslink gegen Freunde oder gegen die KI.">
+<span class="thumb"><img src="covers/schiffe.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Schiffe versenken</span><span class="info"><em>Seeschlacht</em><span>1v1 oder KI, 3D</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="flappy.html" data-name="Flappy Makkus" data-c="#ffd93b" data-t="#16120f" data-shot="covers/flappy.webp" data-desc="Durch die Röhren fliegen, ohne zu crashen.">
+<span class="thumb"><img src="covers/flappy.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Flappy Makkus</span><span class="info"><em>Ein Tap, viel Frust</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="action"><a class="game" href="funke.html" data-name="Der letzte Funke" data-c="#4a2a17" data-t="#f4efe2" data-shot="covers/funke.webp" data-desc="Drei Jahre nach dem großen Absturz. Nur du und das, was du entscheidest.">
+<span class="thumb"><img src="covers/funke.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Der letzte Funke</span><span class="info"><em>Text-Adventure</em><span>Solo</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li class="row" data-cats="arcade"><a class="game" href="obsidian-cadet/" data-name="Obsidian Cadet" data-c="#3a1c8f" data-t="#f4efe2" data-shot="covers/cadet.webp" data-desc="Bumper treffen, Kugel retten, Highscore jagen.">
+<span class="thumb"><img src="covers/cadet.webp" alt="" loading="lazy" decoding="async" width="1120" height="700"></span>
+<span class="txt"><span class="title">Obsidian Cadet</span><span class="info"><em>Flipper</em><span>Solo, Bestenliste</span></span></span><svg class="go" aria-hidden="true"><use href="#arrow"/></svg></a></li>
+    </ul>
+    <aside class="viewer" aria-hidden="true">
+      <a class="screen" id="screen" href="schwarmkern/" tabindex="-1"><img src="covers/schwarmkern.webp" alt=""></a>
+      <p id="desc">Im Exosuit gegen den Schwarm. Kerne sammeln, Waffen entwickeln, Bosse legen.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="records wrap" id="rekorde" aria-labelledby="h-rekorde">
+  <div class="head"><h2 id="h-rekorde">Rekorde</h2><p class="aside">Wer gerade vorne liegt. Noch.</p></div>
+  <ul class="champs" id="champs"></ul>
+  <a class="btn" href="bestenliste.html">Ganze Bestenliste<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</section>
+
+<section class="club wrap">
+  <div><h2>Komm<br>vorbei</h2><p>Challenges, Gaming, Nonsens: alles an einem Ort. Wer nicht dabei ist, verpasst was. Oder auch nicht. Aber trotzdem.</p></div>
+  <a class="btn solid" href="https://discord.gg/MdUsVKcAZ5" target="_blank" rel="noopener">Discord beitreten<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</section>
+</main>
+
+<footer class="wrap">
+  <a href="gaming.html">Zum bisherigen Hub</a>
+  <a href="impressum.html">Impressum</a>
+  <a href="datenschutz.html">Datenschutz</a>
+</footer>
+
+<script src="leaderboard-widget.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+const narrow = matchMedia('(max-width: 1000px)');
+const EASE = 'cubic-bezier(.23,1,.32,1)';
+const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+/* ---------- Konto und Weiterspielen (gleiche Schlüssel wie der Hub) ---------- */
+const LAST = 'om_zuletzt_gespielt';
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.game[data-name]');
+  if (a) try { localStorage.setItem(LAST, JSON.stringify({ name: a.dataset.name, url: a.getAttribute('href') })); } catch {}
+});
+function paintMe() {
+  const s = read('om_profile_session');
+  $('#who').textContent = s && s.id ? (s.displayName || s.name || 'Profil') : 'Anmelden';
+  const last = read(LAST), resume = $('#resume');
+  const hit = last && $$('a.game[data-name]:not(#resume)').find((a) => a.getAttribute('href') === last.url);
+  resume.hidden = !hit;
+  if (hit) { resume.href = last.url; resume.dataset.name = hit.dataset.name; $('b', resume).textContent = hit.dataset.name; }
+}
+
+/* ---------- Tages-Rätsel ---------- */
+const two = (n) => String(n).padStart(2, '0');
+const dayKey = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+function daily(name, now) {
+  const today = dayKey(now), d = read('daily_' + name) || {}, out = { status: 'open', attempts: '', score: '', streak: 0 };
+  const yesterday = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  if (d.date === today || (d.status === 'solved' && d.date === yesterday)) out.streak = Math.floor(Number(d.streak)) || 0;
+  if (d.date === today) {
+    if (d.status === 'solved' || d.status === 'failed') out.status = d.status;
+    out.attempts = String(d.attempts || ''); out.score = String(d.score || '');
+  } else if (name === 'wordle') {
+    const w = read('om_wordle_' + today);
+    if (w && (w.status === 'won' || w.status === 'lost')) { out.status = w.status === 'won' ? 'solved' : 'failed'; out.attempts = w.tries + '/6'; }
+  }
+  return out;
+}
+function paintDailies() {
+  const now = new Date(), tickets = $$('.ticket');
+  let done = 0;
+  for (const t of tickets) {
+    const d = daily(t.dataset.daily, now), solved = d.status === 'solved';
+    if (solved) done++;
+    t.classList.toggle('solved', solved);
+    $('.state', t).textContent = solved ? (d.score || 'Gelöst' + (d.attempts ? ' · ' + d.attempts : '')) : d.status === 'failed' ? 'Beendet' : 'Offen' + (/^[1-9]/.test(d.attempts) ? ' · ' + d.attempts : '');
+    const streak = $('.streak', t);
+    streak.hidden = !(d.streak > 0);
+    streak.textContent = 'Serie ' + d.streak;
+  }
+  $('#count').textContent = done + '/' + tickets.length;
+  $$('#meter i').forEach((i, n) => i.classList.toggle('on', n < done));
+}
+let shownDay = '';
+function tick() {
+  if (document.hidden) return;
+  const now = new Date(), s = Math.max(0, Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 1000));
+  $('#reset').textContent = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+  if (shownDay !== dayKey(now)) {
+    shownDay = dayKey(now);
+    $('#date').textContent = 'Ausgabe vom ' + now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    paintDailies();
+  }
+}
+
+/* ---------- Index: Farbflut und Schaufenster ---------- */
+const index = $('#index'), floods = $$('.flood'), games = $$('.row .game'), screen = $('#screen'), desc = $('#desc');
+let cur = null, layer = 0, shot = 0;
+function show(a, instant) {
+  if (a === cur) return;
+  cur?.classList.remove('cur');
+  cur = a;
+  if (!a) { floods.forEach((f) => f.classList.remove('on')); index.classList.remove('lit'); index.style.removeProperty('--fg'); index.style.removeProperty('--bg'); return; }
+  a.classList.add('cur');
+  const { c, t } = a.dataset;
+  layer ^= 1;
+  floods.forEach((f) => { f.style.transitionDuration = instant ? '0s' : ''; });
+  floods[layer].style.background = c;
+  floods[layer].classList.add('on'); floods[layer ^ 1].classList.remove('on');
+  index.style.setProperty('--fg', t); index.style.setProperty('--bg', c);
+  index.classList.add('lit');
+  if (!narrow.matches) swapShot(a, instant);
+}
+async function swapShot(a, instant) {
+  const me = ++shot, img = new Image();
+  img.alt = ''; img.src = a.dataset.shot;
+  screen.href = a.getAttribute('href'); screen.classList.add('game'); screen.dataset.name = a.dataset.name;
+  desc.textContent = a.dataset.desc;
+  try { await img.decode(); } catch { return; }
+  if (me !== shot) return;
+  screen.append(img);
+  const drop = () => { while (img.previousElementSibling) img.previousElementSibling.remove(); };
+  if (instant || calm.matches) return drop();
+  img.animate([{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.08)' }, { clipPath: 'inset(0 0 0 0)', transform: 'scale(1)' }], { duration: 280, easing: EASE }).onfinish = drop;
+}
+for (const a of games) {
+  a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(a); });
+  // Tastatur: Wechsel ohne Animation
+  a.addEventListener('focus', () => { if (a.matches(':focus-visible')) show(a, true); });
+}
+$('.split').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !narrow.matches) show(null); });
+$('.list').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const list = games.filter((a) => !a.closest('.row').hidden), i = list.indexOf(document.activeElement);
+  const next = list[i + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (next) { e.preventDefault(); next.focus(); }
+});
+// Am Handy gibt es kein Hover: die Zeile in der Bildschirmmitte gibt die Farbe an
+let queued = false;
+function follow() {
+  queued = false;
+  if (fine.matches) return;
+  const mid = innerHeight * .5;
+  show(games.find((a) => { const r = a.getBoundingClientRect(); return r.height && r.top <= mid && r.bottom > mid; }) || null);
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(follow); } }, { passive: true });
+
+/* ---------- Filter ---------- */
+const filters = $$('.filters button'), rows = $$('.row');
+for (const b of filters) {
+  const n = rows.filter((r) => !b.dataset.f || r.dataset.cats.split(' ').includes(b.dataset.f)).length;
+  const sup = document.createElement('sup'); sup.textContent = n; b.append(sup);
+  b.addEventListener('click', (e) => {
+    filters.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    let i = 0;
+    for (const r of rows) {
+      r.hidden = !!b.dataset.f && !r.dataset.cats.split(' ').includes(b.dataset.f);
+      r.classList.remove('in');
+      if (!r.hidden) r.style.setProperty('--i', Math.min(i++, 8));
+    }
+    if (e.detail) { void index.offsetWidth; rows.forEach((r) => r.classList.toggle('in', !r.hidden)); }
+    show(null);
+    if (!narrow.matches) swapShot(rows.find((r) => !r.hidden).firstElementChild, !e.detail);
+    $('#filterInfo').textContent = i + ' Spiele';
+  });
+}
+
+/* ---------- Würfeln ---------- */
+let rolled = null;
+$$('[data-dice]').forEach((b) => b.addEventListener('click', (e) => {
+  $('.filters button[data-f=""]').click();
+  const pool = games.filter((a) => a !== rolled);
+  rolled = pool[Math.floor(Math.random() * pool.length)];
+  rows.forEach((r) => r.classList.remove('in'));
+  rolled.scrollIntoView({ block: 'center', behavior: calm.matches || !e.detail ? 'auto' : 'smooth' });
+  rolled.focus({ preventScroll: true });
+  show(rolled, !e.detail);
+}));
+
+/* ---------- Navigation ---------- */
+const links = $$('.nav a'), ind = $('.nav .ind');
+const sections = links.map((a) => $(a.getAttribute('href')));
+let active = -1;
+function spy() {
+  const line = innerHeight * .4;
+  const i = sections.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= line && r.bottom > line; });
+  if (i === active) return;
+  active = i;
+  links.forEach((a, n) => n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  ind.style.opacity = i < 0 ? 0 : 1;
+  if (i >= 0) ind.style.transform = `translateX(${i * 100}%)`;
+}
+addEventListener('scroll', spy, { passive: true });
+
+/* ---------- Rekorde ---------- */
+async function champions() {
+  const lb = window.OMLeaderboard, ul = $('#champs');
+  if (!lb) return;
+  const make = (cls, text, el) => { const s = el.appendChild(document.createElement('span')); s.className = cls; s.textContent = text; return s; };
+  for (const g of lb.games) {
+    const li = ul.appendChild(document.createElement('li')), a = li.appendChild(document.createElement('a'));
+    a.href = 'bestenliste.html?spiel=' + g.id;
+    make('g', g.label, a);
+    const name = make('n', 'Lädt …', a), score = make('s', '', a);
+    lb.getBest(g.id).then((best) => {
+      name.textContent = best ? best.name : 'Noch frei';
+      score.textContent = best ? Number(best.score).toLocaleString('de-DE') : '';
+    }, () => { name.textContent = 'Gerade nicht erreichbar'; });
+  }
+}
+
+function paint() { paintMe(); paintDailies(); tick(); }
+champions();
+paint();
+spy();
+setInterval(tick, 1000);
+addEventListener('pageshow', paint);
+addEventListener('storage', paint);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+// iOS zeigt :active nur mit Touch-Listener
+document.addEventListener('touchstart', () => {}, { passive: true });
+})();
+</script>
+</body>
+</html>
