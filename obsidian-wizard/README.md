@@ -1,6 +1,6 @@
 # Obsidian Wizard
 
-Stichspiel für 3 bis 6 Spieler mit Vite, SVG-Karten, Web Audio und PeerJS. Karten und Töne entstehen im Code, es gibt keine Bild- oder Audiodateien.
+Stichspiel für 3 bis 6 Spieler mit Vite, Web Audio und PeerJS. Die 60 Karten entstehen aus sieben Bildern in `src/assets/wizard/` (Rahmen, Figur, Banner), Eckwerte und Farbzeichen setzt HTML darüber. Töne entstehen im Code.
 
 ```sh
 npm install
@@ -24,7 +24,7 @@ Mehrspieler allein testen: Raum erstellen, Link kopieren und in einem zweiten Br
 | `src/host.js` | Spielleitung beim Host: Plätze, Tempo, Bots, Ersatz für verlorene Mitspieler |
 | `src/ai.js` | Bots. Sie sehen nur ihre Hand und die gespielten Karten |
 | `src/network.js`, `src/relay.js` | Raumcode, WebRTC, Wiederverbinden, verschlüsselter Ausweichweg über Supabase Realtime |
-| `src/ui.js`, `src/cards.js` | Tisch, Hand, Animationen, Wahrheitsblock, 60 gezeichnete Karten |
+| `src/ui.js`, `src/cards.js` | Tisch, Hand, Animationen, Wahrheitsblock, 60 Karten aus Bild und HTML |
 | `src/audio.js` | alle Töne |
 | `src/main.js`, `src/style.css` | Menü, Lobby, Ablauf und Aussehen |
 

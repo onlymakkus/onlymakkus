@@ -143,11 +143,20 @@ input::placeholder { color: #85838f; }
 }
 
 /* ---------- Karten ---------- */
-.card { position: absolute; left: 0; top: 0; width: var(--cw); aspect-ratio: 2 / 3; border: 0; padding: 0; background: none; border-radius: calc(var(--cw) * .1); display: block; }
-.card svg { width: 100%; height: 100%; display: block; }
-.card .idx { font: 700 31px var(--number); text-anchor: middle; }
-.card .mid { font: 700 44px var(--number); text-anchor: middle; }
-.face { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; transition: transform .22s var(--ease), filter .25s; box-shadow: 0 5px 14px rgba(0, 0, 0, .5); }
+.card { position: absolute; left: 0; top: 0; width: var(--cw); aspect-ratio: 3 / 4; border: 0; padding: 0; background: none; border-radius: calc(var(--cw) * .07); display: block; }
+.art { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #f6ecd4; }
+.art .pic { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* feine Innenrahmen-Linie */
+.art::after { content: ''; position: absolute; inset: calc(var(--cw) * .022); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: calc(var(--cw) * .05); pointer-events: none; }
+/* Eckfeld: Pergament mit Papierkorn, Wert und Farbzeichen; das zweite steht auf dem Kopf */
+.corner { position: absolute; left: 0; top: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: calc(var(--cw) * .012); box-sizing: border-box; min-width: 29%; padding: calc(var(--cw) * .025) calc(var(--cw) * .025) calc(var(--cw) * .035); background: var(--paper), #f6ecd4; border: solid color-mix(in srgb, var(--ink) 70%, #c9a55c); border-width: 0 1.500px 1.500px 0; border-radius: 0 0 calc(var(--cw) * .11) 0; box-shadow: 1px 1px 0 rgba(201, 165, 92, .9), 2px 2px 3px rgba(40, 20, 0, .28); }
+.corner b { font: 700 max(15px, calc(var(--cw) * .27))/.82 'Crimson Text', Georgia, serif; font-variant-numeric: lining-nums; letter-spacing: -.035em; color: var(--ink); padding-top: .04em; }
+.corner img { width: calc(var(--cw) * .2); min-width: 11px; aspect-ratio: 1; }
+.corner ~ .corner { inset: auto 0 0 auto; transform: rotate(180deg); }
+.card { --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .14 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.back-art { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.glyph { display: inline-block; vertical-align: middle; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.face { position: relative; display: block; width: 100%; height: 100%; border-radius: inherit; transition: transform .22s var(--ease), filter .25s, box-shadow .25s; box-shadow: 0 5px 14px rgba(0, 0, 0, .5); }
 
 /* ---------- Tisch ---------- */
 #table { position: fixed; inset: 0; z-index: 2; opacity: 0; visibility: hidden; transition: opacity .4s; }
@@ -161,8 +170,8 @@ body[data-screen='table'] #table { opacity: 1; visibility: visible; }
 #hand.turn .card:not(.ok) .face { filter: brightness(.42) saturate(.6); }
 #hand .card.ok.up .face, #hand .card.ok:focus-visible .face { transform: translateY(-16%) scale(1.05); }
 @media (hover: hover) {
-  #hand .card:hover .face { transform: translateY(-7%); }
-  #hand .card.ok:hover .face { transform: translateY(-16%) scale(1.05); }
+  #hand .card:hover .face { transform: translateY(-7%); box-shadow: 0 12px 24px rgba(0, 0, 0, .55); }
+  #hand .card.ok:hover .face { transform: translateY(-16%) scale(1.05); box-shadow: 0 0 0 1px rgba(255, 226, 180, .75), 0 16px 26px rgba(0, 0, 0, .55), 0 0 18px 2px rgba(255, 170, 90, .42); }
 }
 #trick .card .face { box-shadow: 0 8px 22px rgba(0, 0, 0, .6); }
 #trick .card.win .face { animation: win .85s var(--ease) both; }
@@ -173,6 +182,7 @@ body[data-screen='table'] #table { opacity: 1; visibility: visible; }
 #trick .card.lost .face { filter: brightness(.6); }
 /* Zauberer: ein Lichtstreif zieht über die Karte */
 #trick .card.z .face { overflow: hidden; }
+#trick .card.z .face::after { z-index: 2; }
 #trick .card.z .face::after { content: ''; position: absolute; inset: -20% 60% -20% -60%; background: linear-gradient(100deg, transparent, rgba(255, 240, 210, .55), transparent); animation: sheen 1.300s .15s ease-out both; }
 @keyframes sheen { to { transform: translateX(330%); } }
 
@@ -193,9 +203,9 @@ body[data-screen='table'] #table { opacity: 1; visibility: visible; }
 .seat button { pointer-events: auto; position: absolute; left: 50%; top: calc(100% + 6px); translate: -50% 0; min-height: 44px; border-radius: 11px; border: 1px solid rgba(255, 180, 84, .5); background: #1a1722; font: 500 13px var(--body); padding: 0 12px; white-space: nowrap; cursor: pointer; }
 
 #trump { z-index: 1; text-align: center; width: 96px; }
-#trump .slot { position: relative; margin: auto; width: var(--cw); aspect-ratio: 2 / 3; border-radius: 9px; }
+#trump .slot { position: relative; margin: auto; width: var(--cw); aspect-ratio: 3 / 4; border-radius: calc(var(--cw) * .07); }
 #trump .slot.none { border: 1px dashed rgba(255, 196, 150, .3); }
-#trump .deck { position: absolute; inset: 3px -5px -3px 5px; opacity: .75; }
+#trump .deck { position: absolute; inset: 3px -5px -3px 5px; border-radius: inherit; filter: brightness(.8); }
 #trump p { margin-top: 8px; font-size: 13px; line-height: 1.3; color: var(--muted); }
 #trump p b { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 15px; color: var(--ink); font-weight: 600; }
 
