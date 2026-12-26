@@ -1,7 +1,9 @@
 // Baut alle 60 Karten aus je sieben Bildern: Das Bild liefert Rahmen, Figur und
-// Namensbanner, die Eckwerte und Farbzeichen setzt HTML darüber. Zwei Designs
-// zur Wahl: Obsidian (assets/obsidian/) und Pergament (assets/wizard/).
+// Namensbanner, die Eckwerte und Farbzeichen setzt HTML darüber. Drei Designs
+// zur Wahl: Original (originalCards.js, Standard), Obsidian (assets/obsidian/) und
+// Pergament (assets/wizard/).
 import { COLOR_NAMES, isJester, isWizard, kind, value } from './gameEngine.js';
+import * as original from './originalCards.js';
 import oBack from './assets/obsidian/rueckseite.webp';
 import o_z from './assets/obsidian/zauberer.webp';
 import o_zz from './assets/obsidian/zauberer-zeichen.webp';
@@ -35,6 +37,7 @@ export const TINT = { b: '#4cc9ff', g: '#3fe39a', y: '#ffc93c', r: '#ff4a64' };
 // Schlüssel ist der erste Buchstabe der Karte: b, r, g, y, z (Zauberer), n (Narr).
 // ratio = Höhe durch Breite der Vorlage.
 const SETS = {
+  original: { ratio: 3 / 2 },
   obsidian: {
     ratio: 596 / 420,
     back: oBack,
@@ -61,9 +64,16 @@ const SETS = {
   },
 };
 
-const STORE = 'om_wizard_design';
-let design = 'obsidian';
-try { if (localStorage.getItem(STORE) === 'pergament') design = 'pergament'; } catch { /* privater Modus */ }
+// Neuer Schlüssel, seit Original der Standard ist: so starten auch Geräte damit, die
+// vorher schon umgeschaltet hatten.
+const STORE = 'om_wizard_karten';
+export const DESIGN_NAMES = { original: 'Original', obsidian: 'Obsidian', pergament: 'Pergament' };
+const ORDER = Object.keys(DESIGN_NAMES);
+let design = 'original';
+try {
+  const saved = localStorage.getItem(STORE);
+  if (ORDER.includes(saved)) design = saved;
+} catch { /* privater Modus */ }
 const set = () => SETS[design];
 export const cardRatio = () => set().ratio;
 
@@ -74,7 +84,7 @@ export function applyDesign() {
 }
 
 export function nextDesign() {
-  design = design === 'obsidian' ? 'pergament' : 'obsidian';
+  design = ORDER[(ORDER.indexOf(design) + 1) % ORDER.length];
   try { localStorage.setItem(STORE, design); } catch { /* dann nur für diesmal */ }
   applyDesign();
   preload();
@@ -82,7 +92,7 @@ export function nextDesign() {
 }
 
 export const glyph = (color, size = 20) =>
-  `<img class="glyph" src="${set().art[color].pip}" width="${size}" height="${size}" alt="" draggable="false">`;
+  design === 'original' ? original.glyph(color, size) : `<img class="glyph" src="${set().art[color].pip}" width="${size}" height="${size}" alt="" draggable="false">`;
 
 export function cardName(card) {
   if (isWizard(card)) return 'Zauberer';
@@ -91,6 +101,7 @@ export function cardName(card) {
 }
 
 export function cardFace(card) {
+  if (design === 'original') return `<span class="art drawn" data-card="${card}" aria-hidden="true">${original.cardSvg(card)}</span>`;
   const key = kind(card);
   const { img, pip, ink } = set().art[key];
   const label = isWizard(card) ? 'Z' : isJester(card) ? 'N' : value(card);
@@ -98,9 +109,15 @@ export function cardFace(card) {
   return `<span class="art" data-card="${card}" style="--ink:${ink}" aria-hidden="true"><img class="pic" src="${img}" alt="" draggable="false" decoding="async">${corner}${corner}</span>`;
 }
 
-export const cardBack = () => `<img class="back-art" src="${set().back}" alt="" draggable="false">`;
+export const cardBack = () => design === 'original'
+  ? `<span class="back-art drawn">${original.backSvg()}</span>`
+  : `<img class="back-art" src="${set().back}" alt="" draggable="false">`;
 
 /** Alle Kartenbilder vorab laden, damit beim Austeilen nichts nachploppt. */
 export function preload() {
+  if (design === 'original') return;
   for (const src of [set().back, ...Object.values(set().art).flatMap((a) => [a.img, a.pip])]) new Image().src = src;
 }
+
+/** Verläufe der gezeichneten Karten, einmal in die Seite gehängt. */
+export const defs = original.defs;
