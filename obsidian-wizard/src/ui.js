@@ -90,10 +90,6 @@ export function createUI({ sound, act, isHost }) {
     else trump.style.cssText += `;left:auto;right:16px;top:auto;bottom:${flat ? 6 : 16}px`;
     $('status').style.top = `${handTop - (narrow ? 34 : flat ? 25 : 44)}px`;
     $('status').style.paddingLeft = narrow ? '142px' : '';
-    $('felt').style.top = `${top}px`;
-    const circle = $('circle').style;
-    circle.width = `${Math.min(W * (narrow ? 0.96 : 0.5), (handTop - top) * (flat ? 1 : 0.78), 620)}px`;
-    circle.top = `${cy}px`;
     $('panel').style.top = `${cy}px`;
     $('banner').style.top = `${cy - 40}px`;
   }

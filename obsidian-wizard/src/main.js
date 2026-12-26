@@ -7,7 +7,6 @@ import '@fontsource/big-shoulders-display/latin-700';
 import '@fontsource/grenze-gotisch/latin-700';
 import '@fontsource/crimson-text/latin-700';
 import './style.css';
-import './spielfeld.css';
 import { MAX_PLAYERS, MIN_PLAYERS, fullRounds } from './gameEngine.js';
 import { Host, cleanName } from './host.js';
 import { cleanCode, createHost, joinHost, roomLink, wasGuest } from './network.js';
