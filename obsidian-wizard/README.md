@@ -1,6 +1,6 @@
 # Obsidian Wizard
 
-Stichspiel für 3 bis 6 Spieler mit Vite, Web Audio und PeerJS. Die 60 Karten entstehen aus sieben Bildern in `src/assets/wizard/` (Rahmen, Figur, Banner), Eckwerte und Farbzeichen setzt HTML darüber. Töne entstehen im Code.
+Stichspiel für 3 bis 6 Spieler mit Vite, Web Audio und PeerJS. Die 60 Karten entstehen je Design aus sieben Bildern in `src/assets/obsidian/` oder `src/assets/wizard/` (Pergament, umschaltbar oben rechts) (Rahmen, Figur, Banner), Eckwerte und Farbzeichen setzt HTML darüber. Töne entstehen im Code.
 
 ```sh
 npm install

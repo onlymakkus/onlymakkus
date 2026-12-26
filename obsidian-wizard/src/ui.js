@@ -1,7 +1,7 @@
 // Zeichnet den Tisch aus der Sicht, die der Host schickt. Animationen ergeben
 // sich aus dem Unterschied zur vorherigen Sicht, hier wird nichts entschieden.
 import { COLORS, COLOR_NAMES, isJester, isWizard, leadColor } from './gameEngine.js';
-import { TINT, cardBack, cardFace, cardName, glyph, preload } from './cards.js';
+import { TINT, applyDesign, cardBack, cardFace, cardName, cardRatio, glyph, nextDesign, preload } from './cards.js';
 import { atmosphere, burst, confetti, flash, popup, ring, shake, tapGlow } from './polish.js';
 
 const GOLD = '#ffd27a', VIOLET = '#a46bff';
@@ -9,8 +9,6 @@ const GOLD = '#ffd27a', VIOLET = '#a46bff';
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-// Kartenformat der Vorlage: 3 zu 4
-const RATIO = 4 / 3;
 const signed = (n) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 const plain = (n) => String(n).replace('-', '−');
 
@@ -34,6 +32,7 @@ function slab() {
 }
 
 export function createUI({ sound, act, isHost }) {
+  applyDesign();
   preload();
   slab();
   atmosphere({ after: $('slab'), grid: false });
@@ -61,8 +60,8 @@ export function createUI({ sound, act, isHost }) {
     const cw = narrow ? clamp(W * 0.175, 58, 84) : flat ? 62 : clamp(H * 0.15, 78, 128);
     const rows = narrow && msg.view.hand.length > 8 ? 2 : 1;
     const tw = narrow ? clamp(W * 0.17, 56, 80) : flat ? 50 : cw * 0.9;
-    const lineGap = cw * RATIO * 0.62;
-    const handTop = H - cw * RATIO * (narrow ? 1 : 1.04) - (rows - 1) * lineGap - (narrow ? 14 : 4);
+    const lineGap = cw * cardRatio() * 0.62;
+    const handTop = H - cw * cardRatio() * (narrow ? 1 : 1.04) - (rows - 1) * lineGap - (narrow ? 14 : 4);
     const seats = [];
     const sw = narrow ? Math.min(92, (W - 16 - (m - 1) * 5) / m) : flat ? 118 : 166;
     const seatH = narrow ? 56 : flat ? 48 : 64;
@@ -105,7 +104,7 @@ export function createUI({ sound, act, isHost }) {
     const a = (90 + (rel(seat) * 360) / n) * (Math.PI / 180);
     return [cx + Math.cos(a) * tw * (n > 4 ? 1.350 : 1.050), cy + Math.sin(a) * tw * (narrow ? 0.950 : n > 4 ? 0.720 : 0.600), Math.cos(a) * -7];
   }
-  const put = ([x, y, turn = 0], w, scale = 1) => `translate(${x - w / 2}px, ${y - (w * RATIO) / 2}px) rotate(${turn}deg) scale(${scale})`;
+  const put = ([x, y, turn = 0], w, scale = 1) => `translate(${x - w / 2}px, ${y - (w * cardRatio()) / 2}px) rotate(${turn}deg) scale(${scale})`;
 
   // ---------- Hand ----------
   function layHand(fresh) {
@@ -135,7 +134,7 @@ export function createUI({ sound, act, isHost }) {
       const lean = Math.min(3.200, 30 / inRow) * (narrow ? 0.45 : 1);
       const angle = k * lean;
       const drop = (step / (lean * Math.PI / 180)) * (1 - Math.cos(angle * Math.PI / 180));
-      const target = put([W / 2 + k * step, handTop - H + (cw * RATIO) / 2 + row * lineGap + drop, angle], cw);
+      const target = put([W / 2 + k * step, handTop - H + (cw * cardRatio()) / 2 + row * lineGap + drop, angle], cw);
       node.style.zIndex = i;
       if (box.children[i] !== node) box.insertBefore(node, box.children[i] ?? null);
       node.style.transform = target;
@@ -460,6 +459,19 @@ export function createUI({ sound, act, isHost }) {
     if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey || !msg) return;
     if (e.key.toLowerCase() === 'b') toggleScore();
   });
+
+  // Kartendesign wechseln: nur Bilder und Maße neu, der Spielstand bleibt.
+  $('design').onclick = () => {
+    sound.tap();
+    const name = nextDesign();
+    $('design').title = `Kartendesign: ${name === 'obsidian' ? 'Obsidian' : 'Pergament'}`;
+    document.querySelectorAll('.art').forEach((a) => { a.outerHTML = cardFace(a.dataset.card); });
+    document.querySelectorAll('.back-art').forEach((b) => { b.outerHTML = cardBack(); });
+    if (msg?.t !== 'game') return;
+    measure(); drawTrump(false); layHand(); drawTrick(msg); drawSeats(msg);
+    $('panel').dataset.key = '';
+    drawPanel();
+  };
 
   light('ember');
   return {
