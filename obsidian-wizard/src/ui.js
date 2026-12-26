@@ -1,7 +1,7 @@
 // Zeichnet den Tisch aus der Sicht, die der Host schickt. Animationen ergeben
 // sich aus dem Unterschied zur vorherigen Sicht, hier wird nichts entschieden.
 import { COLORS, COLOR_NAMES, isJester, isWizard, leadColor } from './gameEngine.js';
-import { TINT, backSvg, cardName, cardSvg, defs, glyph } from './cards.js';
+import { TINT, applyDesign, cardBack, cardFace, cardName, cardRatio, glyph, nextDesign, preload } from './cards.js';
 import { atmosphere, burst, confetti, flash, popup, ring, shake, tapGlow } from './polish.js';
 
 const GOLD = '#ffd27a', VIOLET = '#a46bff';
@@ -32,7 +32,8 @@ function slab() {
 }
 
 export function createUI({ sound, act, isHost }) {
-  $('defs').innerHTML = defs();
+  applyDesign();
+  preload();
   slab();
   atmosphere({ after: $('slab'), grid: false });
   tapGlow('.btn, #panel button');
@@ -59,8 +60,8 @@ export function createUI({ sound, act, isHost }) {
     const cw = narrow ? clamp(W * 0.175, 58, 84) : flat ? 62 : clamp(H * 0.15, 78, 128);
     const rows = narrow && msg.view.hand.length > 8 ? 2 : 1;
     const tw = narrow ? clamp(W * 0.17, 56, 80) : flat ? 50 : cw * 0.9;
-    const lineGap = cw * 1.500 * 0.62;
-    const handTop = H - cw * 1.500 * (narrow ? 1 : 0.96) - (rows - 1) * lineGap - (narrow ? 14 : 4);
+    const lineGap = cw * cardRatio() * 0.62;
+    const handTop = H - cw * cardRatio() * (narrow ? 1 : 1.04) - (rows - 1) * lineGap - (narrow ? 14 : 4);
     const seats = [];
     const sw = narrow ? Math.min(92, (W - 16 - (m - 1) * 5) / m) : flat ? 118 : 166;
     const seatH = narrow ? 56 : flat ? 48 : 64;
@@ -89,6 +90,10 @@ export function createUI({ sound, act, isHost }) {
     else trump.style.cssText += `;left:auto;right:16px;top:auto;bottom:${flat ? 6 : 16}px`;
     $('status').style.top = `${handTop - (narrow ? 34 : flat ? 25 : 44)}px`;
     $('status').style.paddingLeft = narrow ? '142px' : '';
+    $('felt').style.top = `${top}px`;
+    const circle = $('circle').style;
+    circle.width = `${Math.min(W * (narrow ? 0.96 : 0.5), (handTop - top) * (flat ? 1 : 0.78), 620)}px`;
+    circle.top = `${cy}px`;
     $('panel').style.top = `${cy}px`;
     $('banner').style.top = `${cy - 40}px`;
   }
@@ -99,7 +104,7 @@ export function createUI({ sound, act, isHost }) {
     const a = (90 + (rel(seat) * 360) / n) * (Math.PI / 180);
     return [cx + Math.cos(a) * tw * (n > 4 ? 1.350 : 1.050), cy + Math.sin(a) * tw * (narrow ? 0.950 : n > 4 ? 0.720 : 0.600), Math.cos(a) * -7];
   }
-  const put = ([x, y, turn = 0], w, scale = 1) => `translate(${x - w / 2}px, ${y - w * 0.75}px) rotate(${turn}deg) scale(${scale})`;
+  const put = ([x, y, turn = 0], w, scale = 1) => `translate(${x - w / 2}px, ${y - (w * cardRatio()) / 2}px) rotate(${turn}deg) scale(${scale})`;
 
   // ---------- Hand ----------
   function layHand(fresh) {
@@ -115,7 +120,7 @@ export function createUI({ sound, act, isHost }) {
       let node = hand.get(card);
       const isNew = !node;
       if (isNew) {
-        node = el('button', { type: 'button', className: 'card', innerHTML: `<span class="face">${cardSvg(card)}</span>` });
+        node = el('button', { type: 'button', className: 'card', innerHTML: `<span class="face">${cardFace(card)}</span>` });
         node.addEventListener('click', (e) => clickCard(card, e));
         hand.set(card, node);
       }
@@ -129,7 +134,7 @@ export function createUI({ sound, act, isHost }) {
       const lean = Math.min(3.200, 30 / inRow) * (narrow ? 0.45 : 1);
       const angle = k * lean;
       const drop = (step / (lean * Math.PI / 180)) * (1 - Math.cos(angle * Math.PI / 180));
-      const target = put([W / 2 + k * step, handTop - H + cw * 0.75 + row * lineGap + drop, angle], cw);
+      const target = put([W / 2 + k * step, handTop - H + (cw * cardRatio()) / 2 + row * lineGap + drop, angle], cw);
       node.style.zIndex = i;
       if (box.children[i] !== node) box.insertBefore(node, box.children[i] ?? null);
       node.style.transform = target;
@@ -207,8 +212,8 @@ export function createUI({ sound, act, isHost }) {
     slot.className = `slot${trumpCard ? '' : ' none'}`;
     if (slot.dataset.c !== `${view.round}${trumpCard}`) {
       slot.dataset.c = `${view.round}${trumpCard}`;
-      const node = trumpCard ? el('div', { className: 'card', innerHTML: `<span class="face">${cardSvg(trumpCard)}</span>` }) : null;
-      const deck = trumpCard ? el('div', { className: 'deck', innerHTML: backSvg() }) : null;
+      const node = trumpCard ? el('div', { className: 'card', innerHTML: `<span class="face">${cardFace(trumpCard)}</span>` }) : null;
+      const deck = trumpCard ? el('div', { className: 'deck', innerHTML: cardBack() }) : null;
       slot.replaceChildren(...[deck, node].filter(Boolean));
       if (node && fresh && !calm.matches) node.animate([{ transform: 'rotateY(90deg) scale(1.150)' }, { transform: 'none' }], { duration: 420, delay: 500, easing: 'ease-out', fill: 'backwards' });
     }
@@ -238,7 +243,7 @@ export function createUI({ sound, act, isHost }) {
       let node = present.get(card);
       const target = put(trickSpot(seat), geo.tw);
       if (!node) {
-        node = el('div', { className: `card ${card[0]}`, innerHTML: `<span class="face">${cardSvg(card)}</span>` });
+        node = el('div', { className: `card ${card[0]}`, innerHTML: `<span class="face">${cardFace(card)}</span>` });
         node.dataset.c = card;
         node.setAttribute('role', 'img');
         node.setAttribute('aria-label', `${msg.seats[seat].name}: ${cardName(card)}`);
@@ -454,6 +459,19 @@ export function createUI({ sound, act, isHost }) {
     if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey || !msg) return;
     if (e.key.toLowerCase() === 'b') toggleScore();
   });
+
+  // Kartendesign wechseln: nur Bilder und Maße neu, der Spielstand bleibt.
+  $('design').onclick = () => {
+    sound.tap();
+    const name = nextDesign();
+    $('design').title = `Kartendesign: ${name === 'obsidian' ? 'Obsidian' : 'Pergament'}`;
+    document.querySelectorAll('.art').forEach((a) => { a.outerHTML = cardFace(a.dataset.card); });
+    document.querySelectorAll('.back-art').forEach((b) => { b.outerHTML = cardBack(); });
+    if (msg?.t !== 'game') return;
+    measure(); drawTrump(false); layHand(); drawTrick(msg); drawSeats(msg);
+    $('panel').dataset.key = '';
+    drawPanel();
+  };
 
   light('ember');
   return {

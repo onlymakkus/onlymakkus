@@ -1,0 +1,73 @@
+/* Spielfeld im Stil der Karten: Nachtblaues Tuch, goldenes Flechtband und der
+   Steinkreis der Kartenrückseite. Wirkt nur am Tisch, Menü und Lobby bleiben. */
+body[data-screen='table'] { --gold: #d9b56a; --gold-soft: rgba(217, 181, 106, .5); --parch: #f6ecd4; --parch-ink: #3a2a18; --night: #17143a; }
+
+#felt { left: max(3px, env(safe-area-inset-left)); right: max(3px, env(safe-area-inset-right)); bottom: max(3px, env(safe-area-inset-bottom)); pointer-events: none; --band: 22px; --ecke: 56px; border-radius: 18px;
+  background-image: radial-gradient(1.500px 1.500px at 20% 30%, rgba(255, 240, 200, .8), transparent), radial-gradient(1px 1px at 70% 18%, #fff, transparent), radial-gradient(1.500px 1.500px at 84% 66%, rgba(255, 240, 200, .7), transparent), radial-gradient(1px 1px at 36% 78%, rgba(255, 255, 255, .7), transparent), radial-gradient(1px 1px at 55% 52%, rgba(255, 255, 255, .5), transparent),
+    radial-gradient(75% 60% at 50% 46%, rgba(48, 52, 122, .72), rgba(27, 22, 66, .7) 55%, rgba(14, 11, 36, .86));
+  background-size: 210px 190px, 170px 230px, 260px 250px, 190px 200px, 310px 280px, 100% 100%; }
+#felt::before { content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background:
+    url('./assets/wizard/ecke-ol.webp') left top / var(--ecke) no-repeat,
+    url('./assets/wizard/ecke-or.webp') right top / var(--ecke) no-repeat,
+    url('./assets/wizard/ecke-ul.webp') left bottom / var(--ecke) no-repeat,
+    url('./assets/wizard/ecke-ur.webp') right bottom / var(--ecke) no-repeat,
+    url('./assets/wizard/band-oben.webp') center top / auto var(--band) repeat-x,
+    url('./assets/wizard/band-unten.webp') center bottom / auto var(--band) repeat-x,
+    url('./assets/wizard/band-links.webp') left center / var(--band) auto repeat-y,
+    url('./assets/wizard/band-rechts.webp') right center / var(--band) auto repeat-y;
+  /* das Band endet unter den Eckknoten */
+}
+@media (min-width: 760px) and (min-height: 521px) { #felt { left: 10px; right: 10px; bottom: 10px; --band: 34px; --ecke: 86px; } }
+#circle { left: 50%; translate: -50% -50%; aspect-ratio: 700 / 686; pointer-events: none; background: url('./assets/wizard/kreis.webp') center / contain no-repeat; opacity: .3; }
+
+/* Plätze, Ansagefeld und Knöpfe: dunkles Blau mit Goldrand */
+body[data-screen='table'] .seat,
+body[data-screen='table'] #panel { background: linear-gradient(180deg, rgba(44, 38, 92, .94), rgba(22, 17, 52, .95)); border: 1px solid var(--gold-soft); box-shadow: inset 0 0 0 2px rgba(14, 11, 36, .9), inset 0 0 0 3px rgba(217, 181, 106, .22), 0 10px 24px rgba(0, 0, 0, .45); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body[data-screen='table'] .seat.on { border-color: #ffd98a; box-shadow: inset 0 0 0 2px rgba(14, 11, 36, .9), inset 0 0 0 3px rgba(255, 217, 138, .6), 0 0 26px -4px rgba(255, 194, 71, .75); }
+body[data-screen='table'] .seat .who b, body[data-screen='table'] #panel h2 { font-family: 'Crimson Text', Georgia, serif; font-weight: 700; }
+body[data-screen='table'] .seat .who b { font-size: 16px; }
+body[data-screen='table'] #panel .bids button { background: var(--paper, none), var(--parch); color: var(--parch-ink); border: 1px solid #9c7a37; font-family: 'Crimson Text', Georgia, serif; font-weight: 700; box-shadow: inset 0 0 0 2px var(--parch), inset 0 0 0 3px rgba(156, 122, 55, .55), 0 3px 8px rgba(0, 0, 0, .4); }
+body[data-screen='table'] #panel .bids button:disabled { opacity: .35; }
+body[data-screen='table'] .top .glass { border-color: var(--gold-soft); }
+/* Trumpf auf eigenem Schild, damit er nicht im Flechtband verschwindet */
+body[data-screen='table'] #trump { padding: 6px 4px 5px; border-radius: 12px; background: rgba(18, 14, 44, .85); border: 1px solid var(--gold-soft); }
+body[data-screen='table'] #trump p { color: #e6d6ac; }
+body[data-screen='table'] #status { text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+
+/* ---------- Design Obsidian: dunkles Glas mit Neonlinien ---------- */
+body[data-design='obsidian'] .card { border-radius: calc(var(--cw) * .075); }
+body[data-design='obsidian'] .art { background: #2a2f43; }
+body[data-design='obsidian'] .art::after { display: none; }
+body[data-design='obsidian'] .corner { background: linear-gradient(165deg, #333a52, #222739); border-color: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: 1px 1px 6px color-mix(in srgb, var(--ink) 45%, transparent); }
+body[data-design='obsidian'] .corner b { text-shadow: 0 0 5px color-mix(in srgb, var(--ink) 65%, transparent); }
+
+body[data-screen='table'][data-design='obsidian'] { --gold-soft: rgba(176, 150, 255, .5); }
+body[data-design='obsidian'] #felt { --ecke: 56px; --a: calc(var(--ecke) * .036); --b: calc(var(--ecke) * .205); border: 0;
+  background-color: rgba(30, 33, 54, .92); background-size: 210px 190px, 170px 230px, 260px 250px, 190px 200px, 310px 280px, 100% 100%, 100% 100%;
+  background-image: radial-gradient(1.500px 1.500px at 20% 30%, rgba(190, 230, 255, .9), transparent), radial-gradient(1px 1px at 70% 18%, #fff, transparent), radial-gradient(1.500px 1.500px at 84% 66%, rgba(255, 200, 255, .8), transparent), radial-gradient(1px 1px at 36% 78%, rgba(255, 255, 255, .7), transparent), radial-gradient(1px 1px at 55% 52%, rgba(255, 255, 255, .5), transparent),
+    radial-gradient(60% 26% at 26% 16%, rgba(70, 140, 170, .2), transparent), radial-gradient(70% 30% at 76% 84%, rgba(150, 70, 170, .2), transparent); }
+@media (min-width: 760px) and (min-height: 521px) { body[data-design='obsidian'] #felt { --ecke: 92px; } }
+/* Doppelte Neonlinie ringsum, Farben wandern wie auf der Rückseite; Ecken aus dem Bild */
+body[data-design='obsidian'] #felt::before {
+  --oben: linear-gradient(90deg, #f3b6f4, #b9a4ff 45%, #9ef0dc); --unten: linear-gradient(90deg, #b27cf0, #8e9cff 55%, #6fd6e4);
+  --links: linear-gradient(#f3b6f4, #c58cff 55%, #b27cf0); --rechts: linear-gradient(#9ef0dc, #ffc9a0 14%, #b58cff 45%, #6fd6e4);
+  --lang: calc(100% - var(--ecke) * 2 + 2px);
+  filter: drop-shadow(0 0 4px rgba(180, 130, 255, .7));
+  background:
+    url('./assets/obsidian/ecke-ol.webp') left top / var(--ecke) no-repeat,
+    url('./assets/obsidian/ecke-or.webp') right top / var(--ecke) no-repeat,
+    url('./assets/obsidian/ecke-ul.webp') left bottom / var(--ecke) no-repeat,
+    url('./assets/obsidian/ecke-ur.webp') right bottom / var(--ecke) no-repeat,
+    var(--oben) center var(--a) / var(--lang) 2px no-repeat, var(--oben) center var(--b) / var(--lang) 1px no-repeat,
+    var(--unten) center calc(100% - var(--a)) / var(--lang) 2px no-repeat, var(--unten) center calc(100% - var(--b)) / var(--lang) 1px no-repeat,
+    var(--links) var(--a) center / 2px var(--lang) no-repeat, var(--links) var(--b) center / 1px var(--lang) no-repeat,
+    var(--rechts) calc(100% - var(--a)) center / 2px var(--lang) no-repeat, var(--rechts) calc(100% - var(--b)) center / 1px var(--lang) no-repeat; }
+body[data-design='obsidian'] #circle { aspect-ratio: 720 / 704; background-image: url('./assets/obsidian/kreis.webp'); opacity: .38; }
+
+body[data-screen='table'][data-design='obsidian'] .seat,
+body[data-screen='table'][data-design='obsidian'] #panel { border: 1px solid transparent; background: linear-gradient(165deg, rgba(52, 58, 84, .96), rgba(29, 33, 52, .97)) padding-box, linear-gradient(135deg, #f3b6f4, #b58cff 50%, #7fe3e0) border-box; box-shadow: 0 0 12px -3px rgba(181, 140, 255, .7), 0 10px 24px rgba(0, 0, 0, .45); }
+body[data-screen='table'][data-design='obsidian'] .seat.on { box-shadow: 0 0 0 1px #ffd98a, 0 0 24px -2px rgba(255, 205, 120, .8); }
+body[data-screen='table'][data-design='obsidian'] #panel .bids button { background: #262b42; color: #f4ecff; border: 1px solid #b58cff; box-shadow: 0 0 9px -2px rgba(181, 140, 255, .9), inset 0 0 8px rgba(181, 140, 255, .25); }
+body[data-screen='table'][data-design='obsidian'] #trump { background: rgba(33, 37, 60, .9); }
+body[data-screen='table'][data-design='obsidian'] #trump p { color: #cfc6f5; }

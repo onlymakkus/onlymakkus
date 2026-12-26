@@ -12,7 +12,6 @@
   <script type="module" src="/src/main.js"></script>
 </head>
 <body data-screen="menu">
-  <div id="defs"></div>
   <div id="slab" aria-hidden="true"></div>
 
   <header class="top">
@@ -20,6 +19,7 @@
     <p class="roundInfo" id="roundInfo"></p>
     <div class="tools">
       <button class="tool glass" id="openScore" type="button" aria-label="Wahrheitsblock"><svg viewBox="0 0 20 20"><path d="M4 3.500h12v13H4zM4 7.500h12M8 3.500v13M12 7.500v9"/></svg><span class="wide">Wahrheitsblock</span></button>
+      <button class="tool glass" id="design" type="button" aria-label="Kartendesign wechseln"><svg viewBox="0 0 20 20"><path d="M7 5.500h9v11H7zM4 14V3.500h9"/></svg><span class="wide">Design</span></button>
       <button class="tool glass" id="mute" type="button"></button>
       <button class="tool glass" id="leave" type="button" aria-label="Verlassen"><svg viewBox="0 0 20 20"><path d="M11.500 3.500h-7v13h7M8.500 10h8.500M14 7l3 3-3 3"/></svg><span>Verlassen</span></button>
     </div>
@@ -89,6 +89,8 @@
   </dialog>
 
   <div id="table">
+    <div id="felt" aria-hidden="true"></div>
+    <div id="circle" aria-hidden="true"></div>
     <section id="trump" aria-label="Trumpf"><div class="slot" id="trumpSlot"></div><p id="trumpText"></p></section>
     <div id="seats"></div>
     <div id="trick"></div>
