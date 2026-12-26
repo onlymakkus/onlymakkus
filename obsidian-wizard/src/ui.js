@@ -1,7 +1,7 @@
 // Zeichnet den Tisch aus der Sicht, die der Host schickt. Animationen ergeben
 // sich aus dem Unterschied zur vorherigen Sicht, hier wird nichts entschieden.
 import { COLORS, COLOR_NAMES, isJester, isWizard, leadColor } from './gameEngine.js';
-import { TINT, applyDesign, cardBack, cardFace, cardName, cardRatio, glyph, nextDesign, preload } from './cards.js';
+import { DESIGN_NAMES, TINT, applyDesign, defs, cardBack, cardFace, cardName, cardRatio, glyph, nextDesign, preload } from './cards.js';
 import { atmosphere, burst, confetti, flash, popup, ring, shake, tapGlow } from './polish.js';
 
 const GOLD = '#ffd27a', VIOLET = '#a46bff';
@@ -32,6 +32,7 @@ function slab() {
 }
 
 export function createUI({ sound, act, isHost }) {
+  $('defs').innerHTML = defs();
   applyDesign();
   preload();
   slab();
@@ -85,13 +86,26 @@ export function createUI({ sound, act, isHost }) {
     root.setProperty('--sw', `${sw}px`);
     $('trick').style.setProperty('--cw', `${tw}px`);
     const trump = $('trump');
-    trump.style.setProperty('--cw', `${narrow ? 44 : flat ? 40 : cw * 0.66}px`);
-    if (narrow) trump.style.cssText += `;left:6px;right:auto;top:${top + seatH + 24}px;bottom:auto`;
+    trump.style.setProperty('--cw', `${narrow ? 66 : flat ? 40 : cw * 0.66}px`);
+    if (narrow) trump.style.cssText += `;left:6px;right:auto;top:${top + 12 + seatH + 12}px;bottom:auto`;
     else trump.style.cssText += `;left:auto;right:16px;top:auto;bottom:${flat ? 6 : 16}px`;
     $('status').style.top = `${handTop - (narrow ? 34 : flat ? 25 : 44)}px`;
     $('status').style.paddingLeft = narrow ? '142px' : '';
     $('panel').style.top = `${cy}px`;
     $('banner').style.top = `${cy - 40}px`;
+  }
+
+  /** Am schmalen Handy rückt das Ansagefeld unter den Trumpf, aber nie in die Handkarten. */
+  function placePanel() {
+    const box = $('panel');
+    if (box.hidden) return;
+    let y = geo.cy;
+    if (geo.narrow) {
+      const half = box.offsetHeight / 2;
+      const under = $('trump').offsetTop + $('trump').offsetHeight + 8 + half;
+      y = Math.max(y, Math.min(under, geo.handTop - 8 - half));
+    }
+    box.style.top = `${y}px`;
   }
 
   /** Mitte einer Karte im Stich, vom Tisch aus Richtung Spieler verschoben */
@@ -416,6 +430,7 @@ export function createUI({ sound, act, isHost }) {
     layHand(fresh);
     drawSeats(old);
     drawPanel();
+    placePanel();
     drawStatus();
     drawScore();
     if (fresh) sound.deal(view.round);
@@ -440,7 +455,7 @@ export function createUI({ sound, act, isHost }) {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (msg?.t !== 'game') return;
-      measure(); layHand(); drawSeats(msg); drawTrick(msg);
+      measure(); layHand(); drawSeats(msg); drawTrick(msg); placePanel();
     });
   });
 
@@ -460,13 +475,15 @@ export function createUI({ sound, act, isHost }) {
   $('design').onclick = () => {
     sound.tap();
     const name = nextDesign();
-    $('design').title = `Kartendesign: ${name === 'obsidian' ? 'Obsidian' : 'Pergament'}`;
+    $('design').title = `Kartendesign: ${DESIGN_NAMES[name]}`;
+    if (msg?.t === 'game') banner(`Karten: ${DESIGN_NAMES[name]}`);
     document.querySelectorAll('.art').forEach((a) => { a.outerHTML = cardFace(a.dataset.card); });
     document.querySelectorAll('.back-art').forEach((b) => { b.outerHTML = cardBack(); });
     if (msg?.t !== 'game') return;
     measure(); drawTrump(false); layHand(); drawTrick(msg); drawSeats(msg);
     $('panel').dataset.key = '';
     drawPanel();
+    placePanel();
   };
 
   light('ember');
