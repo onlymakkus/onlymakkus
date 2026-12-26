@@ -39,6 +39,9 @@ button { font: inherit; color: inherit; }
 #slab .light { opacity: 0; transition: opacity 1.2s ease; }
 #slab .light.on { opacity: 1; }
 #slab .rings { color: #ffb98a; opacity: .13; }
+/* iPhone-App: WebKit lässt unten manchmal einen Streifen frei, den die Seite nicht füllen kann
+   (bugs.webkit.org 313800). Der Tisch läuft deshalb dort in dessen Farbe aus, ohne harte Kante. */
+@supports (-webkit-touch-callout: none) { @media (display-mode: standalone) { #slab::after { content: ''; position: fixed; inset: auto 0 0; height: 160px; background: linear-gradient(transparent, #090c15 92%); } } }
 
 /* ---------- Kopfzeile ---------- */
 .top {
